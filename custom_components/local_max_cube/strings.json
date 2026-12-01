@@ -4,6 +4,7 @@
     "abort": {
       "already_configured": "The MAX! Cube sidebar is already installed.",
       "invalid_discovery": "This MQTT announcement is not a supported MAX! Cube."
-    }
+    },
+    "step": {}
   }
 }

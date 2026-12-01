@@ -1,6 +1,6 @@
-import {SerialTransport} from './samba.js?v=c9470aed3d3d';
-import {loadRelease} from './release.js?v=c9470aed3d3d';
-import {probeUpdateCube,enterUpdateBootloader,validateApplication} from './update.js?v=c9470aed3d3d';
+import {SerialTransport} from './samba.js?v=7a156bd53339';
+import {loadRelease} from './release.js?v=7a156bd53339';
+import {probeUpdateCube,enterUpdateBootloader,validateApplication} from './update.js?v=7a156bd53339';
 export function mountUpdate(root,{expected='',allowed=()=>true,changed=()=>{},firmwareBase='./firmware/',releaseLoader=null,onCubeResult=()=>{},onUpdateRequest=()=>{},onImageChange=()=>{}}={}) {
 const $=id=>root.querySelector('#'+id);
 const guarded=port=>{const io=new SerialTransport(port,3000),send=io.send.bind(io);io.send=command=>{if(disposed||!allowed())throw Error('Session ended');return send(command);};return io;};

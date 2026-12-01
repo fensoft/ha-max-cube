@@ -1,5 +1,5 @@
-import {readMqtt} from './mqtt.js?v=c9470aed3d3d';
-import {validateImage} from './samba.js?v=c9470aed3d3d';
+import {readMqtt} from './mqtt.js?v=7a156bd53339';
+import {validateImage} from './samba.js?v=7a156bd53339';
 const MAC=/^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/;
 async function matchingLine(io,match){
   const deadline=Date.now()+10000;let line='';

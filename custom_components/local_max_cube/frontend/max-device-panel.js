@@ -26,7 +26,7 @@ SOFTWARE.
  * Copyright (c) 2026 ma-schmitz. MIT license: LICENSE.eq3_max.
  * https://github.com/ma-schmitz/eq3_max
  */
-import './max-schedule-editor.js?v=c9470aed3d3d';
+import './max-schedule-editor.js?v=7a156bd53339';
 
 // Upstream's DOM builder keeps names and other MQTT values out of innerHTML.
 function h(tag, attrs, ...children) {
@@ -73,8 +73,8 @@ export function partnerStatus(peer) {
   if(peer.observed)return 'Observed communication';
   return peer.same_group?'Same group only':'Unknown';
 }
-import {TEMPERATURES,VALVE,configurationPayload} from './max-device-configuration.js?v=c9470aed3d3d';
-export {configurationPayload} from './max-device-configuration.js?v=c9470aed3d3d';
+import {TEMPERATURES,VALVE,configurationPayload} from './max-device-configuration.js?v=7a156bd53339';
+export {configurationPayload} from './max-device-configuration.js?v=7a156bd53339';
 const CSS=`
  :host{display:block;container-type:inline-size;font-family:var(--paper-font-body1_-_font-family,system-ui);color:var(--primary-text-color,#e5edf5)}*{box-sizing:border-box}ha-icon{--mdc-icon-size:20px;display:inline-flex;flex:none}h2,h3,p{margin:0}button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--divider-color,#344251);background:transparent;border-radius:10px;padding:10px 13px;min-height:42px}button:hover{background:color-mix(in srgb,var(--primary-color,#40a9c9) 9%,transparent)}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--primary-color,#40a9c9);outline-offset:3px}.primary{background:var(--primary-color,#1686a5);color:var(--text-primary-color,#fff)}input,select{border:1px solid var(--divider-color,#344251);border-radius:9px;background:var(--card-background-color,#17212d);padding:10px;min-height:42px;max-width:100%}
  .toolbar,.actions,.heading,.foot,.setpoint,.statusline,.tabs{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.toolbar{margin:20px 0}.toolbar input{flex:1;min-width:130px}.muted{font-size:12px;color:var(--secondary-text-color,#9aaabc);line-height:1.5}.grow{flex:1;min-width:0}.area{margin:25px 0}.areahead{display:flex;gap:8px;align-items:center;margin-bottom:12px}.areahead>button:first-child{border:0;flex:1;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:8px 0}.areahead h2{font-size:17px}.areahead small{font-size:12px;font-weight:400;color:var(--secondary-text-color,#9aaabc)}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}.device{min-width:0;border:1px solid var(--divider-color,#344251);border-radius:17px;background:var(--card-background-color,#17212d);overflow:hidden;box-shadow:var(--ha-card-box-shadow,0 2px 6px #0001)}.device.alert{border-color:var(--warning-color,#eeae57)}.device.offline{opacity:.75}.open{display:block;width:100%;border:0;border-radius:0;padding:18px;text-align:left}.heading{flex-wrap:nowrap;align-items:flex-start}.deviceicon{padding:10px;border-radius:12px;color:var(--primary-color,#40a9c9);background:color-mix(in srgb,var(--primary-color,#40a9c9) 12%,transparent)}.heating .deviceicon{color:var(--state-climate-heat-color,#ef9858);background:color-mix(in srgb,var(--state-climate-heat-color,#ef9858) 12%,transparent)}.devname{font-size:15px;font-weight:650;overflow-wrap:anywhere}.temperature{display:flex;align-items:baseline;gap:9px;margin:20px 0 12px}.current{font-size:36px;letter-spacing:-.06em;font-weight:550}.current small{font-size:16px;letter-spacing:0}.target{font-size:15px;color:var(--secondary-text-color,#9aaabc)}.meter{display:flex;align-items:center;gap:9px;font-size:11px;color:var(--secondary-text-color,#9aaabc);margin:10px 0}.track{height:5px;flex:1;background:var(--divider-color,#344251);border-radius:10px;overflow:hidden}.fill{height:100%;border-radius:10px;background:var(--state-climate-heat-color,#ef9858)}.foot{font-size:11px;color:var(--secondary-text-color,#9aaabc);gap:7px 13px;margin-top:14px}.foot>span{display:inline-flex;gap:4px;align-items:center}.foot ha-icon{--mdc-icon-size:15px}.bars{display:inline-flex;gap:2px;align-items:flex-end;height:15px}.bars i{display:block;width:3px;background:var(--divider-color,#344251)}.bars .on{background:var(--primary-color,#40a9c9)}.chip{display:inline-flex;gap:5px;align-items:center;border-radius:20px;background:var(--secondary-background-color,#1a2734);padding:4px 8px;font-size:11px}.chip.bad,.bad{color:var(--error-color,#ee7777)}.chip.warn,.warn{color:var(--warning-color,#eeae57)}.chip.ok,.ok{color:var(--success-color,#52bd98)}.quick{padding:0 16px 15px}.quick button{width:100%;font-size:12px}.summary{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--secondary-text-color,#9aaabc)}.empty{padding:25px 0;color:var(--secondary-text-color,#9aaabc)}
@@ -155,7 +155,7 @@ export class MaxDevicePanel extends HTMLElement {
     else if(this.tab==='schedule'){
       if(this.hidden('hide_week_profiles'))body.append(h('p',{class:'notice'},'Turn Hide Schedule OFF in Maintenance to show schedules and vacation controls.'));
       else if(!this.admin())body.append(h('p',{class:'notice'},'Schedule editing on this dashboard requires an administrator.'));
-      else{this.schedule ||= document.createElement('max-schedule-editor-vc9470aed3d3d');this.schedule.update(this.hass,this.model,d.address);body.append(this.schedule);this.native(body,d,['vacation','vacation_until']);}
+      else{this.schedule ||= document.createElement('max-schedule-editor-v7a156bd53339');this.schedule.update(this.hass,this.model,d.address);body.append(this.schedule);this.native(body,d,['vacation','vacation_until']);}
     }else if(this.tab==='links')this.links(body,d);else this.settings(body,d);
     drawer.showModal();
     body.scrollTop=previous;
@@ -245,5 +245,5 @@ export class MaxDevicePanel extends HTMLElement {
     },{backupValues:d.backup?.values}));
   }
 }
-if(!customElements.get('max-device-panel-vc9470aed3d3d'))customElements.define('max-device-panel-vc9470aed3d3d',MaxDevicePanel);
-import {entityControls,backupIndicator} from './max-entity-controls.js?v=c9470aed3d3d';
+if(!customElements.get('max-device-panel-v7a156bd53339'))customElements.define('max-device-panel-v7a156bd53339',MaxDevicePanel);
+import {entityControls,backupIndicator} from './max-entity-controls.js?v=7a156bd53339';

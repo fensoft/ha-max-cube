@@ -1,15 +1,28 @@
 {
   "domain": "local_max_cube",
   "name": "MAX! Cube",
-  "version": "1.0.0",
-  "codeowners": ["@fensoft"],
+  "categories": [
+    "climate.thermostats_heating"
+  ],
+  "codeowners": [
+    "@fensoft"
+  ],
   "config_flow": true,
-  "dependencies": ["frontend", "http", "mqtt", "panel_custom", "websocket_api"],
+  "dependencies": [
+    "frontend",
+    "http",
+    "mqtt",
+    "panel_custom",
+    "websocket_api"
+  ],
   "documentation": "https://github.com/fensoft/ha-max-cube",
-  "issue_tracker": "https://github.com/fensoft/ha-max-cube/issues",
-  "iot_class": "local_push",
   "integration_type": "service",
-  "mqtt": ["max/bridge/info"],
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/fensoft/ha-max-cube/issues",
+  "mqtt": [
+    "max/bridge/info"
+  ],
   "requirements": [],
-  "single_config_entry": true
+  "single_config_entry": true,
+  "version": "1.0.0"
 }

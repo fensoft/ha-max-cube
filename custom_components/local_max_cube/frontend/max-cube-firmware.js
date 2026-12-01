@@ -1,5 +1,5 @@
-import {FirmwareWizard} from './max-firmware-wizard.js?v=c9470aed3d3d';
-import {loadGithubRelease,loadSignedRecovery} from './release.js?v=c9470aed3d3d';
+import {FirmwareWizard} from './max-firmware-wizard.js?v=7a156bd53339';
+import {loadGithubRelease,loadSignedRecovery} from './release.js?v=7a156bd53339';
 
 const style=`
 :host{display:block;margin:0;height:100%;color:var(--primary-text-color,#e5edf5);font:inherit}
@@ -96,4 +96,4 @@ export class MaxCubeFirmware extends HTMLElement {
     };
   }
 }
-if(!customElements.get('max-cube-firmware-vc9470aed3d3d'))customElements.define('max-cube-firmware-vc9470aed3d3d',MaxCubeFirmware);
+if(!customElements.get('max-cube-firmware-v7a156bd53339'))customElements.define('max-cube-firmware-v7a156bd53339',MaxCubeFirmware);
