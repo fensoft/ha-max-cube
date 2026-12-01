@@ -24,9 +24,14 @@ class PackageTests(unittest.TestCase):
             for name in ('__init__.py', 'const.py', 'config_flow.py', 'firmware.py', 'mqtt_setup.py',
                          'update.py', 'recovery.py', 'manifest.json', 'strings.json'):
                 (component / name).write_text('fixture')
+            (component / 'brand').mkdir()
+            (component / 'brand/icon.png').write_bytes(b'icon-fixture')
+            (component / 'brand/icon@2x.png').write_bytes(b'icon-hdpi-fixture')
             (assets / 'app.js').write_bytes(b'fixture')
             (assets / 'SHA256SUMS').write_text(sha256(b'fixture').hexdigest() + '  app.js\n')
             subprocess.run([sys.executable, str(scripts / 'package-integration.py')], check=True, capture_output=True)
             with ZipFile(target / 'docs/artifacts/local-max-cube-integration.zip') as archive:
                 self.assertIn('custom_components/local_max_cube/update.py', archive.namelist())
                 self.assertIn('custom_components/local_max_cube/recovery.py', archive.namelist())
+                self.assertEqual(archive.read('custom_components/local_max_cube/brand/icon.png'), b'icon-fixture')
+                self.assertEqual(archive.read('custom_components/local_max_cube/brand/icon@2x.png'), b'icon-hdpi-fixture')

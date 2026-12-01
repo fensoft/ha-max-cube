@@ -5,7 +5,7 @@ import "./max-cube-firmware.js";
 import { buildDiagnostics } from "./max-diagnostics.js";
 import {renderDiagnostics} from "./max-diagnostics-view.js";
 import {readBackupSettings} from './max-backup-settings.js';
-export const CARD_VERSION = "2.1.0";
+export const CARD_VERSION = "1.0.0";
 const UNKNOWN = new Set(["unknown", "unavailable", "", undefined, null]);
 const ROOT = "max_bridge_";
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

@@ -1,6 +1,6 @@
-﻿import {TEMPERATURES,VALVE,configurationPayload} from './max-device-configuration.js?v=0fece448f07e';
-import {resolveImportTarget} from './max-name-import-core.js?v=0fece448f07e';
-import {DAYS as days,canonicalizeDay} from './max-schedule-profile.js?v=0fece448f07e';
+﻿import {TEMPERATURES,VALVE,configurationPayload} from './max-device-configuration.js?v=c9470aed3d3d';
+import {resolveImportTarget} from './max-name-import-core.js?v=c9470aed3d3d';
+import {DAYS as days,canonicalizeDay} from './max-schedule-profile.js?v=c9470aed3d3d';
 const failures=new Set(['rejected','timeout','queue_full','invalid','configuration_unknown','busy','queue_expired','identity_unavailable','clock_unset']);
 const waiting=new Set(['pending','sent','waiting_credits']);
 const fields=kind=>kind==='temperature'?TEMPERATURES:VALVE;

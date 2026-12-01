@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>MAX! Cube - Direct MQTT</title>
+  <g stroke="#087f8c" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M44 204 226 98l182 106v210L226 510 44 404Z" fill="#effafa" transform="translate(0 -14)"/>
+    <path d="m44 190 182 106 182-106M226 296v200" fill="none"/>
+  </g>
+  <path d="M104 237v107m51-77v107m122-29v90m52-121v90" stroke="#087f8c" stroke-width="20" stroke-linecap="round"/>
+  <g fill="none" stroke="#e88a31" stroke-width="22" stroke-linecap="round">
+    <path d="M330 83a82 82 0 0 1 82 82M330 28a137 137 0 0 1 137 137"/>
+  </g>
+</svg>
