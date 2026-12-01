@@ -1,7 +1,7 @@
-import {mountRecovery} from './app.js?v=7a156bd53339';
-import {mountUpdate} from './update-app.js?v=7a156bd53339';
-import {probeUpdateCube} from './update.js?v=7a156bd53339';
-import {recoveryTemplate,mqttTemplate,updateTemplate} from './firmware-templates.js?v=7a156bd53339';
+import {mountRecovery} from './app.js?v=20aa84a7e1c3';
+import {mountUpdate} from './update-app.js?v=20aa84a7e1c3';
+import {probeUpdateCube} from './update.js?v=20aa84a7e1c3';
+import {recoveryTemplate,mqttTemplate,updateTemplate} from './firmware-templates.js?v=20aa84a7e1c3';
 
 const MAC=/^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/;
 const LABELS=['Prepare','Flash','MQTT','Verify'];

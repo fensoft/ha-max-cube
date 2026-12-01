@@ -1,6 +1,6 @@
-import {TEMPERATURES,VALVE} from './max-device-configuration.js?v=7a156bd53339';
-import {resolveImportTarget} from './max-name-import-core.js?v=7a156bd53339';
-import {DAYS as days,canonicalizeDay} from './max-schedule-profile.js?v=7a156bd53339';
+import {TEMPERATURES,VALVE} from './max-device-configuration.js?v=20aa84a7e1c3';
+import {resolveImportTarget} from './max-name-import-core.js?v=20aa84a7e1c3';
+import {DAYS as days,canonicalizeDay} from './max-schedule-profile.js?v=20aa84a7e1c3';
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const list=value=>Array.isArray(value)?value:Object.values(value||{});
 const radio=value=>typeof value==='string'&&/^[0-9A-F]{6}$/.test(value)&&!['000000','FFFFFF'].includes(value);
