@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>MAX! frontend update coexistence</title><pre id="results">Running…</pre>
+<script type="module">
+import '../frontend/local-max-cube-panel.js';
+import {MaxCubeCard as OldCard} from '../frontend/max-cube-card.js';
+import {fixture} from './dashboard-fixtures.js';
+const results=[],assert=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
+const settle=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+let oldPanel,newPanel;
+try{
+ const manifest=await (await fetch('../distribution/asset-manifest.json')).json();
+ await import('../distribution/local-max-cube-panel.js');
+ const {MaxCubeCard:NewCard}=await import('../distribution/max-cube-card.js?v='+manifest.revision);
+ oldPanel=document.createElement('local-max-cube-panel');oldPanel.hass=fixture().hass;document.body.append(oldPanel);
+ newPanel=document.createElement(manifest.webcomponent_name);newPanel.hass=fixture().hass;document.body.append(newPanel);await settle();await settle();
+ const current=newPanel.shadowRoot.querySelector(manifest.elements['local-max-cube-content']);
+ assert(current instanceof NewCard&&!(current instanceof OldCard),'new panel uses the new card class even while an old resource is already loaded');
+ assert(current._devicePanel.localName===manifest.elements['max-device-panel'],'new dynamically created device controls use this build namespace');
+ assert(oldPanel.shadowRoot.querySelector('local-max-cube-content') instanceof OldCard,'old and new builds coexist without redefining custom elements');
+ newPanel.route={path:'/maintenance'};await settle();
+ assert(current.shadowRoot.querySelector(manifest.elements['max-cube-firmware']),'new Maintenance mounts the versioned firmware tools');
+ newPanel.route={path:'/devices'};await settle();
+ assert(current._model.devices.length===3,'navigation after update retains discovered devices');
+ oldPanel.remove();newPanel.remove();await settle();
+ assert(current._subscriptions.length===0,'new build subscriptions are cleaned up independently');
+ window.testResult={passed:results.length,failed:0};
+}catch(error){oldPanel?.remove();newPanel?.remove();results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};}
+document.querySelector('#results').textContent=results.join('\n');
+</script>

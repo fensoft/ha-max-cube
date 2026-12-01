@@ -1,0 +1,6 @@
+{
+  "name": "cube-firmware-tools",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test *.test.mjs" }
+}

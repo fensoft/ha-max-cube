@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>MAX! Cube native panel preview</title>
+<style>html,body{height:100%;margin:0;--primary-background-color:#101820;--card-background-color:#17232e;--primary-text-color:#e4edf4;--secondary-text-color:#a3b4c5;--primary-color:#5ac8bd;--divider-color:#30414f;--secondary-background-color:#1b2b38;font-family:system-ui}</style>
+<local-max-cube-panel></local-max-cube-panel><script type="module">
+import './preview-icons.js';
+import '../frontend/local-max-cube-panel.js';
+import {fixture} from './dashboard-fixtures.js';
+const options=new URLSearchParams(location.search),data=fixture(),panel=document.querySelector('local-max-cube-panel');
+// Documentation captures use a fictional installation, never a live HA session.
+if(options.get('sample')==='1'){
+  Object.assign(data.info,{mac_address:'02:00:00:00:00:01',ip_address:'192.0.2.20',mqtt_broker:'192.0.2.5:1883',max_radio_address:'A1B2C3',serial_number:'SAMPLE0000',identity_record_offset:0,firmware:'12.0.1',firmware_protocol:'maxcube2ha-mqtt-13',build:'Documentation sample',radio_credit_checks:'enabled'});
+  data.hass.devices.cube.name_by_user='Home heating';
+  const names={rad:'Living room radiator',wall:'Living room thermostat',window:'Bedroom window'};
+  data.hass.areas.office.name='Living room';data.hass.areas.living.name='Bedroom';
+  const addresses={'08289D':'A10001','088052':'A10002','08804E':'A10003'};
+  const temperatures={comfort_temp:21,eco_temp:17,max_temp:30.5,min_temp:4.5,measurement_offset:0,window_open_temp:12,window_open_duration:15};
+  const valve={boost_duration:15,boost_valve_position:80,decalc_day:'saturday',decalc_hour:12,max_valve_setting:100,valve_offset:0};
+  for(const [index,id] of ['rad','wall','window'].entries())Object.assign(data.hass.devices[id],{name_by_user:names[id],area_id:id==='window'?'living':'office',serial_number:'SAMPLE100'+(index+1)});
+  for(const entry of data.registry)for(const [before,after] of Object.entries(addresses))entry.unique_id=entry.unique_id.replace(before,after);
+  for(const [id,state] of Object.entries(data.hass.states)){
+    const device=id.includes('_rad')?'rad':id.includes('_wall')?'wall':id.includes('_window')?'window':null;
+    if(id.startsWith('text.room_'))state.state=device==='window'?'Bedroom':'Living room';
+    if(id.startsWith('text.name_'))state.state=names[device];
+    if(id.startsWith('text.name_'))state.attributes.friendly_name='Device name';
+    if(id.startsWith('text.room_'))state.attributes.friendly_name='Room';
+    if(id.endsWith('_display_mode'))Object.assign(state.attributes,{friendly_name:'Display temperature',options:['Setpoint','Actual']});
+    if(id.endsWith('_time'))state.attributes.friendly_name='Synchronize clock';
+    if(id.endsWith('_vacation'))state.attributes.friendly_name='Vacation';
+    if(device&&state.attributes?.device_type){
+      Object.assign(state.attributes,{...temperatures,...(device==='rad'?valve:{}),serial_number:device==='rad'?'SAMPLE1001':device==='wall'?'SAMPLE1002':'SAMPLE1003',config_temperatures:'21,17,30.5,4.5,0,12,15',...(device==='rad'?{config_valve:'15,80,saturday,12,100,0'}:{}),partners:device==='rad'?[{address:'A10002',configured:true,observed:true,type:3}]:device==='wall'?[{address:'A10001',configured:true,observed:true,type:1}]:[]});
+    }
+    if(id.includes('_week_profile_'))state.state=/saturday|sunday/.test(id)?'17,08:00,21,23:00,17':'17,06:30,20.5,08:30,17,17:00,21,22:30,17';
+  }
+  const entity='update.sample_cube_firmware';
+  data.hass.states[entity]={entity_id:entity,state:'off',attributes:{mac_address:data.info.mac_address,installed_version:'12.0.1',latest_version:'12.0.1'},last_updated:new Date().toISOString()};
+  if(options.has('controls')){
+    for(const id of ['switch.schedule','switch.legacy_network','switch.new_advanced'])data.hass.states[id].state='off';
+    Object.assign(data.info,{hide_week_profiles:false,hide_advanced_settings:false,hide_device_settings:false});
+  }
+}
+panel.hass=data.hass;
+const view=options.get('view');if(['devices','overview','maintenance','diagnostics'].includes(view))panel.route={path:'/'+view};
+data.notify(()=>panel.hass={...data.hass});
+window.addEventListener('location-changed',()=>panel.route={path:location.pathname});
+panel.narrow=innerWidth<700;
+</script>

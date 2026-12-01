@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Native MAX! Cube panel tests</title><pre id="results">Running…</pre>
+<script type="module">
+import {fixture,installNativePreview} from './dashboard-fixtures.js';
+const results=[],assert=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
+const settle=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+try {
+ const built=new URL(location.href).searchParams.has('built');
+ const assets=built?await (await fetch('../distribution/asset-manifest.json')).json():null;
+ const tag=name=>assets?.elements[name]||name;
+ await import(built?'../distribution/local-max-cube-panel.js':'../frontend/local-max-cube-panel.js');
+ const data=fixture(),panel=document.createElement(tag('local-max-cube-panel'));
+ panel.hass=data.hass;document.body.append(panel);await settle();await settle();
+ const card=panel.shadowRoot.querySelector(tag('local-max-cube-content'));
+ assert(card?._config.view==='devices','native panel starts with devices without setConfig');
+ assert(card._model.devices.length===3,'existing MQTT registry discovers devices automatically');
+ const filter=card._devicePanel.shadowRoot.querySelector('select[aria-label="Device filter"]');filter.focus();
+ const anchor=data.hass.states['sensor.cube_metrics_renamed'];
+ data.hass.states={...data.hass.states,'sensor.cube_metrics_renamed':{...anchor,state:String(Number(anchor.state)+1)}};
+ panel.hass={...data.hass};await settle();await settle();
+ assert(filter.isConnected&&card._devicePanel.shadowRoot.activeElement===filter,'telemetry preserves the focused filter and its open native menu');
+ filter.value='attention';filter.dispatchEvent(new Event('change'));await settle();
+ assert(card._devicePanel.filter==='attention'&&card._devicePanel.shadowRoot.querySelectorAll('.device').length===2,'Needs attention remains selectable after telemetry');
+ card._devicePanel.filter='all';card._devicePanel.render();
+ const drawer=card._devicePanel;drawer.open('08289D','settings');await settle();
+ assert(drawer.host.shadowRoot.querySelector('[data-entity-controls] input'),'device name and room work without Lovelace');
+ drawer.close();
+ panel.hass={...data.hass};await settle();
+ assert(panel.shadowRoot.querySelector(tag('local-max-cube-content'))===card,'telemetry preserves the card instance');
+ panel.route={path:'/maintenance'};await settle();
+ assert(card._config.view==='maintenance','native HA route selects Maintenance');
+ assert(!card.shadowRoot.querySelector('#device')&&!card.shadowRoot.textContent.includes('Device configuration'),'Maintenance contains no duplicate device configuration editor');
+ assert(card.shadowRoot.querySelector(tag('max-cube-firmware')),'embedded USB tools remain available');
+ data.hass.states['switch.new_advanced']={...data.hass.states['switch.new_advanced'],state:'off'};
+ panel.hass={...data.hass};await settle();await settle();
+ assert(!card.shadowRoot.querySelector('[data-native]'),'Maintenance has no per-device native forms');
+ panel.route={path:'/devices'};await settle();
+ const details=card._devicePanel;details.open('08289D','settings');await settle();
+ assert(details.host.shadowRoot.querySelector('[aria-label="Comfort temperature"]'),'complete advanced settings work in the device drawer without Lovelace helpers');
+ const room=details.host.shadowRoot.querySelector('input[id="native-text.room_rad"]');room.value='Bedroom';room.closest('form').dispatchEvent(new Event('submit',{cancelable:true}));await settle();
+ assert(data.calls.at(-1)?.domain==='text'&&data.calls.at(-1)?.data.entity_id==='text.room_rad'&&data.calls.at(-1)?.data.value==='Bedroom','drawer native controls submit typed values through HA services');
+ panel.hass={...data.hass};await settle();
+ assert(card._config.view==='devices','telemetry preserves the selected view');
+ assert(details.host.shadowRoot.querySelector('[data-entity-controls] select'),'device display mode works without Lovelace');
+ details.close();data.hass.states['switch.schedule']={...data.hass.states['switch.schedule'],state:'off'};
+ panel.hass={...data.hass};await settle();details.open('08289D','schedule');await settle();
+ assert(details.host.shadowRoot.querySelector('[data-entity-controls] input'),'vacation controls work without Lovelace');details.close();
+ panel.narrow=true;assert(panel.hasAttribute('narrow'),'panel follows HA narrow layout');
+ let menu=false;panel.addEventListener('hass-toggle-menu',()=>menu=true);
+ panel.shadowRoot.querySelector('[data-menu]').click();assert(menu,'mobile header opens native sidebar');
+ panel.route={path:'/diagnostics'};await settle();assert(card._config.view==='diagnostics','HA navigation updates the existing content');
+ panel.remove();assert(card._subscriptions.length===0,'leaving the panel removes registry subscriptions');
+ window.testResult={passed:results.length,failed:0};
+}catch(error){results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};}
+document.querySelector('#results').textContent=results.join('\n');
+</script>

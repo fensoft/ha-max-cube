@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>MAX! diagnostics export tests</title>
+<h1>MAX! diagnostics export tests</h1><pre id="results">Running…</pre><div id="sandbox"></div>
+<script type="module">
+import '../frontend/max-cube-card.js';
+import {fixture,installNativePreview} from './dashboard-fixtures.js';
+installNativePreview();
+const results=[],assert=(condition,message)=>{if(!condition)throw Error(message);results.push('PASS '+message);};
+const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+const data=fixture(),card=document.createElement('max-cube-card');
+const originalClick=HTMLAnchorElement.prototype.click,originalCreate=URL.createObjectURL,originalRevoke=URL.revokeObjectURL;
+let blob,download,revoked;
+try {
+  URL.createObjectURL=value=>{blob=value;return 'blob:diagnostics-test';};
+  URL.revokeObjectURL=value=>{revoked=value;};
+  HTMLAnchorElement.prototype.click=function(){download={href:this.getAttribute('href'),filename:this.download};};
+  card.setConfig({view:'diagnostics'});card.hass=data.hass;
+  document.querySelector('#sandbox').append(card);await settle();
+  const button=card.shadowRoot.querySelector('[data-download-diagnostics]');
+  assert(button?.textContent==='Download diagnostics (JSON)','Diagnostics offers a JSON download');
+  assert(card.shadowRoot.querySelector('[aria-label="Cube diagnostics"]'),'Diagnostics groups information in a dedicated view');
+  assert(card.shadowRoot.querySelector('[data-diagnostic-status=connection] .diag-value')?.textContent==='Receiving telemetry','fresh Cube reports show the current connection status');
+  assert(card.shadowRoot.querySelector('[data-diagnostic-section=radio]')&&card.shadowRoot.querySelector('[data-diagnostic-section=mqtt]'),'radio and MQTT activity have separate sections');
+  assert(['firmware','network','clock','history','devices'].every(key=>card.shadowRoot.querySelector('[data-section="diagnostics-'+key+'"]')?.open===false),'technical details are collapsed by default');
+  // Change telemetry after render: the click must export the latest model.
+  data.hass.states['sensor.cube_metrics_renamed'].attributes={...data.info,rx_frames:999,mqtt_password:'secret-password'};
+  button.click();
+  assert(blob instanceof Blob&&blob.type==='application/json','click creates a local JSON Blob');
+  assert(download?.filename==='max-cube-diagnostics.json'&&download.href==='blob:diagnostics-test','download has a generic identity-free filename');
+  const text=await blob.text(),report=JSON.parse(text);
+  assert(report.cube.rx_frames===999,'click uses fresh telemetry');
+  assert(report.devices.length===3&&report.devices[0].alias==='device_01','download contains aliased device health');
+  for(const secret of ['secret-password','192.0.2.','1810B9','NKF0015744','Bureau radiator','Living room','Office','climate.renamed_rad'])assert(!text.includes(secret),'download excludes '+secret);
+  assert(data.calls.length===0,'download sends no Home Assistant service or registry writes');
+  assert(!document.querySelector('a[download]'),'temporary download link is removed');
+  await new Promise(resolve=>setTimeout(resolve,1100));
+  assert(revoked==='blob:diagnostics-test','download object URL is released');
+  const network=card.shadowRoot.querySelector('[data-section=diagnostics-network]');network.open=true;await settle();
+  const anchor=data.hass.states['sensor.cube_metrics_renamed'];
+  data.hass.states={...data.hass.states,'sensor.cube_metrics_renamed':{...anchor,attributes:{...data.info,mqtt_disconnects:100,mqtt_authentication_failures:12}}};card.hass={...data.hass};await settle();
+  assert(card.shadowRoot.querySelector('[data-diagnostic-status=connection] .diag-value').textContent==='Receiving telemetry','historical connection errors do not imply a current failure');
+  assert(card.shadowRoot.querySelector('[data-section=diagnostics-network]').open,'expanded diagnostic sections survive telemetry updates');
+  data.hass.states={...data.hass.states,'sensor.cube_metrics_renamed':{...anchor,attributes:{...data.info,uptime:null,radio_queue:null,radio_queue_capacity:null,clock_synchronized:null}}};card.hass={...data.hass};await settle();
+  assert(card.shadowRoot.querySelector('[data-diagnostic-uptime]').textContent==='Uptime not reported'&&card.shadowRoot.querySelector('[data-diagnostic-status=queue] .diag-value').textContent==='Unknown','missing uptime and queue values stay unknown');
+  assert(card.shadowRoot.querySelector('[data-diagnostic-status=clock] .diag-value').textContent==='Unknown','missing clock status is not interpreted as false');
+  data.hass.states={...data.hass.states,'sensor.cube_metrics_renamed':{...anchor,last_updated:new Date(Date.now()-120000).toISOString(),attributes:{...data.info,mac_address:'<img src=x onerror=alert(1)>'}}};card.hass={...data.hass};await settle();
+  assert(card.shadowRoot.querySelector('[data-diagnostic-status=connection] .diag-value').textContent==='Unavailable'&&card.shadowRoot.textContent.toLowerCase().includes('last reported'),'stale telemetry is clearly identified as last reported');
+  assert(!card.shadowRoot.querySelector('img'),'untrusted diagnostic strings cannot create HTML');
+  window.testResult={passed:results.length,failed:0};
+} catch(error) {
+  results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};
+} finally {
+  card.remove();HTMLAnchorElement.prototype.click=originalClick;URL.createObjectURL=originalCreate;URL.revokeObjectURL=originalRevoke;
+  document.querySelector('#results').textContent=results.join('\n');
+}
+</script>

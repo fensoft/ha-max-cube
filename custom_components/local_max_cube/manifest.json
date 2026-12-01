@@ -1,0 +1,14 @@
+{
+  "domain": "local_max_cube",
+  "name": "MAX! Cube",
+  "version": "2.3.0",
+  "codeowners": ["@fensoft"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "mqtt", "panel_custom", "websocket_api"],
+  "documentation": "https://github.com/fensoft/ha-max-cube",
+  "iot_class": "local_push",
+  "integration_type": "service",
+  "mqtt": ["max/bridge/info"],
+  "requirements": [],
+  "single_config_entry": true
+}

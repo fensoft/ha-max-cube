@@ -1,0 +1,32 @@
+"""Exercise the manual package builder in a throwaway minimal repository."""
+from hashlib import sha256
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from zipfile import ZipFile
+
+
+class PackageTests(unittest.TestCase):
+    def test_manual_install_zip_contains_native_update_and_recovery_modules(self):
+        root = Path(__file__).resolve().parents[1]
+        with TemporaryDirectory() as folder:
+            target = Path(folder)
+            scripts = target / 'scripts'
+            scripts.mkdir()
+            shutil.copyfile(root / 'scripts/package-integration.py', scripts / 'package-integration.py')
+            component = target / 'custom_components/local_max_cube'
+            assets = component / 'frontend'
+            assets.mkdir(parents=True)
+            (component / 'translations').mkdir()
+            for name in ('__init__.py', 'const.py', 'config_flow.py', 'firmware.py', 'mqtt_setup.py',
+                         'update.py', 'recovery.py', 'manifest.json', 'strings.json'):
+                (component / name).write_text('fixture')
+            (assets / 'app.js').write_bytes(b'fixture')
+            (assets / 'SHA256SUMS').write_text(sha256(b'fixture').hexdigest() + '  app.js\n')
+            subprocess.run([sys.executable, str(scripts / 'package-integration.py')], check=True, capture_output=True)
+            with ZipFile(target / 'docs/artifacts/local-max-cube-integration.zip') as archive:
+                self.assertIn('custom_components/local_max_cube/update.py', archive.namelist())
+                self.assertIn('custom_components/local_max_cube/recovery.py', archive.namelist())

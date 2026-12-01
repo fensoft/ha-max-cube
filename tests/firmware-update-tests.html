@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Signed firmware update UI</title><pre id="results">Running…</pre>
+<script type="module">
+import '../frontend/max-cube-firmware.js';
+const results=[],assert=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
+async function until(fn){for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('Operation timed out');}
+const mac='00:80:41:61:06:E6',bytes=new Uint8Array(512).fill(85),sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+const services=[],requests=[],model={cubeId:'cube',info:{mac_address:mac,radio_credit_checks:'disabled'}};
+const hass={user:{is_admin:true},states:{'update.cube_firmware':{state:'on',attributes:{mac_address:mac,installed_version:'12.0.0',latest_version:'12.0.1'}}},
+ callService:async(domain,service,data)=>{services.push({domain,service,data});},
+ callWS:async msg=>{requests.push(msg);return {tag:'v12.0.1',url:'https://github.com/fensoft/a-culfw/releases/tag/v12.0.1',name:'cube_nocredit.uf2',size:512,sha256,data:btoa(String.fromCharCode(...bytes))};}};
+let tools;const originalClick=HTMLAnchorElement.prototype.click;let saved='';
+HTMLAnchorElement.prototype.click=function(){saved=this.download;};
+try{
+ tools=document.createElement('max-cube-firmware');document.body.append(tools);tools.update(hass,model);
+ let opened;tools.addEventListener('hass-more-info',event=>opened=event.detail.entityId);
+ assert(tools.shadowRoot.querySelector('[data-native-update]'),'Maintenance exposes the native firmware update dialog');
+ tools.shadowRoot.querySelector('[data-native-update]').click();
+ assert(opened==='update.cube_firmware','native update action opens the matching Cube entity');
+ hass.states['update.cube_firmware'].state='off';tools.update(hass,model);
+ assert(tools.shadowRoot.querySelector('[data-native-update]').textContent==='Check firmware updates','current firmware offers a fresh release check');
+ tools.shadowRoot.querySelector('[data-native-update]').click();await until(()=>services.length>0);
+ assert(services.length===1&&services[0].domain==='homeassistant'&&services[0].service==='update_entity'&&services[0].data.entity_id==='update.cube_firmware','Check firmware updates refreshes only the matching Cube entity');
+ tools.shadowRoot.querySelector('[data-download-uf2]').click();await until(()=>saved);
+ assert(saved==='cube_nocredit.uf2','USB download keeps the installed no-credit variant and UF2 filename');
+ assert(requests.length===1&&requests[0].credit_checks==='disabled','signed download requests only the original credit mode');
+ assert(tools.shadowRoot.textContent.includes('Recovery v4')&&tools.shadowRoot.textContent.includes('UF2'),'Maintenance explains migrated signed recovery updates');
+ await until(()=>!tools.downloading);
+ opened=undefined;
+ hass.callService=async()=>{throw Error('private backend detail');};
+ tools.shadowRoot.querySelector('[data-native-update]').click();await until(()=>!tools.checkingUpdate);
+ assert(!opened&&tools.shadowRoot.textContent.includes('Could not refresh firmware updates.'),'failed refresh reports an error without opening a stale update dialog');
+ assert(!tools.shadowRoot.textContent.includes('private backend detail'),'refresh errors do not display backend details');
+ let finishRefresh;hass.callService=()=>new Promise(resolve=>finishRefresh=resolve);
+ tools.shadowRoot.querySelector('[data-native-update]').click();
+ assert(tools.shadowRoot.querySelector('[data-native-update]').disabled,'pending refresh prevents duplicate checks');
+ tools.update({...hass,user:{is_admin:false}},model);finishRefresh();await until(()=>!tools.checkingUpdate);
+ assert(!opened,'losing administrator access suppresses the delayed update dialog');
+ tools.update(hass,model);
+ tools.update(hass,{...model,info:{...model.info,radio_credit_checks:'unknown'}});
+ assert(tools.shadowRoot.querySelector('[data-download-uf2]').disabled,'unknown credit mode prevents a guessed firmware download');
+ tools.update({...hass,user:{is_admin:false}},model);
+ assert(!tools.shadowRoot.querySelector('[data-download-uf2]'),'non-admin users cannot download from the firmware controls');
+ tools.remove();window.testResult={passed:results.length,failed:0};
+}catch(error){tools?.remove();results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};}
+finally{HTMLAnchorElement.prototype.click=originalClick;}
+document.querySelector('#results').textContent=results.join('\n');
+</script>

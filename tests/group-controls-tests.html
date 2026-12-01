@@ -1,0 +1,37 @@
+﻿<!doctype html><html lang="en"><meta charset="utf-8"><title>MAX! group drawer tests</title><pre id="results">Running…</pre><div id="sandbox"></div>
+<script type="module">
+import '../frontend/max-cube-card.js';
+import {fixture,installNativePreview} from './dashboard-fixtures.js';
+installNativePreview();const results=[],assert=(v,m)=>{if(!v)throw Error(m);results.push('PASS '+m);};
+const settle=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+let card,panel;
+try{
+ const data=fixture();data.hass.states['switch.legacy_network'].state='off';
+ card=document.createElement('max-cube-card');card.setConfig({view:'devices'});card.hass=data.hass;document.querySelector('#sandbox').append(card);await settle();
+ panel=card._devicePanel;panel.open('08289D','links');const root=()=>panel.host.shadowRoot;
+ assert(root().querySelector('[data-group-members]')?.textContent.includes('Living room wall'),'radio group lists other known members');
+ assert(!root().querySelector('[data-section=group-change]').open,'group editing stays collapsed until requested');
+ assert(!root().querySelector('[data-section=group-details]').open,'raw group source stays in collapsed technical details');
+ data.hass.states['climate.renamed_wall'].attributes.group_id=2;card.hass={...data.hass};await settle();
+ let choose=root().querySelector('#group-preset');
+ assert([...choose.options].some(o=>o.value==='2'&&o.textContent.includes('Living room wall')),'existing groups are named by their members');
+ choose.value='2';choose.dispatchEvent(new Event('change'));
+ root().querySelector('[data-group]').click();assert(card._dialog?.open&&data.calls.length===0&&card._dialog.textContent.includes('08289D'),'choosing a group pins target and requires review before any command');
+ card._dialog.querySelector('[data-confirm]').click();await settle();
+ assert(data.calls.length===1&&data.calls[0].domain==='number'&&data.calls[0].data.entity_id==='number.rad_group_id'&&data.calls[0].data.value===2,'joining changes only the selected device through its group entity');
+ assert(panel.device().attributes.group_id===1,'group write does not optimistically change reported membership');
+ choose=root().querySelector('#group-preset');choose.value='custom';choose.dispatchEvent(new Event('change'));
+ let input=root().querySelector('#group');assert(!input.closest('[data-custom-group]').hidden,'custom IDs appear after choosing the custom option');
+ input.value='0';input.dispatchEvent(new Event('input'));root().querySelector('[data-group]').click();await settle();
+ assert(data.calls.length===1&&!card._dialog?.open,'zero cannot accidentally remove a group through the join action');
+ input.value='3';input.dispatchEvent(new Event('input'));panel.open('088052','links');
+ assert(root().querySelector('#group').value===''&&root().querySelector('#group-preset').value==='','another device has an independent group draft');
+ panel.open('08289D','links');assert(root().querySelector('#group').value==='3'&&root().querySelector('#group-preset').value==='custom','group draft survives switching devices');
+ root().querySelector('[data-danger=group]').click();assert(card._dialog?.open&&data.calls.length===1,'leaving a group requires its own confirmation');card._dialog.querySelector('[data-confirm]').click();await settle();
+ assert(data.calls.length===2&&data.calls[1].data.entity_id==='button.rad_remove_group'&&data.calls[1].domain==='button','leave uses the dedicated remove-group button');
+ data.hass.user={...data.hass.user,is_admin:false};card.hass={...data.hass};await settle();
+ assert(!root().querySelector('[data-group]')&&!root().querySelector('[data-danger=group]')&&!!root().querySelector('[data-group-members]'),'non-admin users can inspect membership without mutation controls');
+ card.remove();window.testResult={passed:results.length,failed:0};
+}catch(error){card?.remove();panel?.dispose();results.push('FAIL '+error.stack);window.testResult={passed:results.filter(x=>x.startsWith('PASS')).length,failed:1};}
+document.querySelector('#results').textContent=results.join('\n');
+</script></html>

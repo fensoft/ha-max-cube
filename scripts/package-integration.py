@@ -1,0 +1,22 @@
+"""Package only owned integration production files for manual installation."""
+from hashlib import sha256
+import json
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+
+root = Path(__file__).resolve().parents[1]
+component = root / "custom_components" / "local_max_cube"
+assets = component / "frontend"
+for line in (assets / "SHA256SUMS").read_text().splitlines():
+    expected, name = line.split("  ", 1)
+    if Path(name).name != name or sha256((assets / name).read_bytes()).hexdigest() != expected:
+        raise ValueError(f"Invalid frontend checksum: {name}")
+files = [component / name for name in ("__init__.py", "const.py", "config_flow.py", "firmware.py", "mqtt_setup.py", "update.py", "recovery.py", "manifest.json", "strings.json")]
+files += sorted((component / "translations").glob("*.json"))
+files += sorted(path for path in assets.iterdir() if path.is_file())
+output = root / "docs" / "artifacts" / "local-max-cube-integration.zip"
+output.parent.mkdir(parents=True, exist_ok=True)
+with ZipFile(output, "w", ZIP_DEFLATED) as archive:
+    for path in files:
+        archive.write(path, path.relative_to(root).as_posix())
+print(f"{output}: {len(files)} production files")

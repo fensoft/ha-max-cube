@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Ethernet MQTT setup tests</title><pre id="results">Running...</pre>
+<script type="module">
+import {fixture} from './dashboard-fixtures.js';
+const results=[],assert=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
+const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+async function until(fn){for(let i=0;i<200;i++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('Timed out');}
+let card;
+try{
+ const built=new URL(location.href).searchParams.has('built'),assets=built?await(await fetch('../distribution/asset-manifest.json')).json():null;
+ const tag=name=>assets?.elements[name]||name;
+ await import(built?'../distribution/max-cube-card.js':'../frontend/max-cube-card.js');
+ Object.defineProperty(navigator,'serial',{configurable:true,value:undefined});
+ Object.defineProperty(window,'isSecureContext',{configurable:true,value:false});
+ const data=fixture();data.registry.length=0;data.hass.states={};
+ const originalWS=data.hass.callWS,requests=[];let pending;
+ const reply={broker:'192.168.1.2',port:1883,mac:'00:00:00:00:00:01',usernameSet:false,passwordSet:false,stored:false,summary:'MQTT pending ip=192.168.1.2 port=1883 user=empty pass=empty stored=no; qmsave to apply'};
+ data.hass.callWS=async request=>{if(request.type!=='local_max_cube/mqtt_setup')return originalWS(request);requests.push(request);if(request.action==='load')return {...reply};return new Promise(resolve=>pending=resolve);};
+ card=document.createElement(tag('max-cube-card'));card.setConfig({view:'maintenance'});card.hass=data.hass;document.body.append(card);await settle();await settle();
+ const tools=card.shadowRoot.querySelector(tag('max-cube-firmware'));tools.shadowRoot.querySelector('[data-install]').click();await settle();
+ const d=tools.shadowRoot.querySelector('dialog'),find=id=>d.querySelector('#'+id),next=()=>d.querySelector('[data-next]');
+ assert(next().disabled,'USB flashing requires Web Serial when unavailable');
+ d.querySelector('[value=mqtt]').checked=true;d.querySelector('[value=mqtt]').dispatchEvent(new Event('change'));assert(!next().disabled,'already-flashed route supports Ethernet without Web Serial or a secure browser context');
+ next().click();await settle();
+ assert(find('mqtt-save').disabled,'serial setup stays disabled without Web Serial');
+ find('mqtt-transport').value='ethernet';find('mqtt-transport').dispatchEvent(new Event('change'));
+ assert(!find('mqtt-load').disabled&&find('mqtt-save').disabled,'Ethernet allows reading but requires identity before saving');
+ find('mqtt-host').value='192.168.1.20';find('mqtt-host').dispatchEvent(new Event('input'));
+ find('mqtt-load').click();await until(()=>requests.length===1&&!find('mqtt-save').disabled);
+ assert(requests[0].host==='192.168.1.20'&&requests[0].port===2323&&!requests[0].settings,'Load sends only Cube IP/console port through HA');
+ assert(find('mqtt-identity').textContent.includes(reply.mac)&&find('mqtt-broker').value===reply.broker,'Load displays actual MAC and fills broker settings');
+ find('mqtt-host').value='192.168.1.21';find('mqtt-host').dispatchEvent(new Event('input'));
+ assert(find('mqtt-save').disabled,'changing an unknown Cube target clears the reviewed identity');
+ find('mqtt-load').click();await until(()=>requests.length===2&&!find('mqtt-save').disabled);
+ assert(requests[1].expected_mac===reply.mac,'wizard keeps the first Cube identity pinned across target changes');
+ find('mqtt-user').value='network-user';find('mqtt-password').value='network-secret';
+ find('mqtt-form').dispatchEvent(new Event('submit',{cancelable:true}));await until(()=>pending);
+ assert(requests[2].expected_mac===reply.mac&&requests[2].settings.password==='network-secret','Save pins the read MAC and sends explicitly submitted credentials');
+ assert(d.querySelector('[data-back]').disabled&&d.querySelector('[data-wizard-close]').disabled&&find('mqtt-transport').disabled,'pending Ethernet save locks navigation and transport changes');
+ pending({...reply,stored:true});await until(()=>!next().disabled);
+ assert(!find('log').textContent.includes('network-secret')&&!find('log').textContent.includes('network-user'),'Ethernet setup logs contain no credentials');
+ assert(d.textContent.includes('Ethernet Cube identified'),'wizard identifies the selected Ethernet transport');
+ next().click();await settle();
+ assert(next().disabled&&!find('mqtt-password'),'saved settings alone cannot complete live MQTT verification and credentials leave the DOM');
+ const discovered=fixture();card.hass=discovered.hass;await settle();
+ assert(!next().disabled&&d.textContent.includes('This same Ethernet Cube is connected'),'fresh matching MQTT discovery verifies the Ethernet-identified Cube');
+ next().click();await settle();assert(!tools.shadowRoot.querySelector('dialog'),'Finish closes Ethernet onboarding');
+ assert(data.calls.length===0,'Ethernet setup sends no radio or HA entity service calls');
+ card.remove();window.testResult={passed:results.length,failed:0};
+}catch(error){card?.remove();results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};}
+document.querySelector('#results').textContent=results.join('\n');
+</script>

@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>MAX! panel recovery stress tests</title><pre id="results">Running…</pre>
+<script type="module">
+import '../frontend/local-max-cube-panel.js';
+import {fixture} from './dashboard-fixtures.js';
+const results=[],assert=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
+const frame=()=>new Promise(r=>requestAnimationFrame(r));
+async function until(fn){for(let i=0;i<200;i++){if(fn())return;await new Promise(r=>setTimeout(r,5));}throw Error('Recovery timed out');}
+const data=fixture(),panel=document.createElement('local-max-cube-panel');
+let oldActive=0,newActive=0;
+data.hass.connection={subscribeEvents:async()=>{oldActive++;return()=>oldActive--;}};
+try{
+ panel.hass={...data.hass};document.body.append(panel);
+ const card=panel.shadowRoot.querySelector('local-max-cube-content');
+ await until(()=>oldActive===3&&card._devicePanel);
+ data.hass.connection={subscribeEvents:async()=>{newActive++;return()=>newActive--;}};
+ panel.hass={...data.hass};await until(()=>!card._loading);await frame();
+ assert(oldActive===0&&newActive===3,'a replacement HA connection releases old subscriptions and registers exactly three new subscriptions');
+ const callWS=data.hass.callWS;let rejectRead;
+ data.hass.callWS=message=>message.type==='config/entity_registry/list'?new Promise((resolve,reject)=>{rejectRead=reject;}):callWS(message);
+ panel.hass={...data.hass};const stale=card._loadRegistry();await until(()=>rejectRead);
+ data.hass.callWS=callWS;
+ data.hass.connection={subscribeEvents:async()=>{newActive++;return()=>newActive--;}};
+ panel.hass={...data.hass};await until(()=>!card._loading&&newActive===3);
+ rejectRead(Error('old connection closed'));await stale;
+ assert(!card._error,'a late failure from an old HA connection cannot poison the recovered connection');
+ let resolveDevices;
+ data.hass.callWS=message=>message.type==='config/device_registry/list'?new Promise(resolve=>{resolveDevices=resolve;}):callWS(message);
+ panel.hass={...data.hass};const oldSuccess=card._loadRegistry();await until(()=>resolveDevices);
+ data.hass.callWS=callWS;data.hass.connection={subscribeEvents:async()=>{newActive++;return()=>newActive--;}};
+ panel.hass={...data.hass};await until(()=>!card._loading&&newActive===3);
+ resolveDevices([{id:'stale-only',name:'Obsolete device'}]);await oldSuccess;
+ assert(!card._deviceRegistry['stale-only'],'a late success cannot overwrite recovered device metadata');
+ let finishDetached;
+ data.hass.callWS=message=>message.type==='config/entity_registry/list'?new Promise(resolve=>{finishDetached=()=>resolve(data.registry);}):callWS(message);
+ panel.hass={...data.hass};const detached=card._loadRegistry();await until(()=>finishDetached);
+ panel.remove();data.hass.callWS=callWS;panel.hass={...data.hass};document.body.append(panel);
+ await frame();await frame();
+ assert(newActive===3&&!card._loading,'leaving during a pending load does not block the next panel visit');
+ finishDetached();await detached;
+ const filter=card._devicePanel.shadowRoot.querySelector('[aria-label="Device filter"]');filter.focus();
+ const anchor=data.hass.states['sensor.cube_metrics_renamed'];
+ for(let cycle=0;cycle<200;cycle++){
+  data.hass.connected=false;
+  panel.hass={...data.hass};await frame();
+  assert(!card._devicePanel.model.connected,'cycle '+cycle+': disconnected HA cannot look online');
+  await card._perform({domain:'climate',service:'set_temperature',data:{entity_id:'climate.renamed_rad',temperature:21}});
+  data.hass.connected=true;
+  data.hass.states={...data.hass.states,'sensor.cube_metrics_renamed':{...anchor,state:String(cycle%50),last_updated:new Date().toISOString(),attributes:{...anchor.attributes,uptime:cycle%50}}};
+  panel.hass={...data.hass};await frame();
+  if(!filter.isConnected)throw Error('Telemetry/recovery closed the focused filter');
+ }
+ assert(data.calls.length===0,'200 disconnected command attempts send no services or radio commands');
+ assert(card._devicePanel.model.connected&&card._devicePanel.model.devices.length===3,'200 reconnects and simulated counter resets preserve devices and recover availability');
+ assert(newActive===3,'repeated telemetry/reconnects never accumulate subscriptions');
+ filter.blur();panel.remove();await frame();
+ assert(newActive===0,'navigation releases every subscription after the stress run');
+ window.testResult={passed:results.length,failed:0,cycles:200};
+}catch(error){results.push('FAIL '+error.stack);panel.remove();window.testResult={passed:results.length-1,failed:1};}
+document.querySelector('#results').textContent=results.join('\n');
+</script>

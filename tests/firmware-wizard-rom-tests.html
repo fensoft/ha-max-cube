@@ -1,0 +1,161 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Firmware wizard ROM verification tests</title><pre id="results">Running…</pre>
+<script type="module">
+import {fixture,githubFirmware} from './dashboard-fixtures.js';
+const results=[],assert=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
+const check=(ok,message)=>{if(!ok)throw Error('Fake ROM invariant: '+message);};
+const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+async function until(predicate,message){
+  const deadline=Date.now()+8000;
+  while(Date.now()<deadline){if(predicate())return;await new Promise(resolve=>setTimeout(resolve,10));}
+  throw Error('Timed out: '+message);
+}
+// Independent SAM-BA monitor/EFC hardware boundary, ported from samba.test.mjs.
+// Flash latch writes are invisible until an unlocked page is committed. Every
+// monitor reply is fragmented into bytes; no production success flag is set.
+const FLASH=0x100000,APP=0x104000;
+class RomPort {
+  constructor({holdAppVerification=false,corruptApp=false}={}){
+    this.memory=new Map();this.latches=new Map();this.commands=[];this.reads=new Set();
+    this.status=[1|(1<<10)|(1<<16),1|(1<<16)];
+    this.holdAppVerification=holdAppVerification;this.corruptApp=corruptApp;
+    this.gate=new Promise(resolve=>{this.releaseVerification=resolve;});
+  }
+  async open(options){
+    check(options.baudRate===115200&&options.flowControl==='none','normal ROM serial options');
+    this.readable=new ReadableStream({start:controller=>{this.controller=controller;}});
+    this.writable=new WritableStream({write:data=>this.receive(new TextDecoder().decode(data))});
+  }
+  async close(){this.closed=true;}
+  reply(bytes){for(const byte of bytes)this.controller.enqueue(Uint8Array.of(byte));}
+  async receive(command){
+    this.commands.push(command);
+    if(command==='N#'){this.reply([10,13]);return;}
+    const match=/^([wW])([0-9A-F]+),([0-9A-F]+)#$/.exec(command);
+    check(match,'valid SAM-BA command');
+    const [,operation,rawAddress,rawValue]=match,address=parseInt(rawAddress,16),value=parseInt(rawValue,16);
+    if(operation==='w'){
+      check(value===4,'word-sized monitor reads');
+      if(address===APP+252&&this.memory.has(address)&&this.holdAppVerification){
+        this.waitingForVerification=true;await this.gate;
+      }
+      let word=address===0xfffff240?0x275b0940:
+        address===0xfffffc30?7:
+        address===0xfffffc2c?((124<<16)|24):
+        address===0xffffff68?this.status[0]:
+        address===0xffffff78?this.status[1]:this.memory.get(address)??0xffffffff;
+      if(this.memory.has(address))this.reads.add(address);
+      if(this.corruptApp&&address===APP)word^=1;
+      const bytes=new Uint8Array(4);new DataView(bytes.buffer).setUint32(0,word>>>0,true);this.reply(bytes);return;
+    }
+    if(address>=FLASH&&address<0x180000){check(address%4===0,'aligned flash latch');this.latches.set(address,value);return;}
+    if(address===0xffffff60||address===0xffffff70){check((value&128)===0,'erase-before-program enabled');this.mode=value;return;}
+    check([0xffffff64,0xffffff74].includes(address),'only EFC commands outside flash');
+    check(value>>>24===0x5a,'EFC key');
+    const bank=address===0xffffff64?0:1,cmd=value&15,page=(value>>>8)&1023;
+    check([1,4,11,13].includes(cmd),'never erase-all, lock, or set security');
+    if(cmd===4)this.status[bank]&=~(1<<(16+Math.floor(page/64)));
+    if(cmd===11){check(page===2,'only boot-from-flash GPNVM bit');this.status[0]|=1<<10;}
+    if(cmd===13){check(page===2,'only boot-from-flash GPNVM bit');this.status[0]&=~(1<<10);}
+    if(cmd===1){
+      check(this.mode===(72<<16|256),'48 MHz programming timing');
+      check(!(this.status[bank]&(1<<(16+Math.floor(page/64)))),'region unlocked before page commit');
+      const start=FLASH+bank*262144+page*256;
+      for(let offset=0;offset<256;offset+=4){check(this.latches.has(start+offset),'all page latches loaded');this.memory.set(start+offset,this.latches.get(start+offset));}
+      this.latches.clear();
+    }
+  }
+}
+const image=(size,seed)=>{const bytes=Uint8Array.from({length:size},(_,index)=>(index*7+seed)&255);bytes.set([0x78,0,0x9f,0xe5]);return bytes;};
+const boot=image(64,3),application=image(256,19);
+function fileInput(input,bytes,name){const transfer=new DataTransfer();transfer.items.add(new File([bytes],name,{type:'application/octet-stream'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));}
+function programmed(port,address,bytes){
+  for(let offset=0;offset<256;offset+=4){
+    const expected=offset<bytes.length?new DataView(bytes.buffer,bytes.byteOffset+offset,4).getUint32(0,true):0xffffffff;
+    if(port.memory.get(address+offset)!==expected)return false;
+  }
+  return true;
+}
+const originalSerial=Object.getOwnPropertyDescriptor(navigator,'serial'),originalWake=Object.getOwnPropertyDescriptor(navigator,'wakeLock');
+const originalFetch=window.fetch;
+let card,ports=[],requests=0,unexpectedNetwork=0,serviceCalls=0;
+try{
+  const built=new URL(location.href).searchParams.has('built');
+  const assets=built?await(await fetch('../distribution/asset-manifest.json')).json():null;
+  const tag=name=>assets?.elements[name]||name;
+  await import(built?'../distribution/max-cube-card.js':'../frontend/max-cube-card.js');
+  // Only test-local boundaries can be used after the source modules are loaded.
+  window.fetch=async()=>{unexpectedNetwork++;throw Error('Unexpected network request');};
+  const serial=new EventTarget();serial.requestPort=async()=>{requests++;check(ports.length,'a fake port is queued');return ports.shift();};
+  Object.defineProperty(navigator,'serial',{configurable:true,value:serial});
+  Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request:async()=>({release:async()=>{}})}});
+  const data=fixture();data.registry.length=0;data.hass.states={};
+  const noCredit=image(256,37);
+  const originalWS=data.hass.callWS;data.hass.callWS=message=>message.type==='local_max_cube/firmware'?githubFirmware({'bootloader_CUBE.bin':boot,'CUBE_BL.bin':application,'cube_nocredit.bin':noCredit}):originalWS(message);
+  data.hass.callService=async()=>{serviceCalls++;throw Error('Unexpected HA service call');};
+  card=document.createElement(tag('max-cube-card'));card.setConfig({view:'maintenance'});card.hass=data.hass;document.body.append(card);await settle();await settle();
+  const tools=card.shadowRoot.querySelector(tag('max-cube-firmware'));
+  assert(tools?.shadowRoot.querySelector('[data-install]'),'Install firmware is available without a discovered Cube');
+  async function openFlash(port,mode='CUBE_BL.bin'){
+    ports.push(port);tools.shadowRoot.querySelector('[data-install]').click();await settle();
+    const dialog=tools.shadowRoot.querySelector('dialog'),find=selector=>dialog.querySelector(selector);
+    find('[data-next]').click();await settle();
+    assert(find('[data-next]').disabled,'Flash step cannot continue before programming and verification');
+    assert(find('#connect').disabled&&find('#flash').disabled,'ROM connection requires preparation and programming requires consent');
+    find('#prepared').checked=true;find('#prepared').dispatchEvent(new Event('change'));
+    find('#connect').click();
+    await until(()=>find('#device').textContent.includes('AT91SAM7X256')&&!find('#disconnect').disabled,'fake ROM identification');await settle();
+    assert(find('#source').hidden&&find('#local-options').hidden,'installer exposes GitHub releases only, without local source selection');
+    assert([...find('#variant').options].map(o=>o.textContent).join('|')==='Normal|No credit'&&find('#variant').value==='CUBE_BL.bin','firmware mode offers exactly Normal and No credit, defaulting to Normal');
+    if(mode!=='CUBE_BL.bin'){find('#variant').value=mode;find('#variant').dispatchEvent(new Event('change'));}
+    find('#load-release').click();await until(()=>find('#release-status').textContent.includes('SHA-256 verified'),'GitHub release verification');
+    assert(port.memory.size===0&&find('#flash').disabled,'connecting and selecting images never write flash or bypass consent');
+    find('#consent').checked=true;find('#consent').dispatchEvent(new Event('change'));
+    assert(!find('#flash').disabled&&find('[data-next]').disabled,'explicit consent enables Flash while Continue remains blocked');
+    return {dialog,find};
+  }
+  const port=new RomPort({holdAppVerification:true});
+  let {dialog,find}=await openFlash(port);
+  assert(requests===1,'only explicit Connect requests the fake serial port');
+  find('#flash').click();
+  await until(()=>port.waitingForVerification,'application read-back verification gate');await settle();
+  assert(find('[data-back]').disabled&&find('[data-next]').disabled&&find('[data-wizard-close]').disabled,'programming locks Back, Continue and Close');
+  find('[data-back]').click();find('[data-next]').click();find('[data-wizard-close]').click();
+  dialog.dispatchEvent(new Event('cancel',{cancelable:true}));await settle();
+  assert(dialog.open&&dialog.querySelector('#flash'),'busy clicks and Escape cannot navigate away or close the wizard');
+  assert(programmed(port,FLASH,boot)&&programmed(port,APP,application),'real SAM-BA programs the complete bootloader and application pages');
+  assert([...port.reads].filter(address=>address>=FLASH&&address<FLASH+256).length===64,'all bootloader words including padding are independently read back');
+  assert(!port.reads.has(APP+252)&&!port.closed&&!(port.status[0]&(1<<10)),'application completion waits for the final readback with boot-from-flash disabled');
+  assert(find('#log').textContent.includes('bootloader_CUBE.bin: read-back verification passed.')&&!find('#log').textContent.includes('CUBE_BL.bin: read-back verification passed.'),'bootloader verification alone cannot complete the application step');
+  port.releaseVerification();
+  await until(()=>find('#status').textContent.startsWith('Success. Both')&&!find('[data-next]').disabled,'verified application unlocks Continue');
+  assert(port.closed&&(port.status[0]&(1<<10))&&port.reads.has(APP+252),'success closes serial and enables boot only after final application verification');
+  find('[data-next]').click();await settle();
+  assert(!find('[data-mqtt]').hidden&&find('[data-next]').disabled,'verified application advances to MQTT without claiming broker verification');
+  find('[data-wizard-close]').click();await settle();
+
+  const bootOnly=new RomPort();({dialog,find}=await openFlash(bootOnly,'cube_nocredit.bin'));
+  find('#flash').click();
+  await until(()=>find('#status').textContent.startsWith('Success. Both')&&bootOnly.closed&&!find('[data-next]').disabled,'No credit completion');await settle();
+  assert(programmed(bootOnly,FLASH,boot)&&programmed(bootOnly,APP,noCredit)&&!programmed(bootOnly,APP,application),'No credit programs the same bootloader and the distinct no-credit application');
+  assert(!find('[data-next]').disabled&&!find('[data-wizard-close]').disabled,'verified No credit application enables Continue');
+  find('#variant').value='CUBE_BL.bin';find('#variant').dispatchEvent(new Event('change'));await settle();
+  assert(find('[data-next]').disabled&&find('#flash').disabled&&!find('#consent').checked,'changing mode after success requires downloading and flashing the new mode before Continue');
+  find('[data-wizard-close]').click();await settle();
+
+  const corrupt=new RomPort({corruptApp:true});({dialog,find}=await openFlash(corrupt));
+  find('#flash').click();
+  await until(()=>find('#status').textContent.includes('Verification failed')&&corrupt.closed,'corrupt application rejection');await settle();
+  assert(find('[data-next]').disabled&&!find('[data-wizard-close]').disabled,'failed application readback never unlocks Continue');
+  assert(!(corrupt.status[0]&(1<<10)),'failed verification leaves boot-from-flash disabled');
+  find('[data-wizard-close]').click();await settle();
+  assert(requests===3&&ports.length===0,'each operation uses exactly its explicitly selected fake ROM port');
+  assert(!unexpectedNetwork&&!serviceCalls&&!data.calls.length,'wizard flashing performs no broker/network, HA service or registry writes');
+  window.testResult={passed:results.length,failed:0};
+}catch(error){results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};}
+finally{
+  card?.remove();window.fetch=originalFetch;
+  if(originalSerial)Object.defineProperty(navigator,'serial',originalSerial);else delete navigator.serial;
+  if(originalWake)Object.defineProperty(navigator,'wakeLock',originalWake);else delete navigator.wakeLock;
+  document.querySelector('#results').textContent=results.join('\n');
+}
+</script>

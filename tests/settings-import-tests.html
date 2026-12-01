@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>MAX! settings import tests</title>
+<pre id="results">Running…</pre><div id="sandbox"></div>
+<script type="module">
+import {backupFixture} from './name-backup-fixture.mjs';
+import '../frontend/max-name-import.js';
+const results=[],assert=(v,m)=>{if(!v)throw Error(m);results.push('PASS '+m);};
+const tick=()=>new Promise(r=>setTimeout(r,0));
+try{
+ const keys=['config_temperatures','config_valve',...['monday','tuesday','wednesday','thursday','friday','saturday','sunday'].map(d=>'week_profile_'+d)];
+ const entries=keys.map(key=>({platform:'mqtt',device_id:'device',unique_id:'max_ABCDEF_'+key,entity_id:'text.'+key}));
+ const states=Object.fromEntries(entries.map(e=>[e.entity_id,{state:'unknown'}]));states['switch.settings']={state:'off'};states['switch.schedules']={state:'off'};
+ const device={address:'ABCDEF',attributes:{serial_number:'TEST000001',device_type:1,command_sequence:0,command_status:'idle',config_temperatures:'',config_valve:''}};
+ const model={cubeId:'cube',cubeCount:1,connected:true,entityRegistry:entries,deviceRegistry:[{id:'device',serial_number:'TEST000001',name:'Valve'}],devices:[device],areas:[],rootEntities:{hide_device_settings:{entity_id:'switch.settings'},hide_week_profiles:{entity_id:'switch.schedules'}}};
+ const writes=[],hass={states,connected:true,user:{is_admin:true},callWS:async m=>m.type.includes('entity_registry')?entries:m.type.includes('device_registry')?model.deviceRegistry:[],callService:async(...a)=>writes.push(a)};
+ const importer=document.createElement('max-name-import');document.querySelector('#sandbox').append(importer);importer.update(hass,model);
+ const file=new File([backupFixture()],'synthetic.max');await importer.load(file);
+ assert(importer.settingsRows[0].configurationJobs.length===2&&importer.settingsRows[0].scheduleJobs.length===7,'backup exposes both configuration blocks and seven schedule days');
+ assert(!importer.settingsRows[0].selectedConfiguration&&!importer.settingsRows[0].selectedSchedules&&writes.length===0,'loading selects no settings and sends no services');
+ const select=()=>{const c=importer.shadowRoot.querySelector('[data-config-field=configuration]');c.checked=true;c.dispatchEvent(new Event('change'));};
+ select();importer.shadowRoot.querySelector('[data-config-review]').click();
+ assert(importer.review?.open&&importer.review.textContent.includes('Comfort temperature')&&importer.review.textContent.includes('Unknown'),'review shows individual settings and missing current values');
+ importer.review.querySelector('[data-config-cancel]').click();assert(!importer.review&&writes.length===0,'cancel sends no radio commands');
+ importer.shadowRoot.querySelector('[data-config-review]').click();states['switch.settings'].state='on';importer.update(hass,model);
+ assert(!importer.review&&writes.length===0,'hiding settings invalidates the open review');
+ states['switch.settings'].state='off';importer.update(hass,model);importer.shadowRoot.querySelector('[data-config-review]').click();
+ importer.review.querySelector('[data-config-send]').click();
+ for(let i=0;i<20&&!importer.settingsBatch.pending;i++)await tick();
+ assert(writes.length===1&&writes[0][0]==='text'&&writes[0][1]==='set_value','Send submits only the first reviewed block');
+ const ack=()=>{const job=importer.settingsBatch.pending.job;device.attributes={...device.attributes,command_sequence:device.attributes.command_sequence+1,command:job.key,command_status:'acknowledged',[job.key]:job.payload};importer.update(hass,model);};
+ ack();for(let i=0;i<20&&writes.length<2;i++)await tick();
+ assert(writes.length===2&&importer.settingsBatch.pending.job.key==='config_valve','radio ACK and reported temperatures release the next block');
+ ack();for(let i=0;i<20&&importer.settingsBatch.busy;i++)await tick();
+ assert(importer.settingsBatch.results.every(r=>r.status==='Confirmed'),'both settings blocks require confirmed reported values');
+ assert(writes.length===2,'unselected schedules are never sent');
+ await importer.load(file);assert(importer.settingsRows[0].configurationJobs.length===0,'reloading skips unchanged confirmed settings');
+ importer.remove();window.testResult={passed:results.length,failed:0};
+}catch(error){results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};}
+document.querySelector('#results').textContent=results.join('\n');
+</script></html>

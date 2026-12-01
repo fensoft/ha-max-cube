@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>MAX! backup settings UI tests</title><pre id="results">Running…</pre><div id="sandbox"></div>
+<script type="module">
+import {buildModel} from '../frontend/max-cube-card.js';
+import {entityControls} from '../frontend/max-entity-controls.js';
+import {fixture} from './dashboard-fixtures.js';
+import {backupFixture} from './name-backup-fixture.mjs';
+import '../frontend/max-name-import.js';
+const results=[],assert=(v,m)=>{if(!v)throw Error(m);results.push('PASS '+m);};
+try{
+ const data=fixture(),entry={platform:'mqtt',device_id:'wall',unique_id:'max_088052_backup_configuration',entity_id:'sensor.wall_backup'};
+ data.registry.push(entry);
+ const snapshot={schema:1,source:'max_backup',state:'Imported backup',cube_radio_address:'1810B9',address:'088052',serial:'KEQ0369813',kind:3,settings:{temperatures:{comfort_temp:21.5,eco_temp:16.5,max_temp:30.5,min_temp:4.5,measurement_offset:0,window_open_temp:12},week_profiles:{monday:'17,06:00,21,23:00,17'}}};
+ data.hass.states[entry.entity_id]={state:'Imported backup',attributes:Object.fromEntries(Object.entries(snapshot).filter(([key])=>key!=='state'))};
+ let model=buildModel(data.hass,data.registry),wall=model.devices.find(d=>d.address==='088052');
+ assert(wall.backup?.values.eco_temp===16.5,'partial wall backup preserves Eco temperature without a duration');
+ assert(wall.backup.values.window_open_duration===undefined,'missing duration stays unknown');
+ assert(wall.attributes.eco_temp==null&&wall.attributes.serial_number==null,'backup never becomes radio-confirmed telemetry or identity');
+ for(const registrySerial of ['unknown','KEQ0369813']){
+  data.hass.devices.wall.serial_number=registrySerial;data.hass.states['climate.renamed_wall'].attributes.serial_number='OTHER00001';
+  assert(!buildModel(data.hass,data.registry).devices.find(d=>d.address==='088052').backup,'a conflicting RF serial rejects the archive even when registry serial is '+registrySerial);
+ }
+ data.hass.devices.wall.serial_number=null;data.hass.states['climate.renamed_wall'].attributes.serial_number=null;
+ const entries=[['eco_temp',{entity_id:'number.wall_eco'}],['window_open_duration',{entity_id:'number.wall_duration'}]];
+ data.hass.states['number.wall_eco']={state:'unknown',attributes:{friendly_name:'Eco temperature',min:4.5,max:30.5,step:0.5}};
+ data.hass.states['number.wall_duration']={state:'unknown',attributes:{friendly_name:'Window duration',min:0,max:255,step:5}};
+ const writes=[],controls=entityControls(data.hass,entries,(...args)=>writes.push(args),{backupValues:wall.backup.values});document.querySelector('#sandbox').append(controls);
+ const forms=controls.querySelectorAll('form');
+ const indicator=forms[0].querySelector('[data-backup-indicator]');
+ assert(forms[0].querySelector('input').value==='16.5'&&!forms[0].textContent.includes('Imported backup')&&indicator?.title.includes('not radio-confirmed')&&indicator.getAttribute('aria-label')===indicator.title&&indicator.tabIndex===0&&indicator.querySelector('ha-icon')?.getAttribute('icon')==='mdi:information-outline','Native fields display the archived Eco value with a compact accessible provenance tooltip');
+ assert(forms[0].querySelector('button').disabled&&forms[1].querySelector('input').value==='','partial backup cannot silently send a radio command or fill missing values');
+ data.hass.states['number.wall_eco'].state='18';const fresh=entityControls(data.hass,entries,()=>{},{backupValues:wall.backup.values});
+ assert(fresh.querySelector('input').value==='18'&&!fresh.querySelector('button').disabled&&!fresh.querySelector('form').textContent.includes('Imported backup'),'reported value takes precedence over backup');
+ data.hass.states[entry.entity_id].attributes={...snapshot,cube_radio_address:'FFFFFF'};model=buildModel(data.hass,data.registry);
+ assert(!model.devices.find(d=>d.address==='088052').backup,'backup from another Cube is ignored');
+ assert(writes.length===0,'displaying backup values sends no services');
+ data.registry.splice(data.registry.indexOf(entry),1);
+ for(const [id,d] of Object.entries(data.hass.devices))d.id=id;
+ data.hass.devices.wall.identifiers=[['mqtt','max_088052']];
+ const originalWS=data.hass.callWS;
+ data.hass.callWS=async m=>m.type==='mqtt/device/debug_info'?{entities:[{entity_id:'sensor.cube_metrics_renamed',subscriptions:[{topic:'max/bridge/info'}]}]}:originalWS(m);
+ const publications=[];
+ const importer=document.createElement('max-name-import');document.querySelector('#sandbox').append(importer);importer.update(data.hass,buildModel(data.hass,data.registry));
+ data.hass.callService=async(domain,service,payload)=>{
+  if(domain!=='mqtt'||service!=='publish')throw Error('Radio writes forbidden');
+  publications.push(payload);
+  if(payload.topic.startsWith('homeassistant/')){
+   const cfg=JSON.parse(payload.payload);data.registry.push({platform:'mqtt',device_id:'wall',unique_id:cfg.uniq_id,entity_id:'sensor.stored_wall_backup'});
+   const {state,...attributes}=JSON.parse(publications[0].payload);
+   data.hass.states['sensor.stored_wall_backup']={state,attributes};
+   importer.update(data.hass,buildModel(data.hass,data.registry));
+  }
+ };
+ const file=new File([backupFixture({devices:[{address:'088052',serial:'KEQ0369813',kind:3,name:'Thermostat',settings:{eco:33}}]})],'synthetic-wall.max');
+ await importer.load(file);
+ assert(importer.settingsRows[0].canBackup&&!importer.settingsRows[0].canConfiguration,'incomplete wall record can be archived while physical temperature block stays blocked');
+ const check=importer.shadowRoot.querySelector('[data-config-field=backup]');check.checked=true;check.dispatchEvent(new Event('change'));
+ importer.shadowRoot.querySelector('[data-backup-review]').click();
+ assert(importer.review?.textContent.includes('16.5')&&publications.length===0,'archive review displays Eco and sends nothing');
+ importer.review.querySelector('[data-backup-cancel]').click();assert(publications.length===0,'cancelling archive storage sends nothing');
+ importer.shadowRoot.querySelector('[data-backup-review]').click();importer.review.querySelector('[data-backup-save]').click();
+ for(let i=0;i<50&&importer.backupBatch.busy;i++)await new Promise(r=>setTimeout(r,5));
+ assert(importer.settingsRows[0].status==='Backup stored'&&!importer.backupBatch.busy,'archive storage is confirmed by discovered HA sensor readback');
+ assert(publications.length===2&&publications.every(p=>p.retain&&p.qos===1&&!p.topic.includes('/bridge/devices/')),'archive storage publishes only retained backup data and discovery');
+ const restored=buildModel(data.hass,data.registry).devices.find(d=>d.address==='088052');
+ assert(restored.backup.values.eco_temp===16.5&&restored.backup.values.window_open_duration===undefined,'a fresh model restores the partial backup without defaults');
+ importer.remove();
+ window.testResult={passed:results.length,failed:0};
+}catch(error){results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};}
+document.querySelector('#results').textContent=results.join('\n');
+</script></html>

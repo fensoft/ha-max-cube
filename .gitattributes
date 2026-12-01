@@ -1,0 +1,6 @@
+# Keep source files portable across Windows and Home Assistant/Linux.
+* text=auto eol=lf
+
+# HACS installs these generated files verbatim. Preserve their exact bytes so
+# SHA256SUMS remains valid after checkout on every platform.
+custom_components/local_max_cube/frontend/** -text

@@ -1,0 +1,46 @@
+# Historical copies, local deployment notes and development records
+/archived-repository/
+/LOCAL-INSTALLATION.md
+/docs/superpowers/
+
+# Rebuildable downloads and packages. The integration's frontend JS assets
+# remain tracked because HACS installs them directly from this repository.
+/dist/
+/docs/artifacts/
+*.bin
+*.elf
+*.o
+*.map
+*.zip
+
+# Dependencies, interpreter caches and test output
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+coverage/
+
+# Personal exports, credentials and machine-specific settings
+*.max
+.env
+.env.*
+!.env.example
+secrets.yaml
+mqtt.local.h
+*.key
+*.pem
+.vscode/
+.idea/
+
+# Temporary files and operating-system metadata
+*.log
+*.tmp
+*.bak
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
