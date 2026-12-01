@@ -119,3 +119,19 @@ node scripts/capture-screenshots.mjs
 This captures only the localhost sample preview, uses generic device/room labels and omits network/identity display values. It refreshes the guide screenshots in [docs/images/](docs/images/); it does not connect to Home Assistant.
 
 For firmware fault-cycle commands and a dedicated-bench endurance procedure, see [Testing and stability](docs/TESTING.md).
+
+## Documentation website
+
+The **Documentation** GitHub Actions workflow builds the HACS README and supporting Markdown guides with GitHub Pages. The README is the website homepage too; no second copy of the user guide is maintained. Only the public documentation and screenshots are staged for the site.
+
+The repository owner must enable **Settings > Pages > Source > GitHub Actions** once. After that, documentation changes pushed to `main` rebuild and deploy automatically. The build job can run before Pages is enabled; deployment requires that setting.
+
+- [Documentation workflow](https://github.com/fensoft/ha-max-cube/actions/workflows/documentation.yml)
+- Website address after deployment: `https://fensoft.github.io/ha-max-cube/`
+
+To inspect the staged site sources locally, choose a new or empty output directory:
+
+```sh
+python scripts/prepare-pages.py --output docs/artifacts/pages-source
+python -m unittest discover -s tests -p test_pages.py -v
+```
