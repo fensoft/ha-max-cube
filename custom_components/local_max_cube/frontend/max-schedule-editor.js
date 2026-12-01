@@ -1,5 +1,5 @@
 /* Visual editor for the Cube's existing MQTT text entities. No radio writes until Save. */
-import {DAYS,parseDay,encodeDay,validateDay} from './max-schedule-profile.js?v=20aa84a7e1c3';
+import {DAYS,parseDay,encodeDay,validateDay} from './max-schedule-profile.js?v=ed89381566c3';
 export {DAYS,parseDay,encodeDay,validateDay};
 const clone = (value) => value && value.map((slot) => ({...slot}));
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -173,4 +173,4 @@ export class MaxScheduleEditor extends HTMLElement {
     el.addEventListener('lostpointercapture',cancel);
   }
 }
-if(!customElements.get('max-schedule-editor-v20aa84a7e1c3'))customElements.define('max-schedule-editor-v20aa84a7e1c3',MaxScheduleEditor);
+if(!customElements.get('max-schedule-editor-ved89381566c3'))customElements.define('max-schedule-editor-ved89381566c3',MaxScheduleEditor);

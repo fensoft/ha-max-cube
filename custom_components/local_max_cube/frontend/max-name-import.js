@@ -1,8 +1,8 @@
-import {MAX_BACKUP_BYTES,parseNameBackup} from './max-name-backup.js?v=20aa84a7e1c3';
-import {buildAreaMappings,buildImportPreview,NameImportBatch} from './max-name-import-core.js?v=20aa84a7e1c3';
-import {buildConfigurationPreview,SettingsImportBatch} from './max-settings-import-core.js?v=20aa84a7e1c3';
-import {buildBackupPreview,BackupSettingsBatch} from './max-backup-settings.js?v=20aa84a7e1c3';
-import {TEMPERATURES,VALVE} from './max-device-configuration.js?v=20aa84a7e1c3';
+import {MAX_BACKUP_BYTES,parseNameBackup} from './max-name-backup.js?v=ed89381566c3';
+import {buildAreaMappings,buildImportPreview,NameImportBatch} from './max-name-import-core.js?v=ed89381566c3';
+import {buildConfigurationPreview,SettingsImportBatch} from './max-settings-import-core.js?v=ed89381566c3';
+import {buildBackupPreview,BackupSettingsBatch} from './max-backup-settings.js?v=ed89381566c3';
+import {TEMPERATURES,VALVE} from './max-device-configuration.js?v=ed89381566c3';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const STYLE=`
  :host{display:block;color:var(--primary-text-color,#e5edf4);font:14px system-ui}*{box-sizing:border-box}
@@ -143,4 +143,4 @@ export class MaxNameImport extends HTMLElement {
     if(configFocus)this.shadowRoot.querySelector(`[data-config-row="${configFocus.row}"][data-config-field="${configFocus.field}"]`)?.focus({preventScroll:true});
   }
 }
-if(!customElements.get('max-name-import-v20aa84a7e1c3'))customElements.define('max-name-import-v20aa84a7e1c3',MaxNameImport);
+if(!customElements.get('max-name-import-ved89381566c3'))customElements.define('max-name-import-ved89381566c3',MaxNameImport);

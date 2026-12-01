@@ -7,7 +7,7 @@ from shutil import copyfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCUMENTS = ('README.md', 'HACS.md', 'frontend/README.md',
-             'docs/INSTALLATION.md', 'docs/TESTING.md', 'LICENSE')
+             'docs/INSTALLATION.md', 'docs/TESTING.md', 'LICENSE', 'NOTICE')
 
 
 def prepare(output, root=ROOT):

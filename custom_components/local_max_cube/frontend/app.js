@@ -1,6 +1,6 @@
-import { SerialTransport, Samba, validateImage, FLASH, APP } from './samba.js?v=20aa84a7e1c3';
-import { loadRelease } from './release.js?v=20aa84a7e1c3';
-import { validateMqtt, configureMqtt, readMqtt } from './mqtt.js?v=20aa84a7e1c3';
+import { SerialTransport, Samba, validateImage, FLASH, APP } from './samba.js?v=ed89381566c3';
+import { loadRelease } from './release.js?v=ed89381566c3';
+import { validateMqtt, configureMqtt, readMqtt } from './mqtt.js?v=ed89381566c3';
 
 export function mountRecovery(root,{allowed=()=>true,changed=()=>{},firmwareBase='./firmware/',releaseLoader=null,releaseOnly=false,networkSetup=null,networkHost='',networkPort=2323,expectedMac='',beforeMqtt=async()=>{},onMqttResult=()=>{},onImageChange=()=>{},onFlashStart=()=>{},onFlashResult=()=>{}}={}) {
 const $ = id => root.querySelector('#'+id);

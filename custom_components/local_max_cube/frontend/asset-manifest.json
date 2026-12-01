@@ -1,13 +1,13 @@
 {
-  "revision": "20aa84a7e1c3",
-  "webcomponent_name": "local-max-cube-panel-v20aa84a7e1c3",
+  "revision": "ed89381566c3",
+  "webcomponent_name": "local-max-cube-panel-ved89381566c3",
   "elements": {
-    "local-max-cube-panel": "local-max-cube-panel-v20aa84a7e1c3",
-    "local-max-cube-content": "local-max-cube-content-v20aa84a7e1c3",
-    "max-cube-card": "max-cube-card-v20aa84a7e1c3",
-    "max-device-panel": "max-device-panel-v20aa84a7e1c3",
-    "max-schedule-editor": "max-schedule-editor-v20aa84a7e1c3",
-    "max-cube-firmware": "max-cube-firmware-v20aa84a7e1c3",
-    "max-name-import": "max-name-import-v20aa84a7e1c3"
+    "local-max-cube-panel": "local-max-cube-panel-ved89381566c3",
+    "local-max-cube-content": "local-max-cube-content-ved89381566c3",
+    "max-cube-card": "max-cube-card-ved89381566c3",
+    "max-device-panel": "max-device-panel-ved89381566c3",
+    "max-schedule-editor": "max-schedule-editor-ved89381566c3",
+    "max-cube-firmware": "max-cube-firmware-ved89381566c3",
+    "max-name-import": "max-name-import-ved89381566c3"
   }
 }
