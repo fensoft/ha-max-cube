@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "Shirit-zgjerimi MAX! Cube është tashmë i instaluar.",
+      "invalid_discovery": "Ky njoftim MQTT nuk është një MAX! Cube i mbështetur."
+    },
+    "step": {}
+  }
+}

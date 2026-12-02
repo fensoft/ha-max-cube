@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Ethernet MQTT provisioning</title><pre id="results">Running...</pre><script type="module">
+const built=new URL(location.href).searchParams.has('built');
+const {mountEthernetMqtt}=await import(built?'../distribution/max-mqtt-setup.js':'../frontend/max-mqtt-setup.js');
+const results=[],assert=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
+const until=async fn=>{for(let i=0;i<100&&!fn();i++)await new Promise(r=>setTimeout(r,10));if(!fn())throw Error('Timed out');};
+const mac='02:00:00:00:00:01',other='02:00:00:00:00:02';
+const response={mac,broker:'192.168.1.5',port:1883,stored:true,usernameSet:true,passwordSet:true,summary:'Stored settings'};
+let root,controller;
+try{
+ let usb=0;Object.defineProperty(navigator,'serial',{configurable:true,value:{requestPort(){usb++;throw Error('Unexpected USB');}}});
+ const calls=[],verified=[];
+ root=document.createElement('div');document.body.append(root);
+ controller=mountEthernetMqtt(root,{allowed:()=>true,
+   discoverCubes:async()=>({devices:[{host:'192.168.1.20',port:2323,mac},{host:'192.168.1.21',port:2323,mac:other}]}),
+   networkDefaults:async()=>({broker:'192.168.1.5',broker_candidates:['192.168.1.5'],port:1883,usernameSet:true,passwordSet:true}),
+   networkSetup:async request=>{calls.push(request);return {...response};},onMqttResult:result=>verified.push(result)});
+ const $=id=>root.querySelector('#'+id);
+ await until(()=>$('mqtt-cube').options.length===3);
+ assert(!$('mqtt-transport')&&!root.textContent.includes('USB serial'),'MQTT setup exposes Ethernet only');
+ assert(calls.length===0&&$('mqtt-cube').value==='','multiple Cubes require a choice and perform no configuration writes');
+ $('mqtt-cube').value='192.168.1.20:2323';$('mqtt-cube').dispatchEvent(new Event('change'));
+ await until(()=>!$('mqtt-save').disabled);
+ assert(calls[0].action==='load'&&calls[0].expected_mac===mac,'discovered Cube is identified by its exact MAC before setup');
+ $('mqtt-use-ha').click();await until(()=>$('mqtt-broker').readOnly);
+ assert($('mqtt-password').disabled&&$('mqtt-password').value==='','HA credentials never enter the browser form');
+ $('mqtt-form').dispatchEvent(new Event('submit',{cancelable:true}));await until(()=>calls.some(c=>c.action==='save')&&!controller.busy);
+ const sent=calls.find(c=>c.action==='save');
+ assert(sent.use_ha_mqtt===true&&sent.expected_mac===mac&&!('username'in sent.settings)&&!('password'in sent.settings),'HA source sends only a source flag, reviewed broker and pinned Cube identity');
+ assert(verified.at(-1).transport==='Ethernet'&&verified.at(-1).action==='save','verified save uses the existing Ethernet wizard callback');
+ $('mqtt-manual-settings').click();$('mqtt-user').value='cube';$('mqtt-password').value='private-test-password';
+ $('mqtt-form').dispatchEvent(new Event('submit',{cancelable:true}));await until(()=>calls.filter(c=>c.action==='save').length===2&&!controller.busy);
+ assert(calls.at(-1).settings.password==='private-test-password'&&!calls.at(-1).use_ha_mqtt,'manual credentials remain an explicit fallback');
+ assert(!$('log').textContent.includes('private-test-password')&&usb===0,'MQTT setup never selects a serial port or logs credentials');
+ $('mqtt-host').value='192.168.1.22';$('mqtt-host').dispatchEvent(new Event('input'));
+ assert($('mqtt-save').disabled,'changing an address invalidates the identified target');
+ controller.dispose();assert(!$('mqtt-password').value&&!$('mqtt-user').value,'disposing clears manual credential fields');root.remove();
+ root=document.createElement('div');document.body.append(root);let finish,allowed=true,seen=0;
+ controller=mountEthernetMqtt(root,{allowed:()=>allowed,networkHost:'192.168.1.20',discoverCubes:async()=>({devices:[]}),networkSetup:()=>new Promise(resolve=>finish=resolve),onMqttResult:()=>seen++});
+ $('mqtt-load').click();await until(()=>finish);allowed=false;finish(response);await until(()=>!controller.busy);
+ assert(seen===0,'revoked access discards a late identification result');controller.dispose();root.remove();
+ root=document.createElement('div');document.body.append(root);
+ controller=mountEthernetMqtt(root,{allowed:()=>true,discoverCubes:async()=>{throw Error('private backend detail');},networkSetup:async()=>response});
+ await until(()=>$('mqtt-manual-address').open);
+ assert(root.querySelector('#mqtt-manual-address').open&&!root.textContent.includes('private backend detail'),'failed discovery offers manual addressing without leaking backend details');
+ controller.dispose();root.remove();window.testResult={passed:results.length,failed:0};
+}catch(error){controller?.dispose();root?.remove();results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};}
+document.querySelector('#results').textContent=results.join('\n');
+</script>

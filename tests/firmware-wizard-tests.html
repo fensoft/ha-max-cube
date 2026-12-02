@@ -32,65 +32,41 @@ try{
  dialog.querySelector('[name=install-route][value=mqtt]').dispatchEvent(new Event('change'));
  dialog.querySelector('[data-next]').click();await settle();
  assert(dialog.querySelector('[data-wizard-body] #mqtt-form'),'already-flashed Cube can go directly to MQTT setup');
- assert(dialog.querySelector('[data-next]').disabled,'MQTT step cannot complete without a USB identity and settings check');
+ assert(dialog.querySelector('[data-next]').disabled,'MQTT step cannot complete without Cube identity and settings verification');
  card.hass={...data.hass,user:{is_admin:false}};await settle();
  assert(!tools.shadowRoot.querySelector('dialog'),'revoking administrator access closes the wizard');
  assert(requests===0,'all navigation and permission checks leave the USB chooser untouched');
  card.remove();
- const sent=[];
- function consolePort(mac){
-  let push;const values={ip:'192.168.1.2',port:'1883',user:'',pass:''};let stored=false;
-  return {open:async function(){this.readable=new ReadableStream({start:c=>push=c});this.writable=new WritableStream({write:bytes=>{
-   const command=new TextDecoder().decode(bytes);sent.push(command);let reply='';
-   if(command==='qmshow\n')reply=`MQTT pending ip=${values.ip} port=${values.port} user=${values.user?'set':'empty'} pass=${values.pass?'set':'empty'} stored=${stored?'yes':'no'}; qmsave to apply\r\n`;
-   else if(command==='V\n')reply='V 1.31 a-culfw CUBe (F-Band: 868MHz)\r\n';
-   else if(command==='Rim\n')reply=mac+'\r\n';
-   else if(command==='qmsave\n'){stored=true;reply='MQTT saved\r\n';}
-   else {const match=/^qm(ip|port|user|pass)(.*)\n$/.exec(command);if(match){values[match[1]]=match[2];reply='MQTT staged\r\n';}}
-   if(reply)push.enqueue(new TextEncoder().encode(reply));
-  }});},close:async()=>{}};
- }
  const empty=fixture();empty.registry.length=0;empty.hass.states={};
+ const networkRequests=[];let pending;
+ const reply={mac:'00:00:00:00:00:01',broker:'192.168.1.2',port:1883,stored:true,usernameSet:true,passwordSet:true,summary:'Stored settings'};
+ const originalWS=empty.hass.callWS;empty.hass.callWS=async request=>{
+   if(request.type==='local_max_cube/discover_cubes')return {devices:[]};
+   if(request.type==='local_max_cube/mqtt_defaults')return {broker:'192.168.1.2',broker_candidates:['192.168.1.2'],port:1883,usernameSet:true,passwordSet:true};
+   if(request.type!=='local_max_cube/mqtt_setup')return originalWS(request);
+   networkRequests.push(request);if(request.action==='load')return {...reply};return new Promise(resolve=>pending=resolve);
+ };
  card=document.createElement(tag('max-cube-card'));card.setConfig({view:'maintenance'});card.hass=empty.hass;document.body.append(card);await settle();await settle();
- const onboard=card.shadowRoot.querySelector(tag('max-cube-firmware'));onboard.shadowRoot.querySelector('[data-install]').click();await settle();
- dialog=onboard.shadowRoot.querySelector('dialog');
+ const onboard=card.shadowRoot.querySelector(tag('max-cube-firmware'));onboard.shadowRoot.querySelector('[data-install]').click();await settle();dialog=onboard.shadowRoot.querySelector('dialog');
  dialog.querySelector('[value=mqtt]').checked=true;dialog.querySelector('[value=mqtt]').dispatchEvent(new Event('change'));dialog.querySelector('[data-next]').click();await settle();
- const $=id=>dialog.querySelector('#'+id);let choose;
- serial.requestPort=()=>new Promise(resolve=>choose=resolve);
- $('mqtt-broker').value='192.168.1.2';$('mqtt-port').value='1883';$('mqtt-user').value='wizard-user';$('mqtt-password').value='wizard-secret';
- $('mqtt-form').dispatchEvent(new Event('submit',{cancelable:true}));await until(()=>choose);
- assert(dialog.querySelector('[data-back]').disabled&&dialog.querySelector('[data-next]').disabled&&dialog.querySelector('[data-wizard-close]').disabled,'pending USB choice locks wizard navigation');
- const discovered=fixture();card.hass=discovered.hass;await settle();
- assert(dialog.open&&$('mqtt-password').value==='wizard-secret','first MQTT discovery does not close onboarding or clear pending input');
- choose(consolePort('00:00:00:00:00:01'));await until(()=>!dialog.querySelector('[data-next]').disabled);
- assert(sent.includes('qmsave\n')&&sent.indexOf('Rim\n')<sent.indexOf('qmuserwizard-user\n'),'wizard verifies USB identity before sending MQTT credentials');
- assert(!$('log').textContent.includes('wizard-secret')&&!$('log').textContent.includes('wizard-user'),'wizard logs never contain MQTT credentials');
- serial.requestPort=async()=>consolePort('00:00:00:00:00:99');sent.length=0;
- $('mqtt-form').dispatchEvent(new Event('submit',{cancelable:true}));
- await until(()=>$('mqtt-status').textContent.includes('could not be confirmed'));
- assert(!sent.some(command=>/^qm(?:ip|port|user|pass|save)/.test(command)),'initially unknown Cube stays pinned to its first USB identity on retry');
+ const $=id=>dialog.querySelector('#'+id);$('mqtt-host').value='192.168.1.20';$('mqtt-load').click();await until(()=>!$('mqtt-save').disabled);
+ assert(networkRequests[0].action==='load'&&requests===0,'Ethernet identification never opens a USB port');
+ $('mqtt-use-ha').click();await until(()=>$('mqtt-broker').readOnly);
+ $('mqtt-form').dispatchEvent(new Event('submit',{cancelable:true}));await until(()=>pending);
+ assert(dialog.querySelector('[data-back]').disabled&&dialog.querySelector('[data-wizard-close]').disabled,'pending Ethernet save locks wizard navigation');
+ const discovered=fixture();card.hass=discovered.hass;await settle();assert(dialog.open&&$('mqtt-password').disabled,'MQTT discovery preserves the active setup and server-only credentials');
+ pending(reply);await until(()=>!dialog.querySelector('[data-next]').disabled);
+ assert(networkRequests.at(-1).use_ha_mqtt&&!networkRequests.at(-1).settings.password,'wizard reuses HA credentials without receiving the password');
  dialog.querySelector('[data-next]').click();await settle();
- assert(dialog.querySelector('[data-next]').disabled,'saved settings alone cannot complete live MQTT verification');
- assert(!dialog.querySelector('#mqtt-password'),'leaving MQTT setup removes credential fields');
+ assert(dialog.querySelector('[data-next]').disabled&&!dialog.querySelector('#mqtt-password'),'saved settings alone cannot complete live MQTT verification and credentials leave the DOM');
  const anchor=discovered.hass.states['sensor.cube_metrics_renamed'];
- discovered.hass.states={...discovered.hass.states,'sensor.cube_metrics_renamed':{...anchor,last_updated:new Date(Date.now()+1).toISOString(),attributes:{...anchor.attributes,mac_address:'00:00:00:00:00:02'}}};
- card.hass={...discovered.hass};await settle();
- assert(dialog.querySelector('[data-next]').disabled,'a different discovered Cube cannot complete the wizard');
- discovered.hass.states={...discovered.hass.states,'sensor.cube_metrics_renamed':{...anchor,last_updated:new Date(Date.now()+1).toISOString()}};
- card.hass={...discovered.hass};await settle();
- assert(!dialog.querySelector('[data-next]').disabled&&dialog.textContent.includes('This same USB Cube is connected'),'fresh matching discovery enables Finish');
- const now=Date.now;try{Date.now=()=>now()+101000;card._render();await settle();assert(dialog.querySelector('[data-next]').disabled,'freshness timer expires Finish without requiring another HA update');}finally{Date.now=now;}
- card._render();await settle();
- dialog.querySelector('[data-next]').click();await settle();
- assert(!onboard.shadowRoot.querySelector('dialog')&&discovered.calls.length===0,'Finish closes the wizard without HA services or radio commands');
- card.remove();
- const known=fixture();card=document.createElement(tag('max-cube-card'));card.setConfig({view:'maintenance'});card.hass=known.hass;document.body.append(card);await settle();await settle();
- const knownTools=card.shadowRoot.querySelector(tag('max-cube-firmware'));knownTools.shadowRoot.querySelector('[data-install]').click();await settle();dialog=knownTools.shadowRoot.querySelector('dialog');
- dialog.querySelector('[value=mqtt]').checked=true;dialog.querySelector('[value=mqtt]').dispatchEvent(new Event('change'));dialog.querySelector('[data-next]').click();await settle();
- serial.requestPort=async()=>consolePort('00:00:00:00:00:99');sent.length=0;
- $('mqtt-broker').value='192.168.1.2';$('mqtt-port').value='1883';$('mqtt-form').dispatchEvent(new Event('submit',{cancelable:true}));
- await until(()=>$('mqtt-status').textContent.includes('could not be confirmed'));
- assert(!sent.some(command=>/^qm(?:ip|port|user|pass|save)/.test(command)),'wrong USB Cube receives no settings or credentials');
+ discovered.hass.states={...discovered.hass.states,'sensor.cube_metrics_renamed':{...anchor,last_updated:new Date(Date.now()+1).toISOString(),attributes:{...anchor.attributes,mac_address:'00:00:00:00:00:02'}}};card.hass={...discovered.hass};await settle();
+ assert(dialog.querySelector('[data-next]').disabled,'another Cube cannot complete the selected Cube verification');
+ discovered.hass.states={...discovered.hass.states,'sensor.cube_metrics_renamed':{...anchor,last_updated:new Date(Date.now()+1).toISOString()}};card.hass={...discovered.hass};await settle();
+ assert(!dialog.querySelector('[data-next]').disabled&&dialog.textContent.includes('This same Ethernet Cube is connected'),'fresh matching Ethernet Cube discovery enables Finish');
+ const now=Date.now;try{Date.now=()=>now()+101000;card._render();await settle();assert(dialog.querySelector('[data-next]').disabled,'stale matching MQTT reports expire Finish');}finally{Date.now=now;}
+ card._render();await settle();dialog.querySelector('[data-next]').click();await settle();
+ assert(!onboard.shadowRoot.querySelector('dialog')&&discovered.calls.length===0,'Finish closes onboarding without HA entity or radio commands');
  card.remove();window.testResult={passed:results.length,failed:0};
 }catch(error){card?.remove();results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};}
 document.querySelector('#results').textContent=results.join('\n');

@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "De MAX! Cube zijbalk is al geïnstalleerd.",
+      "invalid_discovery": "Deze MQTT aankondiging wordt niet ondersteund als MAX! Cube."
+    },
+    "step": {}
+  }
+}

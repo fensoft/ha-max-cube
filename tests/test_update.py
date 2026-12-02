@@ -27,9 +27,10 @@ def boundary_modules():
         return value
     module('homeassistant.components.update', UpdateEntity=Entity,
            UpdateDeviceClass=SimpleNamespace(FIRMWARE='firmware'),
-           UpdateEntityFeature=SimpleNamespace(INSTALL=1, PROGRESS=4, RELEASE_NOTES=16))
+           UpdateEntityFeature=SimpleNamespace(INSTALL=1, SPECIFIC_VERSION=2, PROGRESS=4, RELEASE_NOTES=16))
     module('homeassistant.exceptions', HomeAssistantError=RuntimeError)
     module('homeassistant.helpers.entity', EntityCategory=SimpleNamespace(CONFIG='config'))
+    module('homeassistant.helpers.storage', Store=Mock(return_value=SimpleNamespace(async_load=AsyncMock(return_value=None), async_save=AsyncMock())))
     return values
 
 
@@ -74,6 +75,58 @@ class UpdateTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(self.update, 'install_recovery', new=AsyncMock()):
             await entity.async_install(None, False)
         self.assertEqual(entity._attr_installed_version, '12.0.1')
+
+    async def test_verified_recovery_can_update_without_live_mqtt(self):
+        entity = self.update.CubeFirmwareUpdate(self.client, INFO, live_info=False)
+        entity.hass = self.hass
+        entity.online = False
+        with patch.object(self.update, 'probe_recovery', new=AsyncMock()):
+            await entity.async_update()
+        self.assertTrue(entity.available)
+        self.assertTrue(entity.extra_state_attributes['recovery_mode'])
+        with patch.object(self.update, 'install_recovery', new=AsyncMock()) as install:
+            await entity.async_install('12.0.1', False)
+        self.assertTrue(install.call_args.kwargs['already_recovery'])
+        self.assertEqual(self.client.async_package.call_args.args[1], INFO['radio_credit_checks'])
+
+    async def test_unverified_recovery_does_not_make_an_offline_cube_available(self):
+        entity = self.update.CubeFirmwareUpdate(self.client, INFO, live_info=False)
+        entity.hass = self.hass
+        with patch.object(self.update, 'probe_recovery', new=AsyncMock(side_effect=ValueError('Cube MAC identity mismatch'))):
+            await entity.async_update()
+        self.assertFalse(entity.available)
+        with self.assertRaises(RuntimeError): await entity.async_install('12.0.1', False)
+        self.client.async_package.assert_not_called()
+
+    async def test_recovery_is_detected_even_just_after_live_mqtt_and_expires(self):
+        entity = self.update.CubeFirmwareUpdate(self.client, INFO)
+        entity.hass = self.hass
+        with patch.object(self.update, 'probe_recovery', new=AsyncMock()) as probe:
+            await entity.async_update()
+            probe.assert_awaited_once()
+        self.assertTrue(entity.recovery_ready)
+        entity.live_info = False
+        with patch.object(self.update, 'monotonic', return_value=entity.recovery_seen + 61):
+            self.assertFalse(entity.available)
+
+    async def test_release_notes_include_the_github_release_body(self):
+        self.client.async_latest.return_value['notes'] = '## Changes\n- Improved radio queue'
+        entity = self.update.CubeFirmwareUpdate(self.client, INFO)
+        entity.hass = self.hass
+        await entity.async_update()
+        self.assertIn('## Changes\n- Improved radio queue', await entity.async_release_notes())
+
+    async def test_explicit_current_release_can_be_reinstalled_without_allowing_downgrades(self):
+        entity = self.update.CubeFirmwareUpdate(self.client, dict(INFO, firmware='12.0.1'))
+        entity.hass = self.hass
+        await entity.async_update()
+        with patch.object(self.update, 'install_recovery', new=AsyncMock()) as install:
+            await entity.async_install('12.0.1', False)
+            install.assert_awaited_once()
+        self.assertEqual(self.client.async_package.call_args.args[1], INFO['radio_credit_checks'])
+        self.assertTrue(entity._attr_supported_features & 2)
+        with self.assertRaises(RuntimeError): await entity.async_install(None, False)
+        with self.assertRaises(RuntimeError): await entity.async_install('12.0.0', False)
 
     async def test_retained_info_must_be_followed_by_live_telemetry_before_install(self):
         entity = self.update.CubeFirmwareUpdate(self.client, INFO, live_info=False)
@@ -150,3 +203,25 @@ class UpdateTests(unittest.IsolatedAsyncioTestCase):
             if callable(stop): stop()
         self.assertIn('max/bridge/info', removed)
         self.assertIn('max/bridge/status', removed)
+
+    async def test_last_known_cube_is_restored_and_live_metadata_is_persisted(self):
+        callbacks, added = {}, []
+        cached = dict(INFO, max_radio_address_source='Cube DataFlash')
+        store = SimpleNamespace(async_load=AsyncMock(return_value={'cubes': [cached]}), async_save=AsyncMock())
+        async def subscribe(hass, topic, callback, **kwargs):
+            callbacks[topic] = callback
+            return lambda: None
+        mqtt = ModuleType('homeassistant.components.mqtt')
+        mqtt.async_subscribe = subscribe
+        entry = SimpleNamespace(async_on_unload=lambda callback: None)
+        self.hass.data['local_max_cube'] = {'release_client': self.client}
+        with patch.dict(sys.modules, {'homeassistant.components.mqtt': mqtt}), patch.object(self.update, 'Store', return_value=store):
+            await self.update.async_setup_entry(self.hass, entry, lambda entities, **kw: added.extend(entities))
+        self.assertEqual(len(added), 1)
+        self.assertFalse(added[0].live_info)
+        import json
+        await callbacks['max/bridge/info'](SimpleNamespace(payload=json.dumps(dict(cached, firmware='12.0.2', password='must-not-persist'))))
+        saved = store.async_save.call_args.args[0]['cubes'][0]
+        self.assertEqual(saved['firmware'], '12.0.2')
+        self.assertNotIn('password', saved)
+        self.assertEqual(len(added), 1)

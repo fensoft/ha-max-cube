@@ -1,21 +1,26 @@
-import {mkdir,readFile,writeFile,copyFile,readdir,rm} from 'node:fs/promises';
+import {mkdir,readFile,writeFile,copyFile,readdir} from 'node:fs/promises';
 import {resolve,join,dirname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {validateApplication} from '../web-flasher/update.js';
+import {checkTranslations} from './check-translations.mjs';
+import {LANGUAGES} from '../frontend/max-languages.js';
+import {buildOutput} from './build-output.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 export async function buildHacs({output=join(root,'dist'),application,version,firmwareDirectory}={}){
-  output=resolve(output);
-  // Only replace the explicitly owned repository dist folder. Other outputs
-  // must be new/empty; never recursively remove a caller-supplied location.
-  if(output===join(root,'dist'))await rm(output,{recursive:true,force:true,maxRetries:10,retryDelay:100});
-  else {try{if((await readdir(output)).length)throw Error('Output must be empty');}catch(error){if(error.code!=='ENOENT')throw error;}}
+  await checkTranslations();
+  return buildOutput(output,join(root,'dist'),async output=>{
   let bytes;
   if(application&&firmwareDirectory)throw Error('Choose local application or staged release');
   if(application){if(!version||!/^[A-Za-z0-9._-]{1,64}$/.test(version))throw Error('Provide a build version');bytes=new Uint8Array(await readFile(application));validateApplication(bytes,'CUBE_BL.bin');}
   await mkdir(output,{recursive:true});
-  for(const file of ['max-firmware-wizard.js','max-diagnostics.js','max-diagnostics-view.js','max-entity-controls.js','max-cube-card.js','max-cube-firmware.js','max-schedule-editor.js','max-schedule-profile.js','max-device-panel.js','max-device-configuration.js','max-backup-settings.js','max-name-import.js','max-name-import-core.js','max-settings-import-core.js','max-name-backup.js','max-device-recovery.js','LICENSE.eq3_max'])await copyFile(join(root,'frontend',file),join(output,file));
-  for(const file of ['firmware-templates.js','app.js','samba.js','release.js','mqtt.js','update.js','update-app.js'])await copyFile(join(root,'web-flasher',file),join(output,file));
+  const integrationVersion=JSON.parse(await readFile(join(root,'custom_components/local_max_cube/manifest.json'),'utf8')).version;
+  if(typeof integrationVersion!=='string'||!integrationVersion)throw Error('Missing integration version');
+  await writeFile(join(output,'build-info.js'),'export const INTEGRATION_VERSION = '+JSON.stringify(integrationVersion)+';\n');
+  for(const file of ['max-localize.js','max-languages.js',...Object.keys(LANGUAGES).map(language=>`max-locale-${language}.json`)])await copyFile(join(root,'frontend',file),join(output,file));
+  await copyFile(join(root,'web-flasher/localize-ui.js'),join(output,'localize-ui.js'));
+  for(const file of ['max-firmware-wizard.js','max-mqtt-setup.js','max-diagnostics.js','max-diagnostics-view.js','max-entity-controls.js','max-cube-card.js','max-cube-firmware.js','max-schedule-editor.js','max-schedule-profile.js','max-device-panel.js','max-device-configuration.js','max-backup-settings.js','max-name-import.js','max-name-import-core.js','max-settings-import-core.js','max-name-backup.js','max-device-recovery.js','LICENSE.eq3_max'])await copyFile(join(root,'frontend',file),join(output,file));
+  for(const file of ['firmware-templates.js','app.js','samba.js','release.js','mqtt.js','update.js'])await copyFile(join(root,'web-flasher',file),join(output,file));
   await copyFile(join(root,'LICENSE'),join(output,'LICENSE'));
   await copyFile(join(root,'NOTICE'),join(output,'NOTICE'));
   if(bytes){await writeFile(join(output,'CUBE_BL.bin'),bytes);
@@ -50,6 +55,7 @@ export async function buildHacs({output=join(root,'dist'),application,version,fi
   for(const file of files.sort()){try{const data=await readFile(join(output,file));sums.push(createHash('sha256').update(data).digest('hex')+'  '+file.replaceAll('\\','/'));}catch(error){if(error.code!=='EISDIR')throw error;}}
   await writeFile(join(output,'SHA256SUMS'),sums.join('\n')+'\n');
   return {output,files:sums.length};
+  });
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
   const args=process.argv.slice(2),options={};for(let i=0;i<args.length;i+=2){const key={'--application':'application','--version':'version','--firmware-directory':'firmwareDirectory','--output':'output'}[args[i]];if(!key||!args[i+1])throw Error('Usage: node scripts/build-hacs.mjs [--application CUBE_BL.bin --version BUILD | --firmware-directory DIRECTORY] [--output DIRECTORY]');options[key]=args[i+1];}

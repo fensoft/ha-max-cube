@@ -35,13 +35,15 @@ def validate_settings(settings):
     return broker, port, username, password
 
 
-async def configure_tcp(host, port, action, settings=None, expected_mac=None, connector=asyncio.open_connection, still_allowed=None):
+async def configure_tcp(host, port, action, settings=None, expected_mac=None, connector=asyncio.open_connection, still_allowed=None, close_timeout=2):
     host, port = ipv4(host, target=True), port_number(port)
     if action not in ('load', 'save') or (expected_mac is not None and not MAC.fullmatch(expected_mac)):
         raise ValueError('Invalid setup operation or Cube MAC')
     if action == 'save' and not expected_mac:
         raise ValueError('Load and verify Cube identity before saving')
     values = validate_settings(settings or {}) if action == 'save' else None
+    if still_allowed and not await still_allowed():
+        raise PermissionError('Administrator access lost')
     reader, writer = await asyncio.wait_for(connector(host, port, limit=1024), 10)
     async def command(text, match):
         if still_allowed and not await still_allowed():
@@ -81,8 +83,9 @@ async def configure_tcp(host, port, action, settings=None, expected_mac=None, co
         return dict(result, mac=mac)
     finally:
         writer.close()
-        with suppress(Exception):
-            await asyncio.wait_for(writer.wait_closed(), 2)
+        if close_timeout:
+            with suppress(Exception):
+                await asyncio.wait_for(writer.wait_closed(), close_timeout)
 
 
 def async_register_mqtt_setup(hass, runtime):
@@ -90,25 +93,34 @@ def async_register_mqtt_setup(hass, runtime):
     import voluptuous as vol
     if runtime.get('mqtt_setup_registered'):
         return
-    locks = {}
+    from .mqtt_provisioning import cached_discovery, ha_mqtt_settings, mqtt_defaults
+    locks = runtime.setdefault('mqtt_console_hosts', {})
 
-    @websocket_api.websocket_command({vol.Required('type'): 'local_max_cube/mqtt_setup', vol.Required('host'): str, vol.Required('port'): int, vol.Required('action'): vol.In(['load', 'save']), vol.Optional('expected_mac'): str, vol.Optional('settings'): dict})
+    async def allowed(connection):
+        user = await hass.auth.async_get_user(connection.user.id)
+        return bool(user and user.is_active and user.is_admin)
+
+    @websocket_api.websocket_command({vol.Required('type'): 'local_max_cube/mqtt_setup', vol.Required('host'): str, vol.Required('port'): int, vol.Required('action'): vol.In(['load', 'save']), vol.Optional('expected_mac'): str, vol.Optional('settings'): dict, vol.Optional('use_ha_mqtt'): bool})
     @websocket_api.async_response
     async def setup(hass, connection, msg):
-        async def allowed():
-            user = await hass.auth.async_get_user(connection.user.id)
-            return bool(user and user.is_active and user.is_admin)
-        if not await allowed():
+        async def still_allowed():
+            return await allowed(connection)
+        if not await still_allowed():
             connection.send_error(msg['id'], 'unauthorized', 'Administrator access required')
             return
         try:
+            settings = msg.get('settings')
+            if msg.get('use_ha_mqtt'):
+                if msg['action'] != 'save':
+                    raise ValueError('HA settings are only used when saving')
+                settings = await ha_mqtt_settings(hass, settings)
             host = ipv4(msg['host'], target=True)
-            # Do not let two sessions interleave staged settings on one Cube.
+            # One console connection per host, shared with read-only discovery.
             if host in locks:
                 raise ValueError('Another setup is already in progress')
             locks[host] = True
             try:
-                result = await asyncio.wait_for(configure_tcp(host, msg['port'], msg['action'], settings=msg.get('settings'), expected_mac=msg.get('expected_mac'), still_allowed=allowed), 75)
+                result = await asyncio.wait_for(configure_tcp(host, msg['port'], msg['action'], settings=settings, expected_mac=msg.get('expected_mac'), still_allowed=still_allowed), 75)
                 connection.send_result(msg['id'], result)
             finally:
                 locks.pop(host, None)
@@ -116,4 +128,39 @@ def async_register_mqtt_setup(hass, runtime):
             # Never include arbitrary TCP replies or credentials in logs/errors.
             connection.send_error(msg['id'], 'mqtt_setup_failed', 'Ethernet setup could not be confirmed. Check the Cube IP, TCP port and reviewed MAC. A save may have completed; load settings to inspect it.')
     websocket_api.async_register_command(hass, setup)
+
+    @websocket_api.websocket_command({vol.Required('type'): 'local_max_cube/mqtt_defaults'})
+    @websocket_api.async_response
+    async def defaults(hass, connection, msg):
+        if not await allowed(connection):
+            connection.send_error(msg['id'], 'unauthorized', 'Administrator access required')
+            return
+        try:
+            result = await asyncio.wait_for(mqtt_defaults(hass), 8)
+            if not await allowed(connection):
+                connection.send_error(msg['id'], 'unauthorized', 'Administrator access required')
+                return
+            connection.send_result(msg['id'], result)
+        except Exception:
+            connection.send_error(msg['id'], 'mqtt_defaults_failed', 'Home Assistant MQTT settings cannot be used automatically. Configure a loaded plain TCP MQTT connection with a reachable LAN IPv4 broker, or enter settings manually.')
+
+    @websocket_api.websocket_command({vol.Required('type'): 'local_max_cube/discover_cubes', vol.Optional('expected_mac'): str})
+    @websocket_api.async_response
+    async def discover(hass, connection, msg):
+        if not await allowed(connection):
+            connection.send_error(msg['id'], 'unauthorized', 'Administrator access required')
+            return
+        async def still_allowed():
+            return await allowed(connection)
+        try:
+            result = await cached_discovery(hass, runtime, msg.get('expected_mac'), still_allowed=still_allowed)
+            if not await allowed(connection):
+                connection.send_error(msg['id'], 'unauthorized', 'Administrator access required')
+                return
+            connection.send_result(msg['id'], result)
+        except Exception:
+            connection.send_result(msg['id'], {'devices':[], 'manual_fallback':True, 'limited':True})
+
+    websocket_api.async_register_command(hass, defaults)
+    websocket_api.async_register_command(hass, discover)
     runtime['mqtt_setup_registered'] = True

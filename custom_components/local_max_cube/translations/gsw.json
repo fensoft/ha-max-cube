@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "D MAX! Cube-Siiteleischte isch scho installiert.",
+      "invalid_discovery": "Die MQTT-Aakündigung isch kei unterstützte MAX! Cube."
+    },
+    "step": {}
+  }
+}

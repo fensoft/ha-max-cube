@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "MAX! Cube hliðarstikan er þegar uppsett.",
+      "invalid_discovery": "Þessi MQTT tilkynning er ekki studdum MAX! Cube."
+    },
+    "step": {}
+  }
+}

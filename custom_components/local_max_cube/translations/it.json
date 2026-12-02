@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "La barra laterale MAX! Cube è già installata.",
+      "invalid_discovery": "Questo annuncio MQTT non è un MAX! Cube supportato."
+    },
+    "step": {}
+  }
+}

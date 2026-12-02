@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><title>Bundled language catalog tests</title>
+<pre id="results"></pre>
+<script type="module">
+import {Localizer} from '../frontend/max-localize.js';
+import {LANGUAGES} from '../frontend/max-languages.js';
+let passed=0;
+const results=document.querySelector('#results');
+const check=(condition,message)=>{if(!condition)throw Error(message);passed++;};
+try{
+  const original=globalThis.fetch,requests=[];
+  globalThis.fetch=(url,...args)=>{if(String(url).includes('max-locale-'))requests.push(String(url));return original(url,...args);};
+  const localizer=new Localizer();
+  await localizer.setLanguage('fr');
+  check(requests.length===1&&requests[0].includes('max-locale-fr.json'),'only requested locale is fetched');
+  check(localizer.t('Devices')!=='Devices','real French catalog loads');
+  const hostile='<img src=x onerror=alert(1)>';
+  check(!localizer.html('Update {name}?',{name:hostile}).includes('<img'),'real translated interpolation is escaped');
+  for(const [language,metadata] of Object.entries(LANGUAGES)){
+    await localizer.setLanguage(language);
+    check(localizer.language===language,language+' selects its exact regional/script locale');
+    check(localizer.direction===(metadata.isRTL?'rtl':'ltr'),language+' has correct text direction');
+    if(!language.startsWith('en'))check(localizer.t('Unknown')!=='Unknown',language+' loads its bundled text');
+  }
+  const before=requests.length;
+  await localizer.setLanguage('fr');
+  check(requests.length===before,'successful catalogs are cached');
+  await localizer.setLanguage('unsupported-language');
+  check(localizer.language==='en'&&localizer.t('Devices')==='Devices','unsupported language falls back to English');
+  globalThis.fetch=original;
+  const manifest=await (await fetch('/distribution/asset-manifest.json')).json();
+  const {Localizer:PackagedLocalizer}=await import('/distribution/max-localize.js?v='+manifest.revision);
+  const packaged=new PackagedLocalizer();await packaged.setLanguage('fr');
+  check(packaged.t('Devices')!=='Devices','installed module loads its packaged catalog');
+  await packaged.setLanguage('zh-Hant');
+  check(packaged.language==='zh-Hant'&&packaged.t('Unknown')!=='Unknown','installed script variant loads');
+  window.testResult={passed,failed:0};results.textContent=passed+' passed';
+}catch(error){window.testResult={passed,failed:1};results.textContent=error.stack;}
+</script>

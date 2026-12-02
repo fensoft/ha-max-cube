@@ -23,7 +23,7 @@ try{
  tools.shadowRoot.querySelector('[data-download-uf2]').click();await until(()=>saved);
  assert(saved==='cube_nocredit.uf2','USB download keeps the installed no-credit variant and UF2 filename');
  assert(requests.length===1&&requests[0].credit_checks==='disabled','signed download requests only the original credit mode');
- assert(tools.shadowRoot.textContent.includes('Recovery v4')&&tools.shadowRoot.textContent.includes('UF2'),'Maintenance explains migrated signed recovery updates');
+ assert(tools.shadowRoot.textContent.includes('Recovery')&&tools.shadowRoot.textContent.includes('UF2'),'Maintenance explains migrated signed recovery updates');
  await until(()=>!tools.downloading);
  opened=undefined;
  hass.callService=async()=>{throw Error('private backend detail');};

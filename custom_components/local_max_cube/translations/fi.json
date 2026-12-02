@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "MAX! Cube sivupalkki on jo asennettu.",
+      "invalid_discovery": "Tämä MQTT ilmoitus ei ole tuettu MAX! Cube."
+    },
+    "step": {}
+  }
+}

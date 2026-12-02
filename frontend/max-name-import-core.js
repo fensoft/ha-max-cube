@@ -179,3 +179,46 @@ export class NameImportBatch {
 }
 
 export {target as resolveImportTarget};
+
+// Canonical helper messages, translated only at the presentation boundary.
+export const MESSAGES = [
+  "Administrator access or Home Assistant connection lost",
+  "Administrator required",
+  "Ambiguous HA device: multiple radio addresses",
+  "Ambiguous radio address",
+  "Area creation was not confirmed.",
+  "Confirmed",
+  "Creating area",
+  "Cube MQTT namespace could not be verified. Recovery was not sent.",
+  "Cube identity changed",
+  "Device absent",
+  "Device absent from HA registry",
+  "Device appeared or identity is ambiguous. Reload the file before recovery.",
+  "Device identities, selected names and areas confirmed in Home Assistant. Radio reception is not yet confirmed. No pairing or radio commands were sent.",
+  "Device identity changed",
+  "Device identity changed during the update. Check partial results.",
+  "Device name or area changed since preview. Reload the file.",
+  "HA device disabled",
+  "HA registry readback does not confirm the selected changes.",
+  "Home Assistant disconnected",
+  "Home Assistant registry request failed. Check changes before retrying.",
+  "Import stopped",
+  "Import stopped; an already submitted change may still complete. Reload the file before retrying.",
+  "Missing · recovery available",
+  "Native HA device already exists. Reload and inspect its entities.",
+  "No HA registry response within 15 seconds. Check changes before retrying.",
+  "Not submitted",
+  "Original Cube identity changed",
+  "Ready",
+  "Recovered · radio not yet confirmed",
+  "Recovering identity from backup",
+  "Recovery discovery did not confirm the backup serial number",
+  "Recovery discovery was not confirmed. The submitted recovery may still complete; reload the file before retrying.",
+  "Saving HA name / area",
+  "Selected names and areas confirmed in Home Assistant. No MQTT or radio commands were sent.",
+  "Serial number conflict",
+  "Stopped / unconfirmed",
+  "The selected HA area no longer exists.",
+  "Unchanged",
+  "Waiting for native HA discovery"
+];

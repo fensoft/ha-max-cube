@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "MAX! Cube կողային գոտին արդեն տեղադրված է:",
+      "invalid_discovery": "Այս MQTT հայտարարությունը չի աջակցվում MAX! Cube-ով:"
+    },
+    "step": {}
+  }
+}

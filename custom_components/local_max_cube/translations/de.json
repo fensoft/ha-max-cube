@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "Die MAX! Cube Seitenleiste ist bereits installiert.",
+      "invalid_discovery": "Diese MQTT Ankündigung wird von MAX! Cube nicht unterstützt."
+    },
+    "step": {}
+  }
+}

@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Ethernet firmware wizard</title><pre id="results">Running...</pre><script type="module">
+const built=new URL(location.href).searchParams.has('built');
+const assets=built?await(await fetch('../distribution/asset-manifest.json')).json():null;
+await import(built?'../distribution/max-cube-firmware.js':'../frontend/max-cube-firmware.js');
+const firmwareTag=assets?.elements['max-cube-firmware']||'max-cube-firmware';
+const results=[],assert=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
+async function until(fn){for(let i=0;i<200;i++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('Operation timed out');}
+const mac='00:80:41:61:06:E6',id='update.renamed_cube',calls=[];
+const entity={entity_id:id,state:'on',attributes:{mac_address:mac,credit_mode:'disabled',installed_version:'12.0.0',latest_version:'12.0.1'}};
+let finish,fail=false,tools;
+const hass={user:{is_admin:true},states:{[id]:entity},callWS:async request=>{calls.push(request);if(request.type==='local_max_cube/firmware_context')return {entityId:id,mac,installedVersion:entity.attributes.installed_version,targetVersion:entity.attributes.latest_version,creditMode:entity.attributes.credit_mode,recoveryMode:!!entity.attributes.recovery_mode,ipAddress:entity.attributes.ip_address,available:true,notes:'## Radio improvements\n<device> stays paired'};throw Error('Unexpected request');},callService:async(domain,service,data)=>{calls.push({domain,service,data});if(service==='install'){await new Promise((resolve,reject)=>finish=()=>fail?reject(Error('Update interrupted')):resolve());entity.state='off';entity.attributes.installed_version='12.0.1';}}};
+const model={cubeId:'cube',info:{mac_address:mac,radio_credit_checks:'disabled'}};
+async function review(dialog){dialog.querySelector('[data-next]').click();await until(()=>!tools.wizard.busy);assert(!calls.some(c=>c.service==='install'),'reviewing the release performs no firmware write');return dialog;}
+async function start(dialog){await review(dialog);dialog.querySelector('[data-next]').click();await until(()=>finish);}
+function open(){tools=document.createElement(firmwareTag);document.body.append(tools);tools.update(hass,model);tools.shadowRoot.querySelector('[data-install]').click();return tools.wizard.dialog;}
+try{
+ if(!customElements.get('ha-markdown'))customElements.define('ha-markdown',class extends HTMLElement{set content(value){this.markdown=value;}get content(){return this.markdown;}});
+ Object.defineProperty(navigator,'serial',{configurable:true,value:undefined});
+ let dialog=open();
+ assert(!dialog.querySelector('[data-next]').disabled,'installed firmware update works without Web Serial');
+ assert(calls.length===0,'opening the wizard never starts a firmware write');
+ await review(dialog);
+ assert(dialog.querySelector('[data-source-version]').textContent==='12.0.0'&&dialog.querySelector('[data-target-version]').textContent==='12.0.1','review shows source and target firmware versions');
+ assert(dialog.querySelector('[data-release-notes] ha-markdown')?.content.includes('## Radio improvements')&&!dialog.querySelector('device'),'review passes release text to the native Markdown renderer without interpreting HTML');
+ assert(!dialog.querySelector('pre[data-release-notes]'),'release notes use formatted Markdown rather than a raw preformatted block');
+ assert(dialog.textContent.includes('No credit'),'review shows the automatically selected firmware mode');
+ dialog.querySelector('[data-next]').click();await until(()=>finish);
+ assert(calls.filter(c=>c.service==='install').length===1,'install confirmation starts exactly one Ethernet install after reviewing the release');
+ assert(calls.some(c=>c.type==='local_max_cube/firmware_context'),'latest GitHub release is checked for the matching Cube only');
+ const install=calls.find(c=>c.service==='install');assert(install.domain==='update'&&install.data.entity_id===id&&!('credit_mode' in install.data),'backend automatically preserves the detected no-credit variant');
+ assert(!dialog.querySelector('#application')&&!dialog.querySelector('[data-update-copied]')&&!dialog.querySelector('select'),'Ethernet update asks for no file, mode or USB-drive confirmation');
+ assert(dialog.querySelector('[data-next]').disabled&&dialog.querySelector('[data-back]').disabled&&dialog.querySelector('[data-wizard-close]').disabled,'installation locks navigation and duplicate requests');
+ tools.update({...hass},model);assert(calls.filter(c=>c.service==='install').length===1,'telemetry refresh cannot restart an installation');
+ finish();await until(()=>!dialog.querySelector('[data-next]').disabled);
+ assert(dialog.textContent.includes('12.0.1')&&dialog.querySelector('[data-next]').textContent==='Finish','verified backend completion displays the firmware and enables Finish');
+ dialog.querySelector('[data-next]').click();assert(!tools.wizard,'Finish closes the update without MQTT setup');tools.remove();
+ calls.length=0;finish=null;dialog=open();await start(dialog);
+ assert(calls.find(c=>c.service==='install')?.data.version==='12.0.1'&&dialog.querySelector('[data-next]').disabled,'up-to-date firmware is explicitly reinstalled and waits for verification');
+ finish();await until(()=>!dialog.querySelector('[data-next]').disabled);tools.remove();
+ entity.state='on';entity.attributes.installed_version='12.0.0';fail=true;finish=null;calls.length=0;dialog=open();await start(dialog);finish();await until(()=>!tools.wizard.busy);
+ assert(dialog.querySelector('[data-next]').disabled&&dialog.textContent.includes('Update interrupted'),'failure never reports completion');
+ assert(!dialog.querySelector('[data-wizard-close]').disabled&&calls.filter(c=>c.service==='install').length===1,'failed update unlocks closing without an automatic retry');tools.remove();
+ fail=false;entity.attributes.credit_mode='unknown';calls.length=0;dialog=open();dialog.querySelector('[data-next]').click();await until(()=>!tools.wizard.busy);
+ assert(!calls.some(c=>c.service==='install')&&dialog.querySelector('[data-next]').disabled,'unknown credit mode fails safely instead of selecting a variant');
+ tools.remove();entity.attributes.credit_mode='disabled';calls.length=0;finish=null;dialog=open();await review(dialog);
+ entity.attributes.latest_version='12.0.2';dialog.querySelector('[data-next]').click();await until(()=>!tools.wizard.busy);
+ assert(!calls.some(c=>c.service==='install')&&dialog.textContent.includes('changed'),'a changed release cannot replace the reviewed version silently');
+ tools.remove();calls.length=0;finish=null;entity.attributes.recovery_mode=true;entity.attributes.ip_address="192.168.1.20";
+ const originalGet=customElements.get,originalHelpers=globalThis.loadCardHelpers;
+ try{
+   customElements.get=function(name){return name==='ha-markdown'?undefined:originalGet.call(this,name);};
+   globalThis.loadCardHelpers=async()=>({createCardElement:config=>{const card=document.createElement('div');card.config=config;card.dataset.markdownCard='';return card;}});
+   dialog=open();await review(dialog);
+   assert(!dialog.querySelector('[data-recovery-context]').hidden&&dialog.querySelector('[data-recovery-context]').textContent.includes('last known Cube MQTT report'),'review explains verified recovery and last-known version and mode');
+   const card=dialog.querySelector('[data-markdown-card]');
+   assert(card?.config.type==='markdown'&&card.config.content.includes('Radio improvements')&&card.hass===hass,'review lazy-loads the native Markdown card when ha-markdown is not registered');
+ }finally{tools?.remove();customElements.get=originalGet;globalThis.loadCardHelpers=originalHelpers;}
+ entity.attributes.update_transport='Ethernet / signed recovery';
+ tools=document.createElement(firmwareTag);document.body.append(tools);tools.update(hass,{cubeId:'cube',info:{}});
+ assert(tools.mac===mac&&tools.updateEntity()?.[0]===id,'offline MQTT telemetry falls back to the unique persisted Cube identity');
+ tools.remove();
+ const other={entity_id:'update.other_cube',state:'off',attributes:{...entity.attributes,mac_address:'00:80:41:00:00:02'}};
+ tools=document.createElement(firmwareTag);document.body.append(tools);tools.update({...hass,states:{...hass.states,[other.entity_id]:other,'update.unrelated':{state:'off',attributes:{}}}},{info:{}});
+ assert(!tools.mac&&!tools.updateEntity(),'ambiguous or missing Cube identity never selects an unrelated update entity');tools.remove();
+ window.testResult={passed:results.length,failed:0};
+}catch(error){tools?.remove();results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};}
+document.querySelector('#results').textContent=results.join('\n');
+</script>

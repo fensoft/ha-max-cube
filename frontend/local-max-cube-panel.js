@@ -1,3 +1,4 @@
+import {Localizer} from './max-localize.js';
 /* Native HA sidebar entry. No Lovelace resource or user configuration. */
 import {MaxCubeCard} from './max-cube-card.js';
 // The device drawer owns all entity controls; Maintenance contains Cube tools only.
@@ -8,7 +9,7 @@ const VIEWS=[['devices','Devices'],['overview','Overview'],['maintenance','Maint
 
 export class LocalMaxCubePanel extends HTMLElement {
   constructor(){
-    super();this.attachShadow({mode:'open'});this._view='devices';
+    super();this.attachShadow({mode:'open'});this._view='devices';this._localizer=new Localizer();
     this.shadowRoot.innerHTML=`<style>
       :host{display:block;height:100%;overflow:auto;background:var(--primary-background-color);color:var(--primary-text-color);font-family:var(--paper-font-body1_-_font-family,system-ui)}
       header{position:sticky;top:0;z-index:2;background:var(--app-header-background-color,var(--primary-background-color));color:var(--app-header-text-color,var(--primary-text-color));border-bottom:1px solid var(--divider-color)}
@@ -21,7 +22,7 @@ export class LocalMaxCubePanel extends HTMLElement {
       :host([narrow]) main{padding:12px}:host([narrow]) nav{padding:0 8px;gap:0}:host([narrow]) a{padding:12px}
       @media(max-width:600px){main{padding:10px}nav{padding:0 6px;gap:0}a{padding:12px}.title{padding:8px}}
     </style><header><div class="title"><button data-menu aria-label="Toggle sidebar"><ha-icon icon="mdi:menu"></ha-icon></button><span>MAX! Cube</span></div><nav aria-label="MAX! Cube sections">${VIEWS.map(([key,label])=>`<a href="/local-max-cube/${key}" data-view="${key}">${label}</a>`).join('')}</nav></header><main></main>`;
-    this._card=document.createElement('local-max-cube-content');this._card.setConfig({view:this._view});
+    this._card=document.createElement('local-max-cube-content');this._card.localizer=this.localizer;this._card.setConfig({view:this._view});
     this.shadowRoot.querySelector('main').append(this._card);
     this.shadowRoot.querySelector('[data-menu]').onclick=()=>this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}));
     for(const link of this.shadowRoot.querySelectorAll('[data-view]'))link.onclick=event=>{
@@ -30,9 +31,21 @@ export class LocalMaxCubePanel extends HTMLElement {
       history.pushState(null,'',link.getAttribute('href'));
       window.dispatchEvent(new CustomEvent('location-changed',{detail:{replace:false}}));
     };
-    this._highlight();
+    this._highlight();this._subscribeLocale();
   }
-  set hass(value){this._card.hass=value;}
+  get localizer(){return this._localizer;}
+  set localizer(value){if(value===this._localizer)return;this._unsubscribe?.();this._localizer=value||new Localizer();if(this._card)this._card.localizer=this.localizer;this._subscribeLocale();}
+  _subscribeLocale(){this._unsubscribe?.();this._unsubscribe=this.localizer.subscribe(()=>this._refreshLocale());this._refreshLocale();}
+  _refreshLocale(){
+    // The persistent navigation/card DOM preserves child editors and confirmations.
+    if(this.isConnected){this.lang=this.localizer.language;this.dir=this.localizer.direction;}
+    for(const [key,label] of VIEWS)this.shadowRoot.querySelector(`[data-view="${key}"]`).textContent=this.localizer.t(label);
+    this.shadowRoot.querySelector('[data-menu]').setAttribute('aria-label',this.localizer.t('Toggle sidebar'));
+    this.shadowRoot.querySelector('nav').setAttribute('aria-label',this.localizer.t('MAX! Cube sections'));
+  }
+  connectedCallback(){this._subscribeLocale();}
+  disconnectedCallback(){this._unsubscribe?.();}
+  set hass(value){this._hass=value;this.localizer.setLanguage(value.locale?.language||value.language||'en');this._card.hass=value;}
   set narrow(value){this.toggleAttribute('narrow',Boolean(value));}
   set route(value){
     const view=(value?.path||'').split('/').filter(Boolean).at(-1);
@@ -47,3 +60,12 @@ export class LocalMaxCubePanel extends HTMLElement {
   }}
 }
 if(!customElements.get('local-max-cube-panel'))customElements.define('local-max-cube-panel',LocalMaxCubePanel);
+
+export const MESSAGES = [
+  "Devices",
+  "Overview",
+  "Maintenance",
+  "Diagnostics",
+  "Toggle sidebar",
+  "MAX! Cube sections"
+];

@@ -21,6 +21,9 @@ class FirmwareTests(unittest.TestCase):
                  'size': 100, 'digest': 'sha256:' + '1' * 64}
         release = {'tag_name': 'v12.0.1', 'assets': [asset]}
         self.assertEqual(firmware.release_metadata(release)['tag'], 'v12.0.1')
+        self.assertEqual(firmware.release_metadata(dict(release, body='Release details'))['notes'], 'Release details')
+        self.assertEqual(firmware.release_metadata(dict(release, body=None))['notes'], '')
+        self.assertLessEqual(len(firmware.release_metadata(dict(release, body='x' * 70000))['notes']), 65536)
         for invalid in [dict(release, prerelease=True), dict(release, assets=[asset, asset]),
                         dict(release, assets=[dict(asset, digest='')]), dict(release, assets=[dict(asset, size=17 * 1024 * 1024)]),
                         dict(release, assets=[dict(asset, browser_download_url='https://example.com/a-culfw-firmware.zip')])]:
@@ -88,15 +91,15 @@ class FirmwareApiTests(unittest.IsolatedAsyncioTestCase):
         ws = SimpleNamespace(websocket_command=lambda schema: lambda fn: fn, async_response=lambda fn: fn, async_register_command=Mock())
         components = ModuleType('homeassistant.components'); components.websocket_api = ws
         aiohttp = ModuleType('homeassistant.helpers.aiohttp_client'); aiohttp.async_get_clientsession = lambda hass: session
-        vol = ModuleType('voluptuous'); vol.Required = lambda value: value
+        vol = ModuleType('voluptuous'); vol.Required = lambda value: value; vol.Optional = lambda value: value
         async def execute(fn, *args): return fn(*args)
         hass = SimpleNamespace(async_add_executor_job=execute)
         runtime = {}
         with patch.dict(sys.modules, {'homeassistant.components': components, 'homeassistant.helpers.aiohttp_client': aiohttp, 'voluptuous': vol}):
             firmware.async_register_firmware(hass, runtime)
             firmware.async_register_firmware(hass, runtime)
-            self.assertEqual(ws.async_register_command.call_count, 2)
-            handler = ws.async_register_command.call_args_list[0].args[1]
+            self.assertEqual(ws.async_register_command.call_count, 3)
+            handler = ws.async_register_command.call_args_list[1].args[1]
             connection = SimpleNamespace(user=SimpleNamespace(is_admin=False), send_result=Mock(), send_error=Mock())
             await handler(hass, connection, {'id': 1})
             session.get.assert_not_called()
@@ -107,10 +110,26 @@ class FirmwareApiTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(connection.send_result.call_args.args[1]['tag'], 'v11')
             await handler(hass, connection, {'id': 3})
             self.assertEqual(session.get.call_count, 2)
-            signed_handler = ws.async_register_command.call_args_list[1].args[1]
+            signed_handler = ws.async_register_command.call_args_list[2].args[1]
             connection.user.is_admin = False
             connection.send_result.reset_mock()
             await signed_handler(hass, connection, {'id': 4, 'credit_checks': 'disabled'})
             connection.send_result.assert_not_called()
             self.assertEqual(connection.send_error.call_args.args[1], 'unauthorized')
+            self.assertEqual(session.get.call_count, 2)
+
+            context_handler = ws.async_register_command.call_args_list[0].args[1]
+            entity = SimpleNamespace(entity_id="update.cube", info={"firmware":"12.0.0","ip_address":"192.168.1.20","radio_credit_checks":"disabled"},
+                _attr_latest_version="12.0.1", recovery_ready=False, available=False, recovery_error="offline",
+                async_update=AsyncMock(), async_write_ha_state=Mock(), async_release_notes=AsyncMock(return_value="Release body"))
+            runtime["firmware_entities"] = {"00:80:41:61:06:E6": entity}
+            await context_handler(hass, connection, {"id":5})
+            entity.async_update.assert_not_called()
+            connection.user.is_admin = True
+            await context_handler(hass, connection, {"id":6})
+            snapshot = connection.send_result.call_args.args[1]
+            self.assertEqual(snapshot["creditMode"], "disabled")
+            self.assertEqual(snapshot["installedVersion"], "12.0.0")
+            self.assertFalse(snapshot["available"])
+            self.assertEqual(snapshot["notes"], "Release body")
             self.assertEqual(session.get.call_count, 2)

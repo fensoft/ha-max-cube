@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "Sidebar MAX! Cube sudah terpasang.",
+      "invalid_discovery": "Pengumuman MQTT ini bukan MAX! Cube yang didukung."
+    },
+    "step": {}
+  }
+}

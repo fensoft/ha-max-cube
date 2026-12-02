@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "MAX! Cube გვერდითი панელი უკვე დაინსტალირებულია.",
+      "invalid_discovery": "ეს MQTT განცხადება არ არის მხარდაჭერილი MAX! Cube."
+    },
+    "step": {}
+  }
+}

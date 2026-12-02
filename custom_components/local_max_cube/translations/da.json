@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "MAX! Cube sidebjælke er allerede installeret.",
+      "invalid_discovery": "Denne MQTT meddelelse er ikke en understøttet MAX! Cube."
+    },
+    "step": {}
+  }
+}

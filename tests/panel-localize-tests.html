@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Panel localization tests</title><pre id="results">Running</pre><div id="sandbox"></div>
+<script type="module">
+import {fixture,installNativePreview} from './dashboard-fixtures.js';
+import {Localizer} from '../frontend/max-localize.js';
+import '../frontend/local-max-cube-panel.js';
+const results=[],assert=(v,m)=>{if(!v)throw Error(m);results.push('PASS '+m);};
+const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+try{
+ installNativePreview();const data=fixture(),writes=[];data.hass.callService=async(...args)=>writes.push(args);
+ const catalog={'Devices':'Appareils','Overview':'Vue générale','Maintenance':'Entretien','Diagnostics':'Diagnostic','Toggle sidebar':'Basculer le menu','Known devices':'Appareils connus','Open pairing for 60 seconds?':'Ouvrir pendant 60 secondes ?','Nearby MAX! devices entering pairing mode can be admitted during this window.':'Les appareils proches peuvent être ajoutés.','Cancel':'Annuler','Confirm':'Confirmer','Connected':'Connecté','Refresh registry':'Actualiser le registre','Download diagnostics (JSON)':'Télécharger le diagnostic','Update {name}?':'Modifier {name} ?'};
+ const localizer=new Localizer({loadCatalog:async()=>catalog}),panel=document.createElement('local-max-cube-panel');panel.localizer=localizer;panel.hass=data.hass;document.querySelector('#sandbox').append(panel);await settle();await settle();
+ const card=panel._card;assert(card.localizer===localizer,'panel shares one localizer with card');
+ panel.route={path:'/overview'};await settle();
+ await localizer.setLanguage('fr');
+ assert(panel.shadowRoot.querySelector('[data-view=devices]').textContent==='Appareils','navigation translated');
+ assert(card.shadowRoot.textContent.includes('Appareils connus')&&card.shadowRoot.textContent.includes('Connecté'),'overview labels and status translated');
+ assert(card.shadowRoot.querySelector('[data-refresh]').getAttribute('aria-label')==='Actualiser le registre','refresh accessibility label translated');
+ panel.route={path:'/maintenance'};await settle();const importer=card._nameImporter;
+ assert(importer?.localizer===localizer&&card._firmwarePanel?.localizer===localizer,'maintenance children share localizer');
+ card.shadowRoot.querySelector('[data-pair]').click();const dialog=card._dialog;
+ assert(dialog?.open&&dialog.textContent.includes('Ouvrir pendant 60 secondes ?'),'confirmation translated');
+ await localizer.setLanguage('en');
+ assert(card._dialog===dialog&&dialog.open&&dialog.textContent.includes('Open pairing for 60 seconds?')&&dialog.querySelector('[data-cancel]').textContent==='Cancel','language switch preserves confirmation and updates its text');
+ assert(card._nameImporter===importer&&importer.isConnected,'language switch keeps child identity');
+ assert(writes.length===0,'language switches send no commands');dialog.querySelector('[data-cancel]').click();
+ panel.route={path:'/devices'};await settle();const devicePanel=card._devicePanel;assert(devicePanel.localizer===localizer,'device panel shares localizer');
+ const address=devicePanel.model.devices[0].address;devicePanel.selected=address;devicePanel.renderDrawer();const drawer=devicePanel.host;
+ await localizer.setLanguage('ar');
+ assert(panel.dir==='rtl'&&card.dir==='rtl','panel and card follow RTL');
+ assert(card._devicePanel===devicePanel&&devicePanel.selected===address&&devicePanel.host===drawer,'language switch preserves drawer selection and host');
+ assert(writes.length===0,'navigation and translation send no commands');
+ const hostile='<img src=x onerror=alert(1)>',target=card._model.rootEntities.pair.entity_id;
+ devicePanel.dispatchEvent(new CustomEvent('max-cube-action',{detail:{confirm:true,action:{titleMessage:'Update {name}?',titleValues:{name:hostile},title:'Update '+hostile+'?',description:'Review the selected target.',domain:'button',service:'press',data:{entity_id:target}}},bubbles:true,composed:true}));
+ const deviceDialog=card._dialog;await localizer.setLanguage('fr');
+ assert(deviceDialog.open&&deviceDialog.textContent.includes('Modifier '+hostile+' ?')&&!deviceDialog.querySelector('img'),'open device confirmation translates source metadata and escapes hostile names');deviceDialog.querySelector('[data-cancel]').click();
+ panel.route={path:'/diagnostics'};await settle();const technical=card.shadowRoot.querySelector('[data-section=diagnostics-network]');technical.open=true;
+ await localizer.setLanguage('en');
+ assert(card.shadowRoot.querySelector('[data-section=diagnostics-network]').open&&card.shadowRoot.querySelector('[data-download-diagnostics]').textContent==='Download diagnostics (JSON)','diagnostics locale refresh preserves expanded technical sections');
+ await localizer.setLanguage('fr');assert(card.shadowRoot.querySelector('[data-download-diagnostics]').textContent==='Télécharger le diagnostic','diagnostics wrapper updates on language changes');
+ const originalCreate=URL.createObjectURL,originalRevoke=URL.revokeObjectURL,originalClick=HTMLAnchorElement.prototype.click;let downloads=0;
+ URL.createObjectURL=()=>{downloads++;return 'blob:local-test';};URL.revokeObjectURL=()=>{};HTMLAnchorElement.prototype.click=()=>{};
+ card.shadowRoot.querySelector('[data-download-diagnostics]').click();
+ assert(downloads===1,'delegated diagnostics download survives language refresh');
+ HTMLAnchorElement.prototype.click=originalClick;URL.createObjectURL=originalCreate;URL.revokeObjectURL=originalRevoke;
+ assert(writes.length===0,'confirmation and diagnostic translation paths send no commands');
+ document.querySelector('#results').textContent=results.join('\n');window.testResult={passed:results.length,failed:0};
+}catch(error){document.querySelector('#results').textContent=results.join('\n')+'\nFAIL '+error.stack;window.testResult={passed:results.length,failed:1};}
+</script></html>

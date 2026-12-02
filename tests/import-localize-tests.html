@@ -1,0 +1,32 @@
+﻿<!doctype html><html lang="en"><meta charset="utf-8"><title>Import localization tests</title><pre id="results">Running</pre><div id="sandbox"></div>
+<script type="module">
+import {Localizer} from '../frontend/max-localize.js';
+import {backupFixture} from './name-backup-fixture.mjs';
+import '../frontend/max-name-import.js';
+const results=[],assert=(v,m)=>{if(!v)throw Error(m);results.push('PASS '+m);};
+try{
+ const entries=['config_temperatures','config_valve'].map(key=>({platform:'mqtt',device_id:'device',unique_id:'max_ABCDEF_'+key,entity_id:'text.'+key}));
+ const states=Object.fromEntries(entries.map(e=>[e.entity_id,{state:'unknown'}]));states['switch.settings']={state:'off'};states['switch.schedules']={state:'off'};
+ const model={cubeId:'cube',cubeCount:1,connected:true,entityRegistry:entries,deviceRegistry:[{id:'device',serial_number:'TEST000001',name:'Valve'}],devices:[{address:'ABCDEF',attributes:{serial_number:'TEST000001',device_type:1,command_sequence:0,command_status:'idle'}}],areas:[],rootEntities:{hide_device_settings:{entity_id:'switch.settings'},hide_week_profiles:{entity_id:'switch.schedules'}}};
+ const writes=[],hass={states,connected:true,user:{is_admin:true},callWS:async m=>m.type.includes('entity_registry')?entries:m.type.includes('device_registry')?model.deviceRegistry:[],callService:async(...a)=>writes.push(a)};
+ const catalog={'Restore device configuration?':'Restaurer la configuration ?','Cancel':'Annuler','Send {count} reviewed changes':'Envoyer {count} modifications','Comfort temperature':'Température confort','Import name for {address}':'Nom de {address}','Truncated .max backup.':'Archive tronquée.','Create: {room}':'Créer : {room}'};
+ const localizer=new Localizer({loadCatalog:async()=>catalog});
+ const importer=document.createElement('max-name-import');importer.localizer=localizer;document.querySelector('#sandbox').append(importer);importer.update(hass,model);
+ await importer.load(new File([backupFixture()],'fixture.max'));
+ importer.settingsRows[0].selectedConfiguration=true;importer.render();importer.reviewConfiguration();
+ const review=importer.review,rows=importer.rows,settings=importer.settingsRows;
+ assert(review?.open,'review opened');
+ await localizer.setLanguage('fr');
+ assert(importer.review===review&&review.open,'language switch keeps the same review open');
+ assert(review.textContent.includes('Restaurer la configuration ?')&&review.textContent.includes('Température confort')&&review.textContent.includes('Annuler'),'review labels and canonical field labels translated');
+ assert(importer.rows===rows&&importer.settingsRows===settings&&settings[0].selectedConfiguration,'review and selections preserved');
+ assert(importer.shadowRoot.querySelector('[data-field=name]').getAttribute('aria-label')==='Nom de ABCDEF','accessible labels translated');
+ assert(writes.length===0,'language update never sends commands');
+ importer.message='Truncated .max backup.';importer.render();assert(importer.shadowRoot.textContent.includes('Archive tronquée.'),'helper errors translated at display boundary');
+ importer.closeReview();const hostile='<img src=x onerror=alert(1)>';importer.rows[0].room=hostile;importer.mappings=[{room:hostile,areaId:'__create__'}];importer.render();
+ assert(importer.shadowRoot.textContent.includes('Créer : '+hostile)&&!importer.shadowRoot.querySelector('img'),'interpolated user rooms stay text');
+ await localizer.setLanguage('ar');assert(importer.dir==='rtl'&&importer.lang==='ar','host follows locale direction');
+ assert(writes.length===0,'all translation and review operations stay read-only');
+ document.querySelector('#results').textContent=results.join('\n');window.testResult={passed:results.length,failed:0};
+}catch(error){document.querySelector('#results').textContent=results.join('\n')+'\nFAIL '+error.stack;window.testResult={passed:results.length,failed:1};}
+</script></html>

@@ -103,6 +103,49 @@ class Session:
 
 
 class TransportTests(unittest.IsolatedAsyncioTestCase):
+    def test_neighbor_identity_requires_exact_complete_unicast_mac(self):
+        header = 'IP address HW type Flags HW address Mask Device\n'
+        valid = f"{INFO['ip_address']} 0x1 0x2 {MAC.lower()} * eth0\n"
+        self.assertEqual(recovery.neighbor_mac(header + valid, INFO['ip_address']), MAC)
+        for invalid in [valid.replace('0x2', '0x0'), valid.replace(MAC.lower(), '00:00:00:00:00:00'),
+                        valid.replace(MAC.lower(), 'ff:ff:ff:ff:ff:ff'), valid.replace(INFO['ip_address'], '10.0.0.99')]:
+            self.assertIsNone(recovery.neighbor_mac(header + invalid, INFO['ip_address']))
+
+    async def test_cube_entering_recovery_after_review_can_resume(self):
+        data, public, _ = signed_package()
+        console = Console(versions=('12.0.1',))
+        first = True
+        async def connect(host, port, **kwargs):
+            nonlocal first
+            if first and port != 80:
+                first = False
+                raise ConnectionRefusedError()
+            return await console.connect(host, port, **kwargs)
+        await recovery.install_recovery(Session(), INFO, data, '12.0.1', public_key=public,
+            connector=connect, sleep=AsyncMock(), mac_lookup=AsyncMock(return_value=MAC))
+        self.assertEqual(len(console.uploads), 1)
+        self.assertNotIn(b'B01\n', console.sent)
+
+    async def test_existing_recovery_skips_console_and_b01_but_verifies_mac(self):
+        data, public, _ = signed_package()
+        console = Console(versions=('12.0.1',))
+        lookup = AsyncMock(return_value=MAC)
+        await recovery.install_recovery(Session(), INFO, data, '12.0.1', public_key=public,
+            connector=console.connect, sleep=AsyncMock(), already_recovery=True, mac_lookup=lookup)
+        self.assertNotIn(b'B01\n', console.sent)
+        self.assertEqual(len(console.uploads), 1)
+        lookup.assert_awaited_once_with(INFO['ip_address'])
+
+    async def test_existing_recovery_wrong_mac_unknown_neighbor_or_endpoint_never_uploads(self):
+        data, public, _ = signed_package()
+        for mac, body in [('00:80:41:00:00:01', b'Cube recovery v4'), (None, b'Cube recovery v4'), (MAC, b'Other web server')]:
+            console = Console()
+            with self.assertRaises(ValueError):
+                await recovery.install_recovery(Session(body), INFO, data, '12.0.1', public_key=public,
+                    connector=console.connect, already_recovery=True, mac_lookup=AsyncMock(return_value=mac))
+            self.assertEqual(console.uploads, [])
+            self.assertEqual(console.sent, [])
+
     async def test_documented_migrated_development_firmware_can_update(self):
         data, public, _ = signed_package()
         console = Console(versions=('11-dev-4', '12.0.1'))
@@ -164,3 +207,19 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
         await recovery.install_recovery(Session(), INFO, data, '12.0.1', public_key=public,
                                         connector=console.connect, sleep=AsyncMock())
         self.assertEqual(len(console.uploads), 1)
+
+    async def test_same_version_reinstall_requires_upload_acknowledgement(self):
+        data, public, _ = signed_package()
+        for status in (200, None):
+            console = Console(versions=('12.0.1',), upload_status=status)
+            progress = []
+            operation = recovery.install_recovery(Session(), dict(INFO, firmware='12.0.1'), data, '12.0.1',
+                progress.append, public_key=public, connector=console.connect, sleep=AsyncMock(), reboot_attempts=1)
+            if status == 200:
+                await operation
+                self.assertEqual(progress[-1], 100)
+            else:
+                with self.assertRaisesRegex(TimeoutError, 'not confirmed'):
+                    await operation
+                self.assertNotIn(100, progress)
+            self.assertEqual(len(console.uploads), 1)

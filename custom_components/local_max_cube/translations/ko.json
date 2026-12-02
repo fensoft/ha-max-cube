@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "MAX! Cube 사이드바는 이미 설치되어 있습니다.",
+      "invalid_discovery": "이 MQTT 공지는 지원되지 않는 MAX! Cube입니다."
+    },
+    "step": {}
+  }
+}

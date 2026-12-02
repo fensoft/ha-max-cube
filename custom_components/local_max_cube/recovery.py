@@ -6,6 +6,7 @@ Only the public release verification key is embedded here.
 import asyncio
 from contextlib import suppress
 from ipaddress import IPv4Address
+from pathlib import Path
 import re
 import struct
 import zlib
@@ -89,6 +90,49 @@ def lan_host(value):
     return str(address)
 
 
+def neighbor_mac(text, host):
+    """Read only complete, unicast ARP entries for this exact LAN address."""
+    for line in text.splitlines()[1:]:
+        fields = line.split()
+        if len(fields) != 6 or fields[0] != host:
+            continue
+        try:
+            if int(fields[1], 0) != 1 or not int(fields[2], 0) & 2:
+                continue
+            mac = fields[3].upper()
+            if MAC.fullmatch(mac) and mac != '00:00:00:00:00:00' and not int(mac[:2], 16) & 1:
+                return mac
+        except ValueError:
+            continue
+    return None
+
+
+async def local_neighbor_mac(host):
+    try:
+        text = await asyncio.to_thread(Path('/proc/net/arp').read_text, encoding='ascii')
+    except OSError:
+        return None
+    return neighbor_mac(text, host)
+
+
+async def probe_recovery(session, info, *, mac_lookup=None):
+    """Identify existing recovery without MQTT, console writes or IP guessing.
+
+    Current bootloaders expose only a generic HTTP banner. A successful HTTP
+    connection populates the local neighbor table; require the known Cube MAC
+    there too. Routed networks without that proof deliberately fail closed.
+    """
+    host, mac = lan_host(info['ip_address']), info['mac_address']
+    if not MAC.fullmatch(mac):
+        raise ValueError('Invalid Cube MAC identity')
+    async with session.get(f'http://{host}/', timeout=3, allow_redirects=False) as response:
+        if response.status != 200 or b'Cube recovery v4' not in await response.content.read(1024):
+            raise ValueError('Not a compatible recovery endpoint')
+    actual = await (mac_lookup or local_neighbor_mac)(host)
+    if actual != mac:
+        raise ValueError('Cannot verify recovery Cube MAC on the local network; check its address and use HA on the same LAN')
+
+
 async def probe_console(host, port, mac, *, enter=False, expected_version=None, connector=None, still_allowed=lambda: True):
     """Keep the identity probe and B01 on the same connection."""
     host = lan_host(host)
@@ -115,7 +159,7 @@ async def probe_console(host, port, mac, *, enter=False, expected_version=None, 
         if actual_mac != mac:
             raise ValueError('Cube MAC identity mismatch')
         if '(Recovery: 4)' not in version_line:
-            raise ValueError('Recovery v4 migration is required before automatic updates')
+            raise ValueError('Recovery migration is required before automatic updates')
         version = normalize_version(version_line.split()[1])
         if expected_version is not None and version != normalize_version(expected_version):
             raise ValueError('Cube firmware changed; refresh its MQTT report before retrying')
@@ -159,7 +203,8 @@ async def upload_once(host, data, *, connector=None):
 
 async def install_recovery(session, info, data, version, progress=lambda value: None, *,
                            public_key=PUBLIC_KEY, connector=None, sleep=asyncio.sleep,
-                           recovery_attempts=45, reboot_attempts=60, still_allowed=lambda: True):
+                           recovery_attempts=45, reboot_attempts=60, still_allowed=lambda: True,
+                           already_recovery=False, mac_lookup=None):
     """Send exactly one package, then establish the actual post-reboot version."""
     target = normalize_version(version)
     signed_version, signed_mode = package_identity(await asyncio.to_thread(verify_uf2, data, public_key))
@@ -167,7 +212,19 @@ async def install_recovery(session, info, data, version, progress=lambda value: 
         raise ValueError('Signed package does not match the requested version and original credit mode')
     host, port, mac = lan_host(info['ip_address']), info.get('tcp_port', 2323), info['mac_address']
     progress(15)
-    await probe_console(host, port, mac, enter=True, expected_version=info['firmware'], connector=connector, still_allowed=still_allowed)
+    if already_recovery:
+        await probe_recovery(session, info, mac_lookup=mac_lookup)
+        if not still_allowed():
+            raise ValueError('Cube identity or credit mode changed; review before retrying')
+    else:
+        try:
+            await probe_console(host, port, mac, enter=True, expected_version=info['firmware'], connector=connector, still_allowed=still_allowed)
+        except (OSError, TimeoutError, asyncio.TimeoutError):
+            # The user may have entered recovery after the review screen.
+            # Identity/version mismatches from a responding console stay fatal.
+            await probe_recovery(session, info, mac_lookup=mac_lookup)
+            if not still_allowed():
+                raise ValueError('Cube identity or credit mode changed; review before retrying')
     progress(25)
     url = f'http://{host}/'
     for attempt in range(recovery_attempts):
@@ -178,13 +235,15 @@ async def install_recovery(session, info, data, version, progress=lambda value: 
             break
         except (OSError, ValueError, TimeoutError, asyncio.TimeoutError, ClientError):
             if attempt == recovery_attempts - 1:
-                raise TimeoutError('Recovery v4 endpoint unavailable; check B01, Cube address and DHCP') from None
+                raise TimeoutError('Recovery endpoint unavailable; check B01, Cube address and DHCP') from None
             await sleep(1)
     progress(40)
     # A connection failure can occur after acceptance. Never replay a PUT,
     # including HTTP clients' automatic retries for "idempotent" requests.
+    upload_confirmed = False
     try:
         await upload_once(host, data, connector=connector)
+        upload_confirmed = True
     except (OSError, TimeoutError, asyncio.TimeoutError, ClientError):
         pass  # Reboot verification resolves an ambiguous upload result.
     progress(75)
@@ -192,6 +251,10 @@ async def install_recovery(session, info, data, version, progress=lambda value: 
         await sleep(3)
         try:
             if await probe_console(host, port, mac, connector=connector) == target:
+                # With the same version before and after, a version readback
+                # cannot resolve a lost upload acknowledgement.
+                if not upload_confirmed and info['firmware'].removeprefix('v') == target:
+                    break
                 progress(100)
                 return
         except (OSError, ValueError, TimeoutError, asyncio.TimeoutError, ClientError):

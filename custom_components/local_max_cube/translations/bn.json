@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "MAX! Cube সাইডবার ইতিমধ্যেই ইনস্টল করা হয়েছে।",
+      "invalid_discovery": "এই MQTT ঘোষণা একটি সমর্থিত MAX! Cube নয়।"
+    },
+    "step": {}
+  }
+}

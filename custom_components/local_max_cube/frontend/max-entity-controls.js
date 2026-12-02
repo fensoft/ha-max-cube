@@ -1,10 +1,11 @@
+import {english} from './max-localize.js?v=c411667d0fb3';
 /* Standalone entity editors: no dependency on Lovelace having been loaded. */
-export function backupIndicator(){
-  const note=document.createElement('span');note.dataset.backupIndicator='';note.title='Imported backup · not radio-confirmed';note.setAttribute('aria-label',note.title);note.setAttribute('role','img');note.tabIndex=0;
+export function backupIndicator(t=english){
+  const note=document.createElement('span');note.dataset.backupIndicator='';note.title=t('Imported backup · not radio-confirmed');note.setAttribute('aria-label',note.title);note.setAttribute('role','img');note.tabIndex=0;
   note.style.cssText='display:inline-flex;align-items:center;color:var(--secondary-text-color);cursor:help;border-radius:50%;vertical-align:middle';
   const icon=document.createElement('ha-icon');icon.setAttribute('icon','mdi:information-outline');icon.setAttribute('aria-hidden','true');icon.style.setProperty('--mdc-icon-size','16px');note.append(icon);return note;
 }
-export function entityControls(hass,entries,submit,{backupValues={}}={}){
+export function entityControls(hass,entries,submit,{backupValues={},t=english}={}){
   const container=document.createElement('div');container.dataset.entityControls='';
   const style=document.createElement('style');style.textContent=`
     [data-entity-controls] form{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--divider-color)}
@@ -19,13 +20,13 @@ export function entityControls(hass,entries,submit,{backupValues={}}={}){
     const attributes=state.attributes||{},row=document.createElement('form');
     const fromBackup=['unknown','unavailable','',undefined,null].includes(state.state)&&Object.hasOwn(backupValues,key);
     const displayValue=fromBackup?backupValues[key]:state.state;
-    const label=document.createElement('label');label.textContent=attributes.friendly_name||key.replaceAll('_',' ');
+    const label=document.createElement('label');label.textContent=attributes.friendly_name||t(ENTITY_LABELS[key]||key.replaceAll('_',' '));
     const input=document.createElement(domain==='select'?'select':'input');input.id='native-'+id;label.htmlFor=input.id;
     input.disabled=state.state==='unavailable';
     let service='set_value',field='value';
     if(domain==='select'){
       service='select_option';field='option';
-      for(const value of attributes.options||[]){const option=document.createElement('option');option.value=value;option.textContent=value;input.append(option);}
+      for(const value of attributes.options||[]){const option=document.createElement('option');option.value=value;option.textContent=t(OPTION_LABELS[value]||value);input.append(option);}
       input.value=displayValue;
     }else{
       input.type=domain==='number'?'number':'text';input.value=['unknown','unavailable',undefined,null].includes(displayValue)?'':displayValue;
@@ -33,9 +34,9 @@ export function entityControls(hass,entries,submit,{backupValues={}}={}){
       if(domain==='number'&&attributes.step===undefined)input.step='any';
       if(domain==='text'){input.minLength=attributes.min??0;input.maxLength=attributes.max??255;if(attributes.pattern)input.pattern=attributes.pattern;}
     }
-    const apply=document.createElement('button');apply.textContent=domain==='button'?'Run':'Apply';apply.type='submit';apply.disabled=input.disabled||fromBackup;
+    const apply=document.createElement('button');apply.textContent=domain==='button'?t('Run'):t('Apply');apply.type='submit';apply.disabled=input.disabled||fromBackup;
     row.append(label);if(domain!=='button')row.append(input);row.append(apply);
-    if(fromBackup){row.append(backupIndicator());apply.title='Use the complete temperature/valve form in the device Settings to review a physical change.';}
+    if(fromBackup){row.append(backupIndicator(t));apply.title=t('Use the complete temperature/valve form in the device Settings to review a physical change.');}
     row.onsubmit=event=>{
       event.preventDefault();if(!row.reportValidity()||input.disabled||fromBackup)return;
       const value=domain==='number'?Number(input.value):input.value;
@@ -46,3 +47,7 @@ export function entityControls(hass,entries,submit,{backupValues={}}={}){
   }
   return container;
 }
+
+const ENTITY_LABELS={name:'Name',room:'Room',vacation:'Vacation',vacation_until:'Vacation until',display_mode:'Display mode',time:'Synchronize time'};
+const OPTION_LABELS={Actual:'Actual temperature',Target:'Target temperature'};
+export const MESSAGES=['Name','Room','Vacation','Vacation until','Display mode','Synchronize time','Actual temperature','Target temperature'];

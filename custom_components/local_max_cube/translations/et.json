@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "MAX! Cube külgriba on juba paigaldatud.",
+      "invalid_discovery": "See MQTT teade ei ole toetatud MAX! Cube."
+    },
+    "step": {}
+  }
+}

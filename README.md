@@ -2,7 +2,7 @@
 
 **Your MAX! heating, directly in Home Assistant.**
 
-Give your eQ-3 MAX! Cube a native Home Assistant sidebar: control temperatures, edit weekly schedules, see device health and manage your heating from one place.
+Give your eQ-3 MAX! Cube a native Home Assistant sidebar: control temperatures, edit weekly schedules, see device health and manage your heating from one place. The panel follows your Home Assistant language, with 65 supported locales.
 
 The Cube communicates directly with your **local MQTT broker**. There is no intermediate MAX! gateway service or cloud connection in the control path. Removing that extra service keeps commands local and reduces software overhead and connections to maintain. Radio conditions, sleeping devices and transmission limits still determine how quickly a thermostat responds.
 
@@ -28,12 +28,12 @@ You need:
 
 - **Home Assistant 2026.11 or newer** and HACS / Marketplace.
 - Home Assistant's **MQTT integration**, connected to a local MQTT broker such as Mosquitto.
-- A MAX! Cube running the companion MQTT firmware. The update instructions below target **Recovery v4**.
+- A MAX! Cube running the companion MQTT firmware. The update instructions below target **Recovery**.
 - Your broker's **LAN IPv4 address**, port and credentials.
 
 The Cube uses plain MQTT over Ethernet, normally on **port 1883**. TLS and broker hostnames are not supported. Home Assistant and the Cube must use the same broker, with MQTT discovery enabled.
 
-If your Cube still runs the original firmware, complete the [Recovery v4 installation / migration instructions](https://github.com/fensoft/a-culfw/blob/v12.0.1/culfw/Devices/CUBe/RECOVERY.md#migration-and-hardware-status) first. Installing this integration does not itself replace the Cube firmware. You can install the panel before the Cube is ready.
+If your Cube still runs the original firmware, complete the [Recovery installation / migration instructions](https://github.com/fensoft/a-culfw/blob/v12.0.1/culfw/Devices/CUBe/RECOVERY.md#migration-and-hardware-status) first. Installing this integration does not itself replace the Cube firmware. You can install the panel before the Cube is ready.
 
 ## Install in Home Assistant
 
@@ -58,20 +58,20 @@ To enter or change the Cube's broker settings:
 
 1. Open **Maintenance → Install firmware**.
 2. Select **MQTT setup only**, then **Continue**.
-3. Choose your connection:
-
-   | Connection | What you need |
-   | --- | --- |
-   | **Ethernet** | The Cube's LAN IPv4 address and TCP console port, normally **2323**. Home Assistant connects to the Cube; USB is not needed. |
-   | **USB serial** | Desktop **Chrome or Edge**, your Home Assistant page over HTTPS, and a USB data cable between this PC and the Cube. Close other serial terminals first. |
-
-4. Choose **Load settings** to identify the Cube and read the broker address and port. The Cube reports whether credentials are set; it cannot return their values.
-5. Enter the broker IPv4 address, port, username and password. Leave both credential fields empty only for anonymous access: saving empty fields clears previously saved credentials.
+3. The panel searches Home Assistant's local subnet for compatible Cubes. Choose the Cube from the list; its MAC address is checked before settings are sent. Several results require an explicit choice.
+4. Choose **Use Home Assistant MQTT settings** to reuse the broker and credentials already configured in HA. The password stays in the backend and goes directly to the identified Cube; it is never filled into the browser form.
+5. Review the broker IPv4 address and port. If HA has several LAN addresses, choose the one reachable from the Cube. The Cube needs plain TCP MQTT: TLS and WebSocket configurations cannot be copied automatically.
 6. Choose **Save MQTT settings to Cube**, then continue to **Verify**. Wait for a fresh MQTT report from the same Cube before finishing.
 
-Saving confirms the Cube stored the settings. The final verification confirms its live MQTT connection. The Cube identity is checked before credentials are sent.
+MQTT setup uses **Ethernet only** and works through Home Assistant from any browser. There is no serial-port chooser. USB firmware installation and signed UF2 downloads remain available separately.
 
-![MQTT setup over Ethernet, with example Cube and broker addresses](docs/images/mqtt-setup.png)
+**If discovery finds nothing:** open **Enter address manually**, enter the Cube's LAN IPv4 address and console port (normally **2323**), then choose **Load settings**. Search checks known Cube reports and up to 256 addresses on HA's enabled local IPv4 networks. It does not discover across every VLAN or scan an entire large network.
+
+**For a separate Cube MQTT account:** choose **Enter settings manually** and supply the broker, port and dedicated credentials. Manual empty username/password fields clear previously saved credentials. Loading the Cube's settings cannot recover their values. If HA credentials rotate later, run setup again to update the Cube.
+
+Saving confirms the Cube stored the settings. The final verification confirms its live MQTT connection. No settings are sent during discovery or identification.
+
+![Discovered Cube and Home Assistant MQTT settings, with server-only credentials](docs/images/mqtt-setup.png)
 
 ## Devices
 
@@ -182,17 +182,21 @@ Confirmed device settings, schedules and registry data are retained on the **MQT
 
 ## Firmware updates
 
-These instructions apply to a Cube already using **Recovery v4**.
+These instructions apply to a Cube already using **Recovery**.
 
-Home Assistant checks official releases at startup and every six hours. Open **Settings → System → Updates**, or use **Maintenance → Recovery v4 firmware updates**.
+Open **Maintenance → Install firmware → Update installed firmware**, then click **Review update**. Review the installed and target versions and the GitHub release notes, then choose **Install update** or **Reinstall firmware**. Home Assistant checks GitHub, detects the Cube's existing **Normal / No credit** mode, downloads and authenticates the matching firmware, installs it over **Ethernet**, and verifies the restarted Cube. There is no mode selection, file picker or USB-drive copy. MQTT settings and pairings are preserved; the same action also reinstalls the current release when the Cube is already up to date.
+
+Home Assistant checks official releases at startup and every six hours. Open **Settings → System → Updates**, or use **Maintenance → Recovery firmware updates**.
 
 - **Check firmware updates** requests a fresh check when no update is offered.
 - **Install update in Home Assistant** opens the native update dialog. Choose **Install** there to download, authenticate and upload the signed firmware over Ethernet.
-- **Download signed UF2 for USB** downloads the package matching the Cube's reported Normal / No credit mode. Enter the Recovery v4 USB drive using the underside button, then copy the signed UF2 to it.
+- **Download signed UF2 for USB** downloads the package matching the Cube's reported Normal / No credit mode. Enter the Recovery USB drive using the underside button, then copy the signed UF2 to it.
 
 The updater preserves the existing credit mode, settings and pairings. Unknown credit mode blocks installation. Keep power and Ethernet connected, and verify the restarted Cube's reported version. A download or completed upload alone is not reported as a successful installation.
 
-Use signed **UF2** packages with Recovery v4; do not copy raw `.bin` applications to its drive. See the [firmware update and recovery instructions](https://github.com/fensoft/a-culfw/blob/v12.0.1/culfw/Devices/CUBe/RECOVERY.md#normal-remote-and-usb-updates-after-migration).
+If the Cube is already in **Ethernet recovery**, the same wizard detects it and resumes the upload without `B01` or USB. The Cube must already be known to Home Assistant: HA persists the address, source version and Normal / No credit mode from the last MQTT report, so these remain available after an HA restart. No MQTT credentials are stored in this recovery context. The review identifies these as last-known values. Since the current recovery endpoint does not expose a device identity, HA also verifies the Cube's MAC in its local IPv4 neighbor table after connecting. This requires HA and the Cube on the same LAN; an unknown or mismatched MAC blocks the upload. A routed connection without local MAC visibility cannot use this recovery shortcut.
+
+Use signed **UF2** packages with Recovery; do not copy raw `.bin` applications to its drive. See the [firmware update and recovery instructions](https://github.com/fensoft/a-culfw/blob/v12.0.1/culfw/Devices/CUBe/RECOVERY.md#normal-remote-and-usb-updates-after-migration).
 
 Firmware comes from the official [a-culfw GitHub releases](https://github.com/fensoft/a-culfw/releases). Internet access is needed to check and download releases; everyday heating remains local MQTT. Updating the HACS integration's Python code requires a **Home Assistant restart**.
 
@@ -224,7 +228,7 @@ For support, choose **Download diagnostics (JSON)**. It creates a local report w
 | Commands remain queued | Battery devices and radio transmission limits can delay delivery. Check the queue and device's last report before retrying. |
 | A device shows Radio error | Inspect its last report, battery, signal and command status. Use Diagnostics to distinguish a device warning from a Cube or MQTT connection problem. |
 | Battery status is Unknown | No usable battery report has been received; unknown does not mean the battery is healthy. |
-| USB setup is unavailable | Use desktop Chrome/Edge over HTTPS on the PC attached to the Cube and close other serial clients. Ethernet MQTT setup works without Web Serial. |
+| Cube discovery finds nothing | Use manual addressing for another subnet, container networking or a custom console port. Verify HA can reach the Cube. |
 | A firmware update is unconfirmed | Check power, LAN access and the reported version after restart before retrying. |
 | The new integration version does not appear | Restart Home Assistant after Python changes, then reopen the panel. |
 

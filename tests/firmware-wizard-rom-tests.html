@@ -107,7 +107,8 @@ try{
     assert(find('#source').hidden&&find('#local-options').hidden,'installer exposes GitHub releases only, without local source selection');
     assert([...find('#variant').options].map(o=>o.textContent).join('|')==='Normal|No credit'&&find('#variant').value==='CUBE_BL.bin','firmware mode offers exactly Normal and No credit, defaulting to Normal');
     if(mode!=='CUBE_BL.bin'){find('#variant').value=mode;find('#variant').dispatchEvent(new Event('change'));}
-    find('#load-release').click();await until(()=>find('#release-status').textContent.includes('SHA-256 verified'),'GitHub release verification');
+    assert(find('#load-release').hidden,'GitHub download button is hidden because firmware loads automatically');
+    await until(()=>find('#release-status').textContent.includes('SHA-256 verified'),'automatic GitHub release verification');
     assert(port.memory.size===0&&find('#flash').disabled,'connecting and selecting images never write flash or bypass consent');
     find('#consent').checked=true;find('#consent').dispatchEvent(new Event('change'));
     assert(!find('#flash').disabled&&find('[data-next]').disabled,'explicit consent enables Flash while Continue remains blocked');
@@ -130,7 +131,7 @@ try{
   await until(()=>find('#status').textContent.startsWith('Success. Both')&&!find('[data-next]').disabled,'verified application unlocks Continue');
   assert(port.closed&&(port.status[0]&(1<<10))&&port.reads.has(APP+252),'success closes serial and enables boot only after final application verification');
   find('[data-next]').click();await settle();
-  assert(!find('[data-mqtt]').hidden&&find('[data-next]').disabled,'verified application advances to MQTT without claiming broker verification');
+  assert(!!find('#mqtt-form')&&find('[data-next]').disabled,'verified application advances to MQTT without claiming broker verification');
   find('[data-wizard-close]').click();await settle();
 
   const bootOnly=new RomPort();({dialog,find}=await openFlash(bootOnly,'cube_nocredit.bin'));

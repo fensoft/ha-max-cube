@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "Tá an barra taobh MAX! Cube suiteáilte cheana féin.",
+      "invalid_discovery": "Ní tacaítear leis an bhfógra MQTT seo mar MAX! Cube."
+    },
+    "step": {}
+  }
+}

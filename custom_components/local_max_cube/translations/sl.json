@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "Stran MAX! Cube je že nameščena.",
+      "invalid_discovery": "To obvestilo MQTT ni podprto MAX! Cube."
+    },
+    "step": {}
+  }
+}

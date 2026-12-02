@@ -32,19 +32,19 @@ HACS installs only this Home Assistant integration and its native panel/tools. I
 
 ## Firmware and PC USB tools
 
-The supported update target is a Cube already running **Recovery v4**. Users install firmware through Home Assistant's update entity or **Maintenance → Recovery v4 firmware updates**. HA downloads the official release archive, checks its GitHub SHA-256 digest, authenticates the signed package with the pinned public release key, and checks its version and original credit mode. Ethernet installation checks the Cube identity before entering recovery and verifies the restarted Cube afterward. Settings, pairings and the original credit mode are preserved.
+For a Cube already running **Recovery**, open **Maintenance > Install firmware > Update installed firmware > Review update**. The wizard shows the installed and target versions, detected credit mode and GitHub release notes before the explicit installation action. Home Assistant downloads and verifies the matching signed firmware, uploads it over Ethernet and checks the restarted Cube. The same flow supports reinstalls and preserves settings and pairings. Already-active recovery uses persisted Cube context and local MAC verification; see the [firmware update guide](README.md#firmware-updates) for its same-LAN requirement.
 
-**Download signed UF2 for USB** supplies the authenticated package for copying to a Recovery v4 drive. See the [firmware update guide](README.md#firmware-updates). A download alone does not confirm installation.
+**Download signed UF2 for USB** remains an optional manual fallback. A download alone does not confirm installation.
 
-**Maintenance → Install firmware → MQTT setup only** configures an existing MQTT firmware installation using USB serial or Ethernet. USB serial needs desktop Chrome or Edge over HTTPS on the PC connected to the Cube. Ethernet runs through HA, using the Cube's LAN IPv4 address and TCP console port (default 2323). Load identifies the Cube before a save; Save checks the reviewed MAC before sending credentials and verifies settings readback. The console uses plain TCP on the trusted LAN. Credentials are excluded from logs.
+**Maintenance > Install firmware > MQTT setup only** configures an existing MQTT firmware installation over Ethernet through HA. It offers bounded local Cube discovery, manual addressing when needed, server-only reuse of compatible HA MQTT credentials, and explicit manual settings. The console uses plain TCP on the trusted LAN. The MAC is checked before credentials are sent; Save verifies settings readback, followed by live MQTT verification. USB remains available for initial firmware tools, not MQTT configuration.
 
-The raw-image first-installation route is not a supported installer for current signed Recovery v4 releases. For original-firmware migration, use the separate firmware project's [migration and hardware status instructions](https://github.com/fensoft/a-culfw/blob/v12.0.1/culfw/Devices/CUBe/RECOVERY.md#migration-and-hardware-status).
+The raw-image first-installation route is not a supported installer for current signed Recovery releases. For original-firmware migration, use the separate firmware project's [migration and hardware status instructions](https://github.com/fensoft/a-culfw/blob/v12.0.1/culfw/Devices/CUBe/RECOVERY.md#migration-and-hardware-status).
 
 An active connection or operation locks switching between tools. Losing administrator access stops further writes. Leaving the view ends its local USB session; a submitted Ethernet save can finish on HA, so load settings to inspect an uncertain result.
 
 ## Optional external firmware inputs
 
-Production updates use authenticated official signed releases. The following raw-image build/staging options are development inputs only; they do not supply a signed Recovery v4 update or a supported first-installation route. The native panel has no local-file firmware source selector.
+Production updates use authenticated official signed releases. The following raw-image build/staging options are development inputs only; they do not supply a signed Recovery update or a supported first-installation route. The native panel has no local-file firmware source selector.
 
 ```sh
 node scripts/build-integration.mjs --application /path/to/CUBE_BL.bin --version local-build-name

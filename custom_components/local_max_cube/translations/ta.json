@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "MAX! Cube பக்கவிளம்பரம் ஏற்கனவே நிறுவப்பட்டிருக்கும்.",
+      "invalid_discovery": "இந்த MQTT அறிவிப்பு ஆதரிக்கப்படும் MAX! Cube அல்ல."
+    },
+    "step": {}
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "MAX! Cube страничната лента е веќе инсталирана.",
+      "invalid_discovery": "Ова MQTT соопштение не е поддржан MAX! Cube."
+    },
+    "step": {}
+  }
+}

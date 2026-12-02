@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "A(z) MAX! Cube oldalsáv már telepítve van.",
+      "invalid_discovery": "Ez a(z) MQTT értesítés nem támogatott MAX! Cube."
+    },
+    "step": {}
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "סרגל הצד MAX! Cube כבר מותקן.",
+      "invalid_discovery": "ההודעה MQTT הזו אינה MAX! Cube נתמכת."
+    },
+    "step": {}
+  }
+}

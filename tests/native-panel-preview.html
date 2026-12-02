@@ -32,6 +32,14 @@ if(options.get('sample')==='1'){
   }
   const entity='update.sample_cube_firmware';
   data.hass.states[entity]={entity_id:entity,state:'off',attributes:{mac_address:data.info.mac_address,installed_version:'12.0.1',latest_version:'12.0.1'},last_updated:new Date().toISOString()};
+  const baseWS=data.hass.callWS;
+  data.hass.callWS=async request=>{
+    const broker=data.info.mqtt_broker.split(':')[0];
+    if(request.type==='local_max_cube/discover_cubes')return {devices:[{host:data.info.ip_address,port:2323,mac:data.info.mac_address}]};
+    if(request.type==='local_max_cube/mqtt_defaults')return {broker,broker_candidates:[broker],port:1883,usernameSet:true,passwordSet:true};
+    if(request.type==='local_max_cube/mqtt_setup')return {mac:data.info.mac_address,broker,port:1883,stored:true,usernameSet:true,passwordSet:true,summary:'MQTT settings read from the sample Cube'};
+    return baseWS(request);
+  };
   if(options.has('controls')){
     for(const id of ['switch.schedule','switch.legacy_network','switch.new_advanced'])data.hass.states[id].state='off';
     Object.assign(data.info,{hide_week_profiles:false,hide_advanced_settings:false,hide_device_settings:false});

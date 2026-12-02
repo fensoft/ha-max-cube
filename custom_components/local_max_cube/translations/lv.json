@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "MAX! Cube sānjosla jau ir instalēta.",
+      "invalid_discovery": "Šis MQTT paziņojums nav atbalstīts MAX! Cube."
+    },
+    "step": {}
+  }
+}

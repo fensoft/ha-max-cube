@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "MAX! Cube bočna traka je već instalirana.",
+      "invalid_discovery": "Ovo MQTT obaveštenje nije podržano MAX! Cube."
+    },
+    "step": {}
+  }
+}

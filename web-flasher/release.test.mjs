@@ -16,7 +16,7 @@ test('signed USB download preserves the reported mode and rejects substituted fi
 });
 
 test('legacy raw firmware loader blocks recovery v4 archives with migration instructions',async()=>{
- await assert.rejects(loadGithubRelease({callWS:async()=>({tag:'v12.0.1',url:'https://github.com/fensoft/a-culfw/releases/tag/v12.0.1',files:{'CUBE_RECOVERY.uf2':{}}})},'CUBE_BL.bin'),/recovery v4|Recovery v4/);
+ await assert.rejects(loadGithubRelease({callWS:async()=>({tag:'v12.0.1',url:'https://github.com/fensoft/a-culfw/releases/tag/v12.0.1',files:{'CUBE_RECOVERY.uf2':{}}})},'CUBE_BL.bin'),/Recovery uses signed UF2 updates/);
 });
 
 test('HA GitHub loader accepts verified images and rejects corruption or foreign sources',async()=>{

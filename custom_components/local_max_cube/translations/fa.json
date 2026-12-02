@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "نوار کناری MAX! Cube از قبل نصب شده است.",
+      "invalid_discovery": "این اعلان MQTT یک MAX! Cube پشتیبانی‌شده نیست."
+    },
+    "step": {}
+  }
+}

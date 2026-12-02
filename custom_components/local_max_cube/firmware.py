@@ -54,7 +54,8 @@ def release_metadata(release):
     if release.get('draft') or release.get('prerelease'):
         raise ValueError('Only stable published firmware is supported')
     return {'tag': tag, 'url': 'https://github.com/fensoft/a-culfw/releases/tag/' + quote(tag, safe=''),
-            'archive_url': url, 'size': asset['size'], 'digest': asset['digest']}
+            'archive_url': url, 'size': asset['size'], 'digest': asset['digest'],
+            'notes': release['body'][:65536] if isinstance(release.get('body'), str) else ''}
 
 
 class FirmwareReleaseClient:
@@ -129,6 +130,36 @@ def async_register_firmware(hass, runtime):
     if runtime.get('firmware_registered'):
         return
     client = get_release_client(hass, runtime)
+
+    @websocket_api.websocket_command({vol.Required('type'): 'local_max_cube/firmware_context', vol.Optional('mac'): str})
+    @websocket_api.async_response
+    async def firmware_context(hass, connection, msg):
+        if not connection.user.is_admin:
+            connection.send_error(msg['id'], 'unauthorized', 'Administrator access required')
+            return
+        try:
+            entities = runtime.get('firmware_entities', {})
+            mac = msg.get('mac', '').upper()
+            if not mac:
+                if len(entities) != 1:
+                    raise ValueError('No unique known Cube. Connect the Cube firmware to MQTT once before using recovery.')
+                mac = next(iter(entities))
+            entity = entities.get(mac)
+            if entity is None:
+                raise ValueError('This Cube has no saved firmware context. Connect it to MQTT once before using recovery.')
+            await entity.async_update()
+            entity.async_write_ha_state()
+            info = entity.info
+            connection.send_result(msg['id'], {
+                'entityId': entity.entity_id, 'mac': mac, 'ipAddress': info['ip_address'],
+                'installedVersion': info['firmware'].removeprefix('v'), 'targetVersion': entity._attr_latest_version,
+                'creditMode': info.get('radio_credit_checks', 'unknown'), 'notes': await entity.async_release_notes(),
+                'recoveryMode': entity.recovery_ready, 'available': bool(entity.available), 'error': entity.recovery_error,
+            })
+        except Exception as error:
+            connection.send_error(msg['id'], 'firmware_context_unavailable', str(error))
+
+    websocket_api.async_register_command(hass, firmware_context)
 
     @websocket_api.websocket_command({vol.Required('type'): 'local_max_cube/firmware'})
     @websocket_api.async_response

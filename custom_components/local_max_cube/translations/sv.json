@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "MAX! Cube sidofältet är redan installerat.",
+      "invalid_discovery": "Detta MQTT meddelande är inte ett stöds MAX! Cube."
+    },
+    "step": {}
+  }
+}

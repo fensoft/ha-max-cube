@@ -1,19 +1,20 @@
+import {localizedError} from './localize-ui.js';
 export function validateMqtt({ broker, port, username = '', password = '' }) {
   broker = broker.trim();
   const octets = broker.split('.');
   if (octets.length !== 4 || octets.some(n => !/^\d{1,3}$/.test(n) || Number(n) > 255) ||
       Number(octets[0]) < 1 || Number(octets[0]) >= 224) {
-    throw new Error('Enter the broker’s LAN IPv4 address, for example 192.168.1.10.');
+    throw localizedError("Enter the broker’s LAN IPv4 address, for example 192.168.1.10.");
   }
   if (!/^\d{1,5}$/.test(String(port)) || Number(port) < 1 || Number(port) > 65535) {
-    throw new Error('MQTT port must be between 1 and 65535.');
+    throw localizedError("MQTT port must be between 1 and 65535.");
   }
   for (const [name, value] of [['Username', username], ['Password', password]]) {
     if (/[\x00-\x1f\x7f]/.test(value) || new TextEncoder().encode(value).length > 96) {
-      throw new Error(`${name} must be at most 96 UTF-8 bytes and contain no control characters.`);
+      throw localizedError(name==='Username'?'Username must be at most 96 UTF-8 bytes and contain no control characters.':'Password must be at most 96 UTF-8 bytes and contain no control characters.');
     }
   }
-  if (password && !username) throw new Error('A password requires a username. Leave both empty for anonymous access.');
+  if (password && !username) throw localizedError("A password requires a username. Leave both empty for anonymous access.");
   return { broker: octets.map(Number).join('.'), port: Number(port), username, password };
 }
 
@@ -23,13 +24,13 @@ async function reply(io, matches) {
   while (Date.now() < deadline) {
     const [byte] = await io.read(1);
     if (byte === 10 || byte === 13) {
-      if (line.startsWith('MQTT ERROR:')) throw new Error('The Cube rejected the settings or could not save them. Check values and firmware; reconnect before retrying.');
+      if (line.startsWith('MQTT ERROR:')) throw localizedError("The Cube rejected the settings or could not save them. Check values and firmware; reconnect before retrying.");
       if (matches(line)) return line;
       line = '';
     } else if (line.length < 256) line += String.fromCharCode(byte);
-    else throw new Error('Unexpected serial output. Select the running Cube firmware’s serial port.');
+    else throw localizedError("Unexpected serial output. Select the running Cube firmware’s serial port.");
   }
-  throw new Error('No MQTT configuration reply. Select the running Cube firmware’s serial port and check firmware support.');
+  throw localizedError("No MQTT configuration reply. Select the running Cube firmware’s serial port and check firmware support.");
 }
 
 export async function readMqtt(io) {
@@ -38,7 +39,7 @@ export async function readMqtt(io) {
   const summary = await reply(io, line => pattern.test(line));
   const [, broker, port, user, pass, stored] = pattern.exec(summary);
   if (broker.split('.').some(n => Number(n) > 255) || Number(port) < 1 || Number(port) > 65535) {
-    throw new Error('The Cube returned invalid MQTT settings.');
+    throw localizedError("The Cube returned invalid MQTT settings.");
   }
   return { broker, port: Number(port), usernameSet: user === 'set', passwordSet: pass === 'set', stored: stored === 'yes', summary };
 }
@@ -56,7 +57,7 @@ export async function configureMqtt(io, settings) {
   const result = await readMqtt(io);
   if (result.broker !== s.broker || result.port !== s.port || !result.stored ||
       result.usernameSet !== !!s.username || result.passwordSet !== !!s.password) {
-    throw new Error('Saved MQTT settings did not match qmshow.');
+    throw localizedError("Saved MQTT settings did not match qmshow.");
   }
   return result;
 }

@@ -22,3 +22,13 @@ export function recoveryReason(record,model,{requireCapacity=true}={}) {
   if(requireCapacity&&(!Number.isInteger(a.known_devices)||!Number.isInteger(a.device_capacity)||a.known_devices<0||a.device_capacity<=a.known_devices))return 'No confirmed free device capacity';
   return '';
 }
+
+// Canonical helper messages, translated only at the presentation boundary.
+export const MESSAGES = [
+  "No confirmed free device capacity",
+  "Original Cube identity must be verified",
+  "Recovery requires a connected Cube",
+  "Recovery requires one unambiguous Cube",
+  "Unsupported backup device identity",
+  "Unsupported recovery firmware"
+];

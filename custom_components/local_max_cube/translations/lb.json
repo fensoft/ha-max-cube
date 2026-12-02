@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "D'MAX! Cube Sidebar ass schonn installéiert.",
+      "invalid_discovery": "Dës MQTT Annonce gëtt net als MAX! Cube ënnerstëtzt."
+    },
+    "step": {}
+  }
+}

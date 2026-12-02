@@ -4,10 +4,17 @@ import {mkdtemp,readFile,readdir,rm,writeFile,mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {buildHacs} from '../scripts/build-hacs.mjs';
+import {LANGUAGES} from '../frontend/max-languages.js';
+import {createHash} from 'node:crypto';
 test('HACS distribution includes complete native panel/wizard/licenses and excludes development/private data',async()=>{
  const folder=await mkdtemp(join(tmpdir(),'max-hacs-test-'));
  try{await buildHacs({output:join(folder,'dist')});const files=(await readdir(join(folder,'dist'),{recursive:true})).map(n=>n.replaceAll('\\','/'));
- for(const file of ['max-cube-card.js','max-schedule-profile.js','max-diagnostics-view.js','max-device-configuration.js','max-backup-settings.js','max-settings-import-core.js','max-name-import-core.js','max-device-recovery.js','max-cube-firmware.js','firmware-templates.js','update-app.js','update.js','samba.js','LICENSE','LICENSE.eq3_max'])assert.ok(files.includes(file),file);
+ for(const file of ['max-cube-card.js','max-schedule-profile.js','max-diagnostics-view.js','max-device-configuration.js','max-backup-settings.js','max-settings-import-core.js','max-name-import-core.js','max-device-recovery.js','max-cube-firmware.js','firmware-templates.js','update.js','samba.js','LICENSE','LICENSE.eq3_max'])assert.ok(files.includes(file),file);
+ for(const file of ['max-localize.js','max-languages.js','localize-ui.js',...Object.keys(LANGUAGES).map(language=>`max-locale-${language}.json`)])assert.ok(files.includes(file),file);
+ const sums=(await readFile(join(folder,'dist/SHA256SUMS'),'utf8')).trim().split('\n');
+ assert.equal(sums.length,files.length-1);
+ for(const line of sums){const [hash,name]=line.split('  ');assert.equal(createHash('sha256').update(await readFile(join(folder,'dist',name))).digest('hex'),hash,name);}
+ assert.ok(!files.includes('update-app.js'),'obsolete USB-drive update UI is not packaged');
  assert.ok(!files.some(n=>n.endsWith('.html')),'flasher is embedded, with no separate application page');
  assert.ok(!files.some(n=>n.includes('/')),'all HACS assets are at dist root');
  assert.ok(!files.some(n=>/test|\.max$|password|\.git|\.py$/.test(n)));

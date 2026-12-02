@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "MAX! Cube సైడ్బార్ ఇప్పటికే ఇన్స్టాల్ చేయబడింది.",
+      "invalid_discovery": "ఈ MQTT ప్రకటన మద్దతు లేని MAX! Cube."
+    },
+    "step": {}
+  }
+}

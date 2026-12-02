@@ -21,7 +21,7 @@ class PackageTests(unittest.TestCase):
             assets = component / 'frontend'
             assets.mkdir(parents=True)
             (component / 'translations').mkdir()
-            for name in ('__init__.py', 'const.py', 'config_flow.py', 'firmware.py', 'mqtt_setup.py',
+            for name in ('__init__.py', 'const.py', 'config_flow.py', 'firmware.py', 'mqtt_setup.py', 'mqtt_provisioning.py',
                          'update.py', 'recovery.py', 'manifest.json', 'strings.json'):
                 (component / name).write_text('fixture')
             (component / 'brand').mkdir()

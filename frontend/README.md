@@ -7,7 +7,7 @@ The contracts below distinguish reported values, imported values and confirmed c
 
 ## User guide and integration boundary
 
-Use the [user guide](../README.md) for [installation](../README.md#install-in-home-assistant), [device controls](../README.md#devices), [maintenance](../README.md#maintenance) and [Recovery v4 firmware updates](../README.md#firmware-updates). See [Build, package and publish](../HACS.md) for packaging and verification commands. This document describes the frontend's state, identity and command contracts.
+Use the [user guide](../README.md) for [installation](../README.md#install-in-home-assistant), [device controls](../README.md#devices), [maintenance](../README.md#maintenance) and [Recovery firmware updates](../README.md#firmware-updates). See [Build, package and publish](../HACS.md) for packaging and verification commands. This document describes the frontend's state, identity and command contracts.
 
 The panel resolves MQTT unique IDs through Home Assistant's entity registry; entity names are not hardcoded. Renaming entities does not break the panel. The historical `hide_advanced_settings` unique ID controls **Hide Network Settings**. Disabled or removed entities are not recreated by the panel.
 
@@ -212,3 +212,48 @@ The room-card/detail-drawer layout and DOM/order helpers are adapted from
 [ma-schmitz/eq3_max](https://github.com/ma-schmitz/eq3_max), copyright 2026
 ma-schmitz, under the [MIT license](LICENSE.eq3_max). The MQTT adapter uses this
 firmware's discovered entities; the eq3_max integration is not required or installed.
+
+## Offline translations
+
+The checked-in language list in `max-languages.js` snapshots Home Assistant's
+65 supported language codes on 2026-12-02, including regional and script variants
+and RTL metadata. English message text is the stable message ID. Each locale has
+a flat `max-locale-<code>.json` catalog and matching setup translations under
+`custom_components/local_max_cube/translations/`. Initial non-English catalogs
+were machine translated and still require native-speaker review, especially
+technical guidance, recovery warnings and regional terminology.
+
+The runtime loads only bundled catalogs from the integration's own assets. It
+uses no external translation service or runtime dependency. A failed catalog
+request falls back to English; retries are bounded, and late responses cannot
+overwrite a newer language selection. Language changes preserve UI drafts.
+
+To maintain translations entirely offline:
+
+1. Wrap complete visible messages with `t(...)`/`html(...)`, or use explicit
+   `data-i18n` and `data-i18n-aria-label` attributes. Keep protocol values, entity
+   IDs and user names separate. For dynamically selected messages, export a
+   `MESSAGES` inventory from the source module.
+2. Run `node scripts/check-translations.mjs --extract` from the plugin root after
+   all source edits settle. Review the English inventory diff, then update every
+   frontend catalog and the setup catalogs when setup strings change. Keep
+   `{named}` placeholders exact; plural objects must contain `other` and use
+   standard plural category names.
+3. Run `node scripts/check-translations.mjs` and
+   `node --test tests/translation-validator.test.mjs tests/localize.test.mjs`.
+   Validation requires identical keys, nonempty strings, valid placeholders and
+   plurals. Non-English catalogs cannot retain complete English guidance or leave
+   more than half of a substantial catalog unchanged. Short shared labels and
+   technical identifiers may remain identical; English variants are exempt.
+4. Run `node scripts/build-integration.mjs` (or `build-hacs.mjs`) and the package
+   tests. Both builds validate translations before publication, stage complete
+   output before replacing their owned destination, copy all 65 catalogs plus
+   the localizer and flasher adapter, and include them in content revisions and
+   SHA256SUMS. A translation-only change invalidates the same module graph cache
+   as a code change. Existing nonempty custom output destinations are rejected.
+
+Review translations as text rather than markup. For linguistic review, check
+setup, device settings, imports, schedules and the firmware wizard in the target
+language, including confirmations, long warnings and RTL layout. Source English
+and fallbacks remain useful for diagnosis but are not a substitute for completed
+catalogs; the validator must pass before packaging.

@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "Mae'r bar ochr MAX! Cube eisoes wedi'i osod.",
+      "invalid_discovery": "Nid yw'r hysbysiad MQTT hwn yn MAX! Cube a gefnogir."
+    },
+    "step": {}
+  }
+}

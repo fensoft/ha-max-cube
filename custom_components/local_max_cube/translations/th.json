@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "แถบด้านข้าง MAX! Cube ติดตั้งอยู่แล้ว",
+      "invalid_discovery": "การประกาศ MQTT นี้ไม่ใช่ MAX! Cube ที่รองรับ"
+    },
+    "step": {}
+  }
+}

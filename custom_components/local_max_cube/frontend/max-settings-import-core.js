@@ -1,6 +1,6 @@
-﻿import {TEMPERATURES,VALVE,configurationPayload} from './max-device-configuration.js?v=ed89381566c3';
-import {resolveImportTarget} from './max-name-import-core.js?v=ed89381566c3';
-import {DAYS as days,canonicalizeDay} from './max-schedule-profile.js?v=ed89381566c3';
+import {TEMPERATURES,VALVE,configurationPayload} from './max-device-configuration.js?v=c411667d0fb3';
+import {resolveImportTarget} from './max-name-import-core.js?v=c411667d0fb3';
+import {DAYS as days,canonicalizeDay} from './max-schedule-profile.js?v=c411667d0fb3';
 const failures=new Set(['rejected','timeout','queue_full','invalid','configuration_unknown','busy','queue_expired','identity_unavailable','clock_unset']);
 const waiting=new Set(['pending','sent','waiting_credits']);
 const fields=kind=>kind==='temperature'?TEMPERATURES:VALVE;
@@ -143,3 +143,41 @@ export class SettingsImportBatch{
     finally{this.busy=false;this.active=null;this._finish(Error('Import ended'));this.changed();}
   }
 }
+
+// Canonical helper messages, translated only at the presentation boundary.
+export const MESSAGES = [
+  "A connected unambiguous Cube is required",
+  "A radio command is already pending",
+  "Advanced settings are hidden",
+  "Another command replaced this transfer",
+  "Backup device identity changed",
+  "Concurrent command sequence changed; import stopped",
+  "Confirmed",
+  "Cube or device identity changed",
+  "Device type conflict or unknown device type",
+  "Home Assistant registry response timed out",
+  "Import ended",
+  "Import stopped; an already submitted change may still complete",
+  "Import stopped; an already submitted change may still complete. Check reported values before retrying.",
+  "Integer command sequence telemetry required",
+  "Known serial number required",
+  "No changed complete configuration blocks",
+  "No changed complete schedule days",
+  "No fresh command sequence received. Check before retrying.",
+  "Not selected",
+  "Not submitted",
+  "Partly confirmed",
+  "Queued",
+  "Radio acknowledgement and matching reported value were not confirmed. Check before retrying.",
+  "Relevant text entity is unavailable or disabled",
+  "Schedule controls are hidden",
+  "Selected settings and schedules confirmed by radio acknowledgement and reported values.",
+  "Sending",
+  "Serial number conflict",
+  "Stopped / unconfirmed",
+  "Target entity identity changed",
+  "Temperature settings",
+  "Valve settings",
+  "Waiting for radio confirmation",
+  "Waiting for radio credits"
+];

@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "MAX! Cube 側邊欄已安裝。",
+      "invalid_discovery": "此 MQTT 通知不是受支援的 MAX! Cube。"
+    },
+    "step": {}
+  }
+}

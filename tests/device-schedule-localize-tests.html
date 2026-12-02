@@ -1,0 +1,78 @@
+﻿<!doctype html><meta charset="utf-8"><title>Device and schedule localization</title><pre id="results"></pre>
+<script>window.addEventListener('error',event=>{window.testResult={passed:0,failed:1};document.querySelector('#results').textContent=event.message;});window.addEventListener('unhandledrejection',event=>{window.testResult={passed:0,failed:1};document.querySelector('#results').textContent=event.reason?.stack||event.reason;});</script>
+<script type="module">
+import {Localizer} from '../frontend/max-localize.js';
+import {buildModel} from '../frontend/max-cube-card.js';
+import '../frontend/max-device-panel.js';
+import {fixture} from './dashboard-fixtures.js';
+const rows=[],assert=(ok,message)=>{if(!ok)throw Error(message);rows.push('PASS '+message);};
+const catalogs={fr:{'Weekly schedule':'Programme hebdomadaire','Apply target':'Appliquer la consigne','Temperature':'Température','Settings':'Paramètres','Enter {field}. Unknown values are never filled with defaults.':'Saisissez {field}. Aucune valeur par défaut.','Comfort temperature':'Confort','Queue full':'File radio pleine','Copied into the local draft. Save to send changed days.':'Brouillon copié. Enregistrez pour envoyer les jours modifiés.'},ar:{'Weekly schedule':'البرنامج الأسبوعي','Apply target':'تطبيق الهدف','Temperature':'درجة الحرارة','Settings':'الإعدادات','Enter {field}. Unknown values are never filled with defaults.':'أدخل {field}. لا قيم افتراضية.','Comfort temperature':'الراحة','{count} devices':{few:'أجهزة قليلة ({count})',other:'أجهزة ({count})'}}};
+const localizer=new Localizer({loadCatalog:language=>catalogs[language]||{}}),data=fixture();
+const rawTranslate=localizer.t,countArguments=[];localizer.t=(id,values={})=>{if(id==='{count} devices')countArguments.push(values.count);return rawTranslate(id,values);};
+data.hass.states['switch.schedule'].state='off';data.hass.states['switch.new_advanced'].state='off';
+const panel=document.createElement('max-device-panel');panel.localizer=localizer;document.body.append(panel);panel.update(data.hass,buildModel(data.hass,data.registry));
+try{
+ panel.open('08289D');
+ const target=panel.host.shadowRoot.querySelector('input[type=number]');target.value='22.5';target.dispatchEvent(new Event('input'));
+ await localizer.setLanguage('fr');
+ const regressionFailures=[],checkRegression=(ok,message)=>{if(!ok)regressionFailures.push(message);else rows.push('PASS '+message);};
+ const radiator=panel.device(),valve={boost_duration:15,boost_valve_position:80,decalc_day:'saturday',decalc_hour:12,max_valve_setting:100,valve_offset:0};
+ Object.assign(radiator.attributes,valve);panel.tab='settings';panel.renderDrawer();
+ let valveAction;const captureValve=event=>{valveAction=event.detail.action;};panel.addEventListener('max-cube-action',captureValve);
+ const valvePanel=[...panel.host.shadowRoot.querySelectorAll('.panel')].find(element=>element.querySelector('h3')?.textContent==='Valve settings');
+ [...valvePanel.querySelectorAll('button')].find(button=>button.textContent==='Review and send…').click();panel.removeEventListener('max-cube-action',captureValve);
+ checkRegression(valveAction?.description.includes('samedi')&&!valveAction.description.includes('saturday'),'valve confirmation localizes the selected weekday');
+ checkRegression(valveAction?.data.value==='15,80,saturday,12,100,0'&&radiator.attributes.decalc_day==='saturday','localized valve review preserves the canonical weekday payload');
+ for(const key of Object.keys(valve))delete radiator.attributes[key];
+ const wall=panel.device('088052'),savedAreas=[radiator,wall].map(device=>({device,areaId:device.areaId,areaName:device.areaName}));
+ radiator.areaId=null;radiator.areaName=null;wall.areaId='literal-no-area';wall.areaName='No area';panel.arrange=true;
+ Object.assign(catalogs.fr,{'No area':'Sans zone','Move {name} up':'Monter {name}','Move {name} down':'Descendre {name}','Offline':'Hors ligne'});panel.render();
+ const areaSection=[...panel.shadowRoot.querySelectorAll('.area')].find(element=>element.querySelector('h2')?.textContent.includes('Sans zone'));
+ checkRegression(areaSection&&[...areaSection.querySelectorAll('.areahead [aria-label]')].every(element=>element.getAttribute('aria-label').includes('Sans zone')),'unassigned area move labels translate the application fallback');
+ const namedSection=[...panel.shadowRoot.querySelectorAll('.area')].find(element=>element.querySelector('h2')?.textContent.endsWith('No area'));
+ checkRegression(namedSection&&[...namedSection.querySelectorAll('.areahead [aria-label]')].every(element=>element.getAttribute('aria-label').includes('No area')),'user area names matching an English label remain unchanged');
+ for(const {device,areaId,areaName} of savedAreas){device.areaId=areaId;device.areaName=areaName;}panel.arrange=false;
+ const savedState=radiator.state.state,savedStatus=radiator.status;radiator.state.state='unavailable';radiator.status='Offline';
+ const offlineCard=panel.card(radiator);
+ checkRegression([...offlineCard.querySelectorAll('.chip')].filter(element=>element.textContent==='Hors ligne').length===2,'unavailable climate mode badge translates the derived application status');
+ checkRegression(radiator.state.state==='unavailable'&&radiator.status==='Offline','translated climate badges preserve canonical model states');
+ radiator.state.state=savedState;radiator.status=savedStatus;panel.tab='control';panel.render();panel.renderDrawer();
+ if(regressionFailures.length)throw Error(regressionFailures.join('; '));
+ panel.model.devices.find(device=>device.address==='08289D').attributes.command_status='queue_full';panel.render();
+ assert(panel.shadowRoot.textContent.includes('File radio pleine'),'canonical radio failure codes have explicit translated badge labels');
+ assert(panel.model.devices.find(device=>device.address==='08289D').attributes.command_status==='queue_full','translated failures retain canonical command status');
+ assert(panel.host.shadowRoot.textContent.includes('Appliquer la consigne'),'device labels follow supplied localizer');
+ assert(panel.host.shadowRoot.querySelector('input[type=number]').value==='22.5'&&data.calls.length===0,'target draft survives language change without submission');
+ let captured;panel.addEventListener('max-cube-action',event=>{captured=event.detail.action;});
+ [...panel.host.shadowRoot.querySelectorAll('button')].find(button=>button.textContent==='Appliquer la consigne').click();
+ assert(captured.data.temperature===22.5&&captured.data.entity_id==='climate.renamed_rad'&&captured.titleMessage==='Update {name}?'&&captured.titleValues.name===panel.device().name,'localized Apply retains numeric command values and canonical confirmation metadata');
+ panel.tab='settings';panel.renderDrawer();
+ [...panel.host.shadowRoot.querySelectorAll('button')].find(button=>button.textContent==='Review and send…').click();
+ assert(panel.host.shadowRoot.querySelector('[role=alert]').textContent.includes('Confort'),'configuration validation uses translated field and error messages');
+ const native=panel.host.shadowRoot.querySelector('[data-entity-controls] input');native.value='Unsent custom name';native.focus();
+ await localizer.setLanguage('ar');
+ assert(panel.host.shadowRoot.querySelector('[data-entity-controls] input').value==='Unsent custom name','unsent native text survives language change');
+ assert(panel.host.shadowRoot.querySelector('[role=alert]').textContent.includes('الراحة'),'visible validation errors follow language changes');
+ assert(countArguments.length>0&&countArguments.every(count=>typeof count==='number'),'device and area counts reach translator as numbers');
+ assert(panel.shadowRoot.querySelector('.summary').textContent.includes('أجهزة قليلة'),'plural categories use raw counts with non-Latin digits');
+ assert(panel.dir==='rtl'&&panel.host.dir==='rtl','RTL applies to panel and detached drawer');
+ panel.tab='schedule';panel.renderDrawer();const editor=panel.schedule;editor.edit=true;editor.day='monday';editor.change(s=>{s[0].temp=18.5;});
+ const draft=editor.drafts.get('08289D:monday'),input=editor.shadowRoot.querySelector('[data-temp]');input.value='19.5';input.focus();
+ editor.review={source:'08289D',addresses:['088052'],days:['monday'],profiles:[editor.slots()]};
+ await localizer.setLanguage('fr');
+ assert(editor.shadowRoot.textContent.includes('Programme hebdomadaire'),'schedule labels use parent localizer');
+ assert(editor.drafts.get('08289D:monday')===draft&&editor.review&&editor.shadowRoot.querySelector('[data-temp]').value==='19.5'&&data.calls.length===0,'schedule draft, pending input and copy review survive language change');
+ editor._copyDays(['tuesday']);assert(editor.message.includes('Brouillon copié'),'existing draft notices use selected catalog');
+ const boundary=editor.shadowRoot.querySelector('[data-handle]'),drawerBeforeDrag=panel.host.shadowRoot.querySelector('dialog');editor.drag={day:'monday',i:0};await localizer.setLanguage('ar');
+ assert(editor.shadowRoot.querySelector('[data-handle]')===boundary&&panel.host.shadowRoot.querySelector('dialog')===drawerBeforeDrag,'language changes retain captured timeline nodes while dragging');
+ editor.drag=null;editor.dispatchEvent(new CustomEvent('max-schedule-idle'));await localizer.setLanguage('fr');
+ assert(editor.dayLabel('monday')==='lundi','weekday labels use selected locale');
+ editor.localizer=new Localizer({loadCatalog:()=>({'Weekly schedule':'<img src=x onerror=alert(1)>'})});await editor.localizer.setLanguage('fr');
+ assert(!editor.shadowRoot.querySelector('img')&&editor.shadowRoot.textContent.includes('<img src=x'),'catalog markup is rendered as text');
+ const before=localizer._listeners.size;panel.remove();assert(localizer._listeners.size<before,'detaching the panel releases locale subscription');
+ const card=document.createElement('max-cube-card');card.setConfig({view:'maintenance'});card.hass=data.hass;card.localizer=localizer;await localizer.setLanguage('ar');document.body.append(card);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ const toggle=card.shadowRoot.querySelector('.preference-grid input:checked');const thumb=getComputedStyle(toggle,'::before');
+ assert(new DOMMatrix(thumb.transform).m41===-16,'RTL preference switch moves checked thumb toward the logical end');card.remove();
+ window.testResult={passed:rows.length,failed:0};
+}catch(error){rows.push('FAIL '+error.stack);window.testResult={passed:rows.length-1,failed:1};}finally{panel.dispose();document.querySelector('#results').textContent=rows.join('\n');}
+</script>

@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "Η πλαϊνή στήλη MAX! Cube είναι ήδη εγκατεστημένη.",
+      "invalid_discovery": "Αυτή η ανακοίνωση MQTT δεν υποστηρίζεται από MAX! Cube."
+    },
+    "step": {}
+  }
+}

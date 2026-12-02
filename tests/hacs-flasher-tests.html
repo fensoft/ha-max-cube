@@ -1,72 +1,25 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>Embedded HACS firmware tests</title><pre id="results">Running…</pre>
-<script type="module">
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Embedded HACS firmware tests</title><pre id="results">Running...</pre><script type="module">
 import {fixture} from './dashboard-fixtures.js';
 const results=[],assert=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
 const pause=()=>new Promise(r=>setTimeout(r,20));
-async function until(fn){for(let i=0;i<150;i++){if(fn())return;await pause();}throw Error('UI timed out');}
+let card;
 try{
- const sent=[];let push,select;
- const serial=new EventTarget();serial.requestPort=async()=>select?await select():port;
- Object.defineProperty(navigator,'serial',{configurable:true,value:serial});
- const port={open:async()=>{},close:async()=>{},readable:new ReadableStream({start(c){push=c;}}),writable:new WritableStream({write(bytes){const command=new TextDecoder().decode(bytes);sent.push(command);let reply='';if(command==='qmshow\n')reply='MQTT pending ip=192.168.1.2 port=1883 user=set pass=set stored=yes; qmsave to apply\r\n';if(command==='V\n')reply='V 1.31 a-culfw CUBe (F-Band: 868MHz)\r\n';if(command==='Rim\n')reply='00:00:00:00:00:01\r\n';if(reply)push.enqueue(new TextEncoder().encode(reply));}})};
  const built=new URL(location.href).searchParams.has('built');
- const assets=built?await (await fetch('../distribution/asset-manifest.json')).json():null;
+ const assets=built?await(await fetch('../distribution/asset-manifest.json')).json():null;
  const tag=name=>assets?.elements[name]||name;
  await import(built?'../distribution/max-cube-card.js':'../frontend/max-cube-card.js');
- const data=fixture(),card=document.createElement(tag('max-cube-card'));card.setConfig({view:'maintenance'});card.hass=data.hass;document.body.append(card);
- await until(()=>card.shadowRoot.querySelector(tag('max-cube-firmware'))?.shadowRoot.querySelector('[data-install]'));
- let panel=card.shadowRoot.querySelector(tag('max-cube-firmware'));const $=id=>panel.shadowRoot.querySelector('#'+id);
- assert(!panel.shadowRoot.querySelector('[data-mode], [role=tablist]'),'Maintenance exposes only Install firmware, without separate tool tabs');
- panel.shadowRoot.querySelector('[data-install]').click();await pause();
- const dialog=panel.shadowRoot.querySelector('dialog');
- assert(dialog.querySelector('[value=update]').checked,'a discovered Cube defaults to the preserving update route');
- assert([...dialog.querySelectorAll('[name=install-route]')].map(e=>e.value).sort().join('|')==='install|mqtt|update','single wizard includes install/recovery, preserving update and MQTT-only routes');
- dialog.querySelector('[value=update]').checked=true;dialog.querySelector('[value=update]').dispatchEvent(new Event('change'));dialog.querySelector('[data-next]').click();await pause();
- assert(!panel.shadowRoot.querySelector('iframe')&&!card.shadowRoot.querySelector('[data-firmware] a'),'flasher is a native component on the Maintenance page');
- assert(panel.shadowRoot.querySelector('[lang=en]')&&$('probe').textContent==='Choose USB port','embedded firmware controls are English');
- assert($('enter').disabled&&sent.length===0,'opening Maintenance performs no USB writes');
- assert($('expected').textContent.includes('00:00:00:00:00:01'),'dashboard Cube MAC is shown for review');
- const first=panel;$('application').dataset.draft='retained';card._render();panel=card.shadowRoot.querySelector(tag('max-cube-firmware'));
- assert(panel===first&&$('application').dataset.draft==='retained','telemetry rerender preserves the firmware component and inputs');
- $('probe').click();await until(()=>$('cube-status').textContent.includes('Standard Cube verified'));
- assert(sent.join('|')==='qmshow\n|V\n|Rim\n','USB identification uses only known read-only probes');
- assert($('enter').disabled,'USB identity alone cannot start update');
- assert(dialog.querySelector('[data-back]').disabled&&dialog.querySelector('[data-next]').disabled,'an active USB connection locks wizard navigation');
- assert($('application').hidden&&$('release').textContent.includes('GitHub'),'firmware updates expose GitHub as their only source');
- $('release').click();await until(()=>$('image-status').textContent.includes('test-release'));
- assert($('firmware-mode').value==='CUBE_BL.bin','normal firmware updates default to Normal mode');
- $('download-app').click();$('confirm').checked=true;
- $('firmware-mode').value='cube_nocredit.bin';$('firmware-mode').dispatchEvent(new Event('change'));
- assert($('download-app').disabled&&$('enter').disabled&&!$('confirm').checked,'changing mode invalidates the previous image, download and confirmation');
- $('release').click();await until(()=>$('image-status').textContent.includes('test-release'));
- assert($('image-status').textContent.includes('No credit'),'normal update can load the GitHub No credit application');
- assert($('enter').disabled&&!$('download-app').disabled,'validated firmware must still be downloaded and confirmed');
- document.addEventListener('click',e=>{if(e.composedPath().some(n=>n.download))e.preventDefault();},true);$('download-app').click();$('confirm').checked=true;$('confirm').dispatchEvent(new Event('change'));
- assert(!$('enter').disabled,'explicit download and identity confirmation enable update');
- $('enter').click();await until(()=>sent.includes('B01\n'));await until(()=>$('update-status').textContent.includes('requested'));
- assert(sent.filter(s=>s==='B01\n').length===1,'one explicit click sends one bootloader request');
- assert(!sent.some(s=>/^e|^W|^Z|qmsave/.test(s)),'normal update sends no erase, EEPROM settings or radio commands');
- assert($('enter').disabled&&!$('update-status').textContent.includes('Success'),'bootloader request is terminal and never described as flashing success');
- assert(dialog.querySelector('[data-next]').disabled,'bootloader request alone cannot advance the update wizard');
- dialog.querySelector('[data-update-copied]').checked=true;dialog.querySelector('[data-update-copied]').dispatchEvent(new Event('change'));await pause();
- assert(!dialog.querySelector('[data-next]').disabled,'explicit copy/restart acknowledgement enables MQTT verification step');
- dialog.querySelector('[data-next]').click();await pause();
- assert($('mqtt-form')&&dialog.querySelector('[data-next]').disabled,'normal update rejoins MQTT setup and verification without claiming installation success');
- const before=sent.length;card._firmwarePanel.stop();card._render();panel=card.shadowRoot.querySelector(tag('max-cube-firmware'));panel.shadowRoot.querySelector('[data-install]').click();await pause();panel.shadowRoot.querySelector('[value=update]').checked=true;panel.shadowRoot.querySelector('[value=update]').dispatchEvent(new Event('change'));panel.shadowRoot.querySelector('[data-next]').click();await pause();let resolvePort;select=()=>new Promise(r=>resolvePort=r);$('probe').click();await until(()=>resolvePort);
- card.hass={...data.hass,user:{is_admin:false}};resolvePort(port);await pause();
- assert(sent.length===before,'revoked admin access blocks a pending port selection before any new probe');
- await until(()=>!card.shadowRoot.querySelector(tag('max-cube-firmware')));assert(!card.shadowRoot.querySelector(tag('max-cube-firmware')),'firmware tools disappear when admin access is revoked');
- card.remove();
- const {FirmwareWizard}=await import(built?'../distribution/max-firmware-wizard.js':'../frontend/max-firmware-wizard.js');
- const host=document.createElement('div');document.body.append(host);const wizard=new FirmwareWizard(host,{allowed:()=>true});
- const retry=host.querySelector('dialog'),find=id=>retry.querySelector('#'+id);
- retry.querySelector('[value=update]').checked=true;retry.querySelector('[value=update]').dispatchEvent(new Event('change'));retry.querySelector('[data-next]').click();
- function freshPort(mac){let enqueue;return {open:async function(){this.readable=new ReadableStream({start:c=>enqueue=bytes=>c.enqueue(bytes)});this.writable=new WritableStream({write:bytes=>{const command=new TextDecoder().decode(bytes);let reply=command==='qmshow\n'?'MQTT pending ip=192.168.1.2 port=1883 user=set pass=set stored=yes; qmsave to apply':command==='V\n'?'V 1.31 a-culfw CUBe (F-Band: 868MHz)':command==='Rim\n'?mac:'';if(reply)enqueue(new TextEncoder().encode(reply+'\r\n'));}});},close:async()=>{}};}
- select=async()=>freshPort('00:00:00:00:00:01');find('probe').click();await until(()=>find('cube-status').textContent.includes('Standard Cube verified'));
- find('disconnect').click();await until(()=>!find('probe').disabled);
- select=async()=>freshPort('00:00:00:00:00:02');find('probe').click();await until(()=>find('cube-status').textContent.includes('not confirmed'));
- assert(find('enter').disabled&&find('expected').textContent.includes('00:00:00:00:00:01'),'an undiscovered Cube update stays pinned to its first USB MAC across disconnect/retry');
- wizard.dispose();host.remove();window.testResult={passed:results.length,failed:0};
-}catch(error){results.push('FAIL '+error.stack);window.testResult={passed:results.filter(s=>s.startsWith('PASS')).length,failed:1};}
+ const data=fixture();card=document.createElement(tag('max-cube-card'));card.setConfig({view:'maintenance'});card.hass=data.hass;document.body.append(card);await pause();await pause();
+ const panel=card.shadowRoot.querySelector(tag('max-cube-firmware'));
+ assert(!panel.shadowRoot.querySelector('[data-mode], [role=tablist]'),'Maintenance offers one installation wizard');
+ panel.shadowRoot.querySelector('[data-install]').click();await pause();const dialog=panel.shadowRoot.querySelector('dialog');
+ assert(dialog.querySelector('[value=update]').checked,'a discovered Cube defaults to automatic Ethernet update');
+ assert([...dialog.querySelectorAll('[name=install-route]')].map(e=>e.value).sort().join('|')==='install|mqtt|update','first install, Ethernet update and MQTT setup remain available');
+ assert(!dialog.querySelector('#application')&&!dialog.querySelector('[data-update-copied]'),'installed update has no local file picker or USB-copy acknowledgement');
+ assert(dialog.querySelector('[data-next]').textContent==='Review update','one clearly labelled action opens the release review');
+ assert(data.calls.length===0,'opening the installer does not change the Cube');
+ card._render();await pause();assert(panel.shadowRoot.querySelector('dialog')===dialog&&dialog.open,'telemetry preserves the installer');
+ card.hass={...data.hass,user:{is_admin:false}};await pause();assert(!card.shadowRoot.querySelector(tag('max-cube-firmware')),'non-admin users cannot access the installer');
+ card.remove();window.testResult={passed:results.length,failed:0};
+}catch(error){card?.remove();results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};}
 document.querySelector('#results').textContent=results.join('\n');
-</script></html>
+</script>

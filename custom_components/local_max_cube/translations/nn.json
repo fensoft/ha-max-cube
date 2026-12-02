@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "MAX! Cube sidemeny er allereie installert.",
+      "invalid_discovery": "Denne MQTT kunngjeringa er ikkje ein støtta MAX! Cube."
+    },
+    "step": {}
+  }
+}

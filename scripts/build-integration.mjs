@@ -1,15 +1,16 @@
 /* Build the HACS Integration, preserving the existing validated asset pipeline. */
-import {mkdir,readdir,readFile,copyFile,writeFile,rm} from 'node:fs/promises';
+import {readdir,readFile,copyFile,writeFile} from 'node:fs/promises';
 import {join,resolve,dirname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {buildHacs} from './build-hacs.mjs';
+import {buildOutput} from './build-output.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const component=join(root,'custom_components/local_max_cube');
 export async function buildIntegration(options={}){
   // Only regenerate the integration's explicitly owned frontend directory.
   const output=options.output?resolve(options.output):join(component,'frontend');
-  if(output===join(component,'frontend'))await rm(output,{recursive:true,force:true,maxRetries:10,retryDelay:100});
+  return buildOutput(output,join(component,'frontend'),async output=>{
   await buildHacs({...options,output});
   // Include the native entry in the revision before rewriting its module graph.
   await copyFile(join(root,'frontend/local-max-cube-panel.js'),join(output,'local-max-cube-panel.js'));
@@ -33,9 +34,8 @@ export async function buildIntegration(options={}){
     sums.push(createHash('sha256').update(await readFile(join(output,name))).digest('hex')+'  '+name);
   }
   await writeFile(join(output,'SHA256SUMS'),sums.join('\n')+'\n');
-  await mkdir(join(component,'translations'),{recursive:true});
-  await copyFile(join(component,'strings.json'),join(component,'translations/en.json'));
   return {output,files:sums.length};
+  });
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
   const options={},args=process.argv.slice(2);

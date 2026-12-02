@@ -118,3 +118,31 @@ export class BackupSettingsBatch{
     finally{this.busy=false;this.active=null;this.changed();}
   }
 }
+
+// Canonical helper messages, translated only at the presentation boundary.
+export const MESSAGES = [
+  "Backup settings are absent",
+  "Backup source Cube identity conflict",
+  "Backup storage stopped",
+  "Backup storage stopped; submitted retained data may remain. Check before retrying.",
+  "Backup storage timed out; HA readback was not confirmed",
+  "Backup stored",
+  "Cube MQTT namespace could not be verified",
+  "Cube or device identity changed",
+  "Device type conflict",
+  "Invalid backup schedules",
+  "Invalid backup settings block",
+  "Invalid backup temperature limits",
+  "Native MQTT device identity is required",
+  "No supported backup settings",
+  "Not selected",
+  "One connected unambiguous Cube is required",
+  "Original Cube identity must be verified",
+  "Partly submitted / unconfirmed",
+  "Selected backups stored and confirmed in Home Assistant. Values remain imported backup data; no radio commands were sent.",
+  "Serial number conflict",
+  "Stopped / unconfirmed",
+  "Storing backup",
+  "Unsupported backup device identity",
+  "Waiting for backup readback"
+];

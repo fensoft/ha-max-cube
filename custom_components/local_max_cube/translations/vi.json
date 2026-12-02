@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "Thanh bên MAX! Cube đã được cài đặt.",
+      "invalid_discovery": "Thông báo MQTT này không phải là MAX! Cube được hỗ trợ."
+    },
+    "step": {}
+  }
+}

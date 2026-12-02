@@ -11,7 +11,7 @@ for line in (assets / "SHA256SUMS").read_text().splitlines():
     expected, name = line.split("  ", 1)
     if Path(name).name != name or sha256((assets / name).read_bytes()).hexdigest() != expected:
         raise ValueError(f"Invalid frontend checksum: {name}")
-files = [component / name for name in ("__init__.py", "const.py", "config_flow.py", "firmware.py", "mqtt_setup.py", "update.py", "recovery.py", "manifest.json", "strings.json")]
+files = [component / name for name in ("__init__.py", "const.py", "config_flow.py", "firmware.py", "mqtt_setup.py", "mqtt_provisioning.py", "update.py", "recovery.py", "manifest.json", "strings.json")]
 files += sorted((component / "translations").glob("*.json"))
 files += sorted((component / "brand").glob("*.png"))
 files += sorted(path for path in assets.iterdir() if path.is_file())

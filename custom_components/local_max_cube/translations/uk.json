@@ -1,0 +1,10 @@
+{
+  "title": "MAX! Cube",
+  "config": {
+    "abort": {
+      "already_configured": "Бічна панель MAX! Cube вже встановлена.",
+      "invalid_discovery": "Це оголошення MQTT не підтримується як MAX! Cube."
+    },
+    "step": {}
+  }
+}
