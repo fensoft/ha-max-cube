@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: రీడ్-బ్యాక్ ధృవీకరణ ఉత్తీర్ణం.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: రిలీజ్ చెక్సమ్ సరిపోలడం లేదు. పేజీని రీఛార్జ్ చేయండి మరియు మళ్లీ ప్రయత్నించండి.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: రిలీజ్ పరిమాణం సరిపోలడం లేదు. పేజీని రీఛార్జ్ చేయండి మరియు మళ్లీ ప్రయత్నించండి.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} బైట్లు → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} బైట్లు → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% ప్రోగ్రామ్ చేయబడింది మరియు ధృవీకరించబడింది",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} ఆన్‌లైన్ · {offline} ఆఫ్‌లైన్",

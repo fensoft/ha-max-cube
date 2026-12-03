@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: การตรวจสอบการอ่านคืนผ่านแล้ว",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: การตรวจสอบตัวเลขเช็คซัมของเวอร์ชันที่เปิดตัวไม่ตรงกัน โหลดหน้าใหม่แล้วลองอีกครั้ง",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: ขนาดเวอร์ชันที่เปิดตัวไม่ตรงกัน โหลดหน้าใหม่แล้วลองอีกครั้ง",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} ไบต์ → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} ไบต์ → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: โปรแกรมและตรวจสอบแล้ว {percent}%",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} ออนไลน์ · {offline} ออฟไลน์",

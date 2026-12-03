@@ -1,11 +1,11 @@
-import {Localizer} from './max-localize.js?v=c411667d0fb3';
+import {Localizer} from './max-localize.js?v=59a8d670dae9';
 /* MAX! Cube native panel. No dependencies, tokens, or direct MQTT connections. */
-import "./max-device-panel.js?v=c411667d0fb3";
-import "./max-name-import.js?v=c411667d0fb3";
-import "./max-cube-firmware.js?v=c411667d0fb3";
-import { buildDiagnostics } from "./max-diagnostics.js?v=c411667d0fb3";
-import {renderDiagnostics} from "./max-diagnostics-view.js?v=c411667d0fb3";
-import {readBackupSettings} from './max-backup-settings.js?v=c411667d0fb3';
+import "./max-device-panel.js?v=59a8d670dae9";
+import "./max-name-import.js?v=59a8d670dae9";
+import "./max-cube-firmware.js?v=59a8d670dae9";
+import { buildDiagnostics } from "./max-diagnostics.js?v=59a8d670dae9";
+import {renderDiagnostics} from "./max-diagnostics-view.js?v=59a8d670dae9";
+import {readBackupSettings} from './max-backup-settings.js?v=59a8d670dae9';
 export const CARD_VERSION = "1.0.0";
 const UNKNOWN = new Set(["unknown", "unavailable", "", undefined, null]);
 const ROOT = "max_bridge_";
@@ -276,16 +276,16 @@ export class MaxCubeCard extends HTMLElement {
       ${content ? `<p class="empty">${this.text(this._loading ? "Loading MAX! entities…" : content)}</p>${this._config.view==='maintenance'&&this._hass.user?.is_admin===true?`<div data-firmware></div>`:''}` : this._config.view === "overview" ? this._overview(m) : this._config.view === "devices" ? `<div data-device-panel></div>` : this._config.view === "maintenance" ? this._maintenance(m) : this._diagnostics(m)}
       </div></ha-card>`;
     const firmwareSlot=this.shadowRoot.querySelector('[data-firmware]');
-    if(firmwareSlot){this._firmwarePanel ||= document.createElement('max-cube-firmware-vc411667d0fb3');this._firmwarePanel.localizer=this.localizer;this._firmwarePanel.update(this._hass,m);firmwareSlot.append(this._firmwarePanel);}else this._firmwarePanel?.stop();
+    if(firmwareSlot){this._firmwarePanel ||= document.createElement('max-cube-firmware-v59a8d670dae9');this._firmwarePanel.localizer=this.localizer;this._firmwarePanel.update(this._hass,m);firmwareSlot.append(this._firmwarePanel);}else this._firmwarePanel?.stop();
     const nameSlot = this.shadowRoot.querySelector('[data-name-import]');
     if (nameSlot) {
-      this._nameImporter ||= document.createElement('max-name-import-vc411667d0fb3');
+      this._nameImporter ||= document.createElement('max-name-import-v59a8d670dae9');
       this._nameImporter.localizer=this.localizer;this._nameImporter.update(this._hass, m); nameSlot.append(this._nameImporter);
     }
     const deviceSlot = this.shadowRoot.querySelector('[data-device-panel]');
     if (deviceSlot) {
       if (!this._devicePanel) {
-        this._devicePanel = document.createElement('max-device-panel-vc411667d0fb3');
+        this._devicePanel = document.createElement('max-device-panel-v59a8d670dae9');
         this._devicePanel.addEventListener('max-cube-action', e => { e.stopPropagation(); e.detail.confirm ? this._confirm(e.detail.action) : this._perform(e.detail.action); });
       }
       this._devicePanel.localizer=this.localizer;this._devicePanel.update(this._hass, m); deviceSlot.append(this._devicePanel);
@@ -372,7 +372,7 @@ export class MaxCubeCard extends HTMLElement {
   }
 }
 
-if (!customElements.get("max-cube-card-vc411667d0fb3")) customElements.define("max-cube-card-vc411667d0fb3", MaxCubeCard);
+if (!customElements.get("max-cube-card-v59a8d670dae9")) customElements.define("max-cube-card-v59a8d670dae9", MaxCubeCard);
 
 export const MESSAGES = [
   "Add a device",

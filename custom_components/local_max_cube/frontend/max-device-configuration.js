@@ -1,4 +1,4 @@
-import {english} from './max-localize.js?v=c411667d0fb3';
+import {english} from './max-localize.js?v=59a8d670dae9';
 const validationError=(t,message,values={})=>Object.assign(Error(t(message,values)),{i18n:{message,values}});
 const numeric=v=>v===null||v===undefined||v===''||!Number.isFinite(Number(v))?null:Number(v);
 export const TEMPERATURES=[

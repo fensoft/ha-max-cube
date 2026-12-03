@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: profi darllen-dychwelyd wedi pasio.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: anaddasrwydd siecswm rhyddhau. Lanlwythwch y dudalen eto a cheisiwch unwaith yn rhagor.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: anaddasrwydd maint rhyddhau. Lanlwythwch y dudalen eto a cheisiwch unwaith yn rhagor.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% wedi'i raglennu a'i wirio",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} ar-lein · {offline} oddi-ar-lein",

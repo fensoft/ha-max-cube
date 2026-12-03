@@ -209,7 +209,7 @@ $('flash').addEventListener('click', async () => {
       image.data = new Uint8Array(await image.file.arrayBuffer());
       validateImage(image.data, image.limit, image.file.name);
       const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', image.data));
-      log(()=>t("{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}",{name:image.file.name,bytes:image.data.length,address:image.address.toString(16),sha256:Array.from(digest, b => b.toString(16).padStart(2, '0')).join('')}));
+      log(()=>t("{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}",{name:image.file.name,bytes:image.data.length,address:image.address.toString(16),sha256:Array.from(digest, b => b.toString(16).padStart(2, '0')).join('')}));
     }
     try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ }
     if (stop||disposed||!allowed()) throw localizedError("Stopped before programming.");

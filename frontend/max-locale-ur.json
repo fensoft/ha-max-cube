@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: ریڈ بیک تصدیق منظور ہو گئی۔",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: چیکسم میس میچ ریلیز کریں۔ صفحہ دوبارہ لوڈ کریں اور دوبارہ کوشش کریں۔",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: ریلیز سائز میں عدم مطابقت۔ صفحہ دوبارہ لوڈ کریں اور دوبارہ کوشش کریں۔",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} بائٹس → 0x{address}\\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} بائٹس → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}٪ پروگرام اور تصدیق شدہ",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} آن لائن · {offline} آف لائن",

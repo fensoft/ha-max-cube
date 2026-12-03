@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: წაკითხვის დაბრუნების გადამოწმება წარმატებით დასრულდა.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: გამოშვების შემოწმების კოდები არ შეესაბამება. გადატვირთეთ გვერდი და სცადეთ ისევ.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: გამოშვების ზომა არ შეესაბამება. გადატვირთეთ გვერდი და სცადეთ ისევ.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} ბაიტი → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} ბაიტი → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% პროგრამირებული და გადამოწმებულია",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} ონლაინ · {offline} ოფლაინ",

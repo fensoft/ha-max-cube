@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: rith fíorú léitheoireachta ar ais.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: easnamh seiceálacha scaoilte. Athlódáil an leathanach agus déan triail arís.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: easnamh méid scaoilte. Athlódáil an leathanach agus déan triail arís.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} baiti → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} baiti → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% cláraithe agus fíoraithe",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} ar líne · {offline} as líne",

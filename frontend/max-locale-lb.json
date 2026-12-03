@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: Lues-nolascht Verifikatioun passéiert.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: Release-Prüfsumme stëmmt net. Säit nei lueden a probéieren.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: Release-Gréisst stëmmt net. Säit nei lueden a probéieren.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} Bytes → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} Bytes → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% programméiert a validéiert",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} verbonnen · {offline} net verbonnen",

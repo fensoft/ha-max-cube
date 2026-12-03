@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: اعتبارسنجی بازخوانی موفق بود.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: تطابق مجموع بررسی نسخه وجود ندارد. صفحه را دوباره بارگذاری کرده و دوباره تلاش کنید.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: اندازه نسخه مطابقت ندارد. صفحه را دوباره بارگذاری کرده و دوباره تلاش کنید.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} بایت → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} بایت → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}٪ برنامه‌ریزی و تأیید شد",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} آنلاین · {offline} آفلاین",

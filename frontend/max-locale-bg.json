@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: проверка за четене е премината.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: освободи несъответствието на контролната сума. Презареди страницата и опитай отново.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: несъответствие с размера на освобождаването. Презаредете страницата и опитайте отново.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} байтове → 0x{address}\\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} байтове → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% програмирани и проверени",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} онлайн · {offline} офлайн",

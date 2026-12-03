@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: 읽기-백 검증 성공.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: 릴리스 체크섬 불일치. 페이지를 다시 로드하고 다시 시도하세요.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: 릴리스 크기 불일치. 페이지를 다시 로드하고 다시 시도하세요.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} 바이트 → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} 바이트 → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% 프로그래밍 및 검증 완료",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} 온라인 · {offline} 오프라인",

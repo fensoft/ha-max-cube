@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: irakurketa berrespena gainditu du.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: argitalpeneko checksum desberdina. Berriro kargatu orria eta saiatu berriro.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: argitalpen- tamainako desberdina. Berriro kargatu orria eta saiatu berriro.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} byte → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} byte → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% programatua eta egiaztatua",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} linean · {offline} lineaz kanpo",

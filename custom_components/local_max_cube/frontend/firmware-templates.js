@@ -290,7 +290,7 @@ export const MESSAGES = [
   "{name}: read-back verification passed.",
   "{name}: release checksum mismatch. Reload the page and try again.",
   "{name}: release size mismatch. Reload the page and try again.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified",
   "{number}. {step}",
   "{transport} Cube identified: {mac}. Readback alone does not confirm the broker connection; save settings or wait for fresh matching discovery.",

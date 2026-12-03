@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: tagasilugemise kontroll läbis.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: väljaande kontrollsumma ei ühti. Laadige leht uuesti ja proovige uuesti.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: väljaande suurus ei ühti. Laadige leht uuesti ja proovige uuesti.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} baiti → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} baiti → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% programmeeritud ja kontrollitud",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} võrgus · {offline} võrguühenduseta",

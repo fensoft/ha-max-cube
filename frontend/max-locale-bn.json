@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: রিড-ব্যাক যাচাই পাশ হয়েছে।",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: রিলিজ চেকসাম মেলেনি। পৃষ্ঠা পুনরায় লোড করুন এবং আবার চেষ্টা করুন।",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: রিলিজ আকার মেলেনি। পৃষ্ঠা পুনরায় লোড করুন এবং আবার চেষ্টা করুন।",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} বাইট → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} বাইট → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% প্রোগ্রামিং এবং যাচাই সম্পন্ন হয়েছে",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} অনলাইন · {offline} অফলাইন",

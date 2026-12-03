@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: læse-tilbage verifikation bestået.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: release checksum matcher ikke. Genindlæs siden og prøv igen.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: release størrelse matcher ikke. Genindlæs siden og prøv igen.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% programmeret og verificeret",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} online · {offline} offline",

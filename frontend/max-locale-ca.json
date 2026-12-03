@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: verificació de lectura correcta.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: incoherència del checksum de la versió. Torna a carregar la pàgina i intenta-ho de nou.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: incoherència de la mida de la versió. Torna a carregar la pàgina i intenta-ho de nou.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% programat i verificat",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} en línia · {offline} fora de línia",

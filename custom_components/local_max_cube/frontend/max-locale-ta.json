@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: பின்னாடி படிப்புத் சான்று வெற்றி பெற்றது.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: வெளியீட்டு சரிபார்ப்பு எண் பொருந்தவில்லை. பக்கம் மீண்டும் ஏற்றவும் மற்றும் மீண்டும் முயற்சிக்கவும்.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: வெளியீட்டு அளவு பொருந்தவில்லை. பக்கம் மீண்டும் ஏற்றவும் மற்றும் மீண்டும் முயற்சிக்கவும்.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} பைட்டுகள் → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} பைட்டுகள் → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% நிரல் செய்யப்பட்டு மற்றும் சரிபார்க்கப்பட்டது",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} ஆன்லைன் · {offline} ஆஃப்லைன்",

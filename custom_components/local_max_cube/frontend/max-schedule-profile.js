@@ -1,4 +1,4 @@
-import {english} from './max-localize.js?v=c411667d0fb3';
+import {english} from './max-localize.js?v=59a8d670dae9';
 /* Pure MAX! complete-day CSV and slot validation shared by editor and imports. */
 export const DAYS = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
 const validTemperature = value => Number.isFinite(value) && value >= 4.5 && value <= 30.5 && Number.isInteger(value * 2);

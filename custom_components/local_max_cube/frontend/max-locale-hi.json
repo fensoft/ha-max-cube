@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: रीड-बैक सत्यापन सफल हुआ।",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: रिलीज़ चेकसम मेल नहीं खाता। पृष्ठ को पुनः लोड करें और पुनः प्रयास करें।",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: रिलीज़ आकार मेल नहीं खाता। पृष्ठ को पुनः लोड करें और पुनः प्रयास करें।",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} बाइट्स → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} बाइट्स → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% प्रोग्राम और सत्यापित",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} ऑनलाइन · {offline} ऑफलाइन",

@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: перевірка зчитування успішна.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: несумісність контрольної суми випуску. Перезавантажте сторінку та спробуйте знову.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: несумісність розміру випуску. Перезавантажте сторінку та спробуйте знову.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} байт → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} байт → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% запрограмовано та перевірено",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} онлайн · {offline} офлайн",

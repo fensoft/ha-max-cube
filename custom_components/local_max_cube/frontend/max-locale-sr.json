@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: верификација поновног читања прошла.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: Отпустите неслагање контролног збира. Поново учитајте страницу и покушајте поново.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: неслагање величине издања. Поново учитајте страницу и покушајте поново.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} бајтова → 0x{address}\\нSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} бајтова → 0x{address}\\нSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% програмирано и верификовано",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} онлине · {offline} оффлине",

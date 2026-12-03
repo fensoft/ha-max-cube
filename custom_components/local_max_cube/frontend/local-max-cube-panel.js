@@ -1,10 +1,10 @@
-import {Localizer} from './max-localize.js?v=c411667d0fb3';
+import {Localizer} from './max-localize.js?v=59a8d670dae9';
 /* Native HA sidebar entry. No Lovelace resource or user configuration. */
-import {MaxCubeCard} from './max-cube-card.js?v=c411667d0fb3';
+import {MaxCubeCard} from './max-cube-card.js?v=59a8d670dae9';
 // The device drawer owns all entity controls; Maintenance contains Cube tools only.
 class NativeMaxCubeContent extends MaxCubeCard {}
 // Own the content tag so an older dashboard resource cannot select its old class.
-if(!customElements.get('local-max-cube-content-vc411667d0fb3'))customElements.define('local-max-cube-content-vc411667d0fb3',NativeMaxCubeContent);
+if(!customElements.get('local-max-cube-content-v59a8d670dae9'))customElements.define('local-max-cube-content-v59a8d670dae9',NativeMaxCubeContent);
 const VIEWS=[['devices','Devices'],['overview','Overview'],['maintenance','Maintenance'],['diagnostics','Diagnostics']];
 
 export class LocalMaxCubePanel extends HTMLElement {
@@ -18,11 +18,11 @@ export class LocalMaxCubePanel extends HTMLElement {
       button:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
       nav{display:flex;overflow:auto;padding:0 20px;gap:8px}a{padding:14px 16px;text-decoration:none;color:inherit;border-bottom:3px solid transparent;white-space:nowrap;font-size:14px}
       a[aria-current=page]{border-color:var(--primary-color);color:var(--primary-color);font-weight:600}
-      main{max-width:1440px;margin:auto;padding:24px}local-max-cube-content-vc411667d0fb3{display:block}
+      main{max-width:1440px;margin:auto;padding:24px}local-max-cube-content-v59a8d670dae9{display:block}
       :host([narrow]) main{padding:12px}:host([narrow]) nav{padding:0 8px;gap:0}:host([narrow]) a{padding:12px}
       @media(max-width:600px){main{padding:10px}nav{padding:0 6px;gap:0}a{padding:12px}.title{padding:8px}}
     </style><header><div class="title"><button data-menu aria-label="Toggle sidebar"><ha-icon icon="mdi:menu"></ha-icon></button><span>MAX! Cube</span></div><nav aria-label="MAX! Cube sections">${VIEWS.map(([key,label])=>`<a href="/local-max-cube/${key}" data-view="${key}">${label}</a>`).join('')}</nav></header><main></main>`;
-    this._card=document.createElement('local-max-cube-content-vc411667d0fb3');this._card.localizer=this.localizer;this._card.setConfig({view:this._view});
+    this._card=document.createElement('local-max-cube-content-v59a8d670dae9');this._card.localizer=this.localizer;this._card.setConfig({view:this._view});
     this.shadowRoot.querySelector('main').append(this._card);
     this.shadowRoot.querySelector('[data-menu]').onclick=()=>this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}));
     for(const link of this.shadowRoot.querySelectorAll('[data-view]'))link.onclick=event=>{
@@ -59,7 +59,7 @@ export class LocalMaxCubePanel extends HTMLElement {
     if(link.dataset.view===this._view)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
   }}
 }
-if(!customElements.get('local-max-cube-panel-vc411667d0fb3'))customElements.define('local-max-cube-panel-vc411667d0fb3',LocalMaxCubePanel);
+if(!customElements.get('local-max-cube-panel-v59a8d670dae9'))customElements.define('local-max-cube-panel-v59a8d670dae9',LocalMaxCubePanel);
 
 export const MESSAGES = [
   "Devices",

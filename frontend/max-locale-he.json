@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: אימות קריאה חזרה עבר בהצלחה.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: אי התאמה במבדק החישוב של הגרסה. טען מחדש את הדף ונסה שוב.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: אי התאמה בגודל הגרסה. טען מחדש את הדף ונסה שוב.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} בתים → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} בתים → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% תוכנת ואומת",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} מקוון · {offline} לא מקוון",

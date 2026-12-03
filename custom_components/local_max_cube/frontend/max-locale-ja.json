@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: 読み取り確認が成功しました。",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: リリースのチェックサムが一致しません。ページを再読み込みしてもう一度試してください。",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: リリースサイズが一致しません。ページを再読み込みしてもう一度試してください。",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} バイト → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} バイト → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% プログラムおよび検証済み",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} オンライン · {offline} オフライン",

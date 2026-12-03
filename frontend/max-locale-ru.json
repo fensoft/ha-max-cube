@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: проверка чтения прошла успешно.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: несоответствие контрольной суммы релиза. Перезагрузите страницу и попробуйте снова.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: несоответствие размера релиза. Перезагрузите страницу и попробуйте снова.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} байт → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} байт → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% запрограммировано и проверено",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} онлайн · {offline} офлайн",

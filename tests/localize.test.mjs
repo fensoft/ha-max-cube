@@ -35,6 +35,16 @@ test('locale load races and failures cannot replace newer choices',async()=>{
   unsubscribe();const before=notifications;await localizer.setLanguage('en');assert.equal(notifications,before);
 });
 
+test('literal newline escapes cannot leak into labels, while real multiline text is preserved',async()=>{
+  assert.throws(()=>validateCatalog({Devices:'Devices'},{Devices:'Appareils\\n'}),/escaped newline/i);
+  assert.throws(()=>validateCatalog({Devices:'Devices'},{Devices:{one:'Appareil',other:'Appareils\\n'}}),/escaped newline/i);
+  assert.equal(validateCatalog({Details:'Details'},{Details:'Ligne 1\nLigne 2'}),true);
+  const localizer=new Localizer({loadCatalog:async()=>({Devices:'Appareils\\n',Details:'Ligne 1\nLigne 2'})});
+  await localizer.setLanguage('fr');
+  assert.equal(localizer.t('Devices'),'Devices');
+  assert.equal(localizer.t('Details'),'Ligne 1\nLigne 2');
+});
+
 test('catalog validation rejects malformed values, extra keys and changed placeholders',()=>{
   const source={'Update {name}?':'Update {name}?','Unknown':'Unknown'};
   assert.throws(()=>validateCatalog(source,{'Update {name}?':'Modifier {device} ?','Unknown':'Inconnu'}),/placeholder/i);

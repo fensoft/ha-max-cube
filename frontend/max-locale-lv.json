@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: atpakaļlasīšanas pārbaude izieta.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: relīzes kontrolsumma nesakrīt. Pārlādējiet lapu un mēģiniet vēlreiz.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: relīzes lielums nesakrīt. Pārlādējiet lapu un mēģiniet vēlreiz.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} baiti → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} baiti → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% programmēts un pārbaudīts",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} tiešsaistē · {offline} bezsaistē",

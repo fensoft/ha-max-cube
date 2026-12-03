@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: verifica di lettura riuscita.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: checksum del rilascio non corrisponde. Ricarica la pagina e riprova.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: dimensione del rilascio non corrisponde. Ricarica la pagina e riprova.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} byte → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} byte → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% programmato e verificato",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} online · {offline} offline",

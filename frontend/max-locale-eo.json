@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: legado-rei kontrolo pasis.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: libera kontrolkodo ne kongruas. Rekarigu la paĝon kaj provu denove.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: grandeco de liberigo ne kongruas. Rekarigu la paĝon kaj provu denove.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} bajtoj → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} bajtoj → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% programita kaj kontrolita",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} rete · {offline} malrete",

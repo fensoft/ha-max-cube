@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: verificación de lectura superada.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: incompatibilidade da suma de comprobación da versión. Recarga a páxina e inténtao de novo.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: incompatibilidade do tamaño da versión. Recarga a páxina e inténtao de novo.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% programado e verificado",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} en liña · {offline} fóra de liña",

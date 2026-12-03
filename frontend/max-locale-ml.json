@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: റീഡ്-ബാക്ക് പരിശോധന പാസ്സായി.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: റിലീസ് ചക്സ്‌സം മിസ്മാച്. പേജ് റീലോഡ് ചെയ്ത് വീണ്ടും ശ്രമിക്കുക.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: റിലീസ് സൈസ് മിസ്മാച്. പേജ് റീലോഡ് ചെയ്ത് വീണ്ടും ശ്രമിക്കുക.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} ബൈറ്റ്സ് → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} ബൈറ്റ്സ് → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% പ്രോഗ്രാം ചെയ്ത് പരിശോധന കഴിഞ്ഞു",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} ഓൺലൈനിൽ · {offline} ഓഫ്‌ലൈനിൽ",

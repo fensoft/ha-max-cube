@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: verificación de lectura superada.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: libera desajuste de suma de comprobación. Recarga la página e inténtalo de nuevo.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: desajuste de tamaño de liberación. Recarga la página e inténtalo de nuevo.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% programado y verificado",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} en línea · {offline} offline",

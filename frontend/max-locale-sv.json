@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: läs-tillbaka-verifiering godkänd.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: release-checksumma stämmer inte. Ladda om sidan och försök igen.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: release-storlek stämmer inte. Ladda om sidan och försök igen.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} byte → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} byte → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% programmerad och verifierad",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} online · {offline} offline",

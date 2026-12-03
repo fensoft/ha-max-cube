@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: pengesahan bacaan semula lulus.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: perbezaan jumlah semak pelepasan. Muat semula halaman dan cuba lagi.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: perbezaan saiz pelepasan. Muat semula halaman dan cuba lagi.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} bait → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} bait → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% diprogramkan dan disahkan",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} dalam talian · {offline} luar talian",

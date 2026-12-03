@@ -1,5 +1,5 @@
 /* Local, per-panel translations. Catalogs contain text, never executable code. */
-import {LANGUAGES} from './max-languages.js?v=c411667d0fb3';
+import {LANGUAGES} from './max-languages.js?v=59a8d670dae9';
 
 export const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const placeholders=value=>[...String(value).matchAll(/\{([A-Za-z]\w*)\}/g)].map(match=>match[1]).sort();
@@ -8,7 +8,8 @@ export const english=(message,values={})=>interpolate(message,values);
 const EMPTY_CATALOG=Object.freeze({});
 const PLURAL_FORMS=new Set(['zero','one','two','few','many','other']);
 const validCatalog=catalog=>!!catalog&&typeof catalog==='object'&&!Array.isArray(catalog);
-const validText=(text,message)=>typeof text==='string'&&!!text.trim()&&JSON.stringify(placeholders(text))===JSON.stringify(placeholders(message));
+const escapedNewline=text=>/\\[nr]/.test(text);
+const validText=(text,message)=>typeof text==='string'&&!!text.trim()&&!escapedNewline(text)&&JSON.stringify(placeholders(text))===JSON.stringify(placeholders(message));
 
 export function resolveLanguage(value){
   if(typeof value!=='string')return 'en';
@@ -25,6 +26,7 @@ export function validateCatalog(source,catalog,{partial=false}={}){
     if(!Object.hasOwn(catalog,key)){if(!partial)errors.push(`Missing message: ${key}`);continue;}
     const value=catalog[key],forms=typeof value==='string'?[value]:value&&typeof value==='object'&&!Array.isArray(value)?Object.values(value):[];
     if(!forms.length||forms.some(form=>typeof form!=='string'||!form.trim())){errors.push(`Invalid message string: ${key}`);continue;}
+    if(forms.some(escapedNewline))errors.push(`Escaped newline in message: ${key}`);
     if(typeof value==='object'&&(!Object.hasOwn(value,'other')||Object.keys(value).some(form=>!['zero','one','two','few','many','other'].includes(form))))errors.push(`Invalid plural message: ${key}`);
     const reference=typeof original==='string'?original:original.other;
     for(const form of forms)if(JSON.stringify(placeholders(form))!==JSON.stringify(placeholders(reference)))errors.push(`Placeholder mismatch: ${key}`);

@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: geri okuma doğrulaması geçti.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: sürüm kontrol toplamı uyuşmuyor. Sayfayı yeniden yükleyin ve tekrar deneyin.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: sürüm boyutu uyuşmuyor. Sayfayı yeniden yükleyin ve tekrar deneyin.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} bayt → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} bayt → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: %{percent} programlandı ve doğrulandı",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} çevrimiçi · {offline} çevrimdışı",

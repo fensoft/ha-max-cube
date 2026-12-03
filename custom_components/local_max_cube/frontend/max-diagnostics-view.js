@@ -1,5 +1,5 @@
-import {english} from './max-localize.js?v=c411667d0fb3';
-import {INTEGRATION_VERSION} from './build-info.js?v=c411667d0fb3';
+import {english} from './max-localize.js?v=59a8d670dae9';
+import {INTEGRATION_VERSION} from './build-info.js?v=59a8d670dae9';
 /* Read-only presentation. Keep the download privacy boundary in max-diagnostics.js. */
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = value => (typeof value === 'number' || typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value)) && Number.isFinite(Number(value)) ? Number(value) : null;

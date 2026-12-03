@@ -1,7 +1,7 @@
-import {createUiLocalizer,translateError,localizedError} from './localize-ui.js?v=c411667d0fb3';
-import { SerialTransport, Samba, validateImage, FLASH, APP } from './samba.js?v=c411667d0fb3';
-import { loadRelease } from './release.js?v=c411667d0fb3';
-import { validateMqtt, configureMqtt, readMqtt } from './mqtt.js?v=c411667d0fb3';
+import {createUiLocalizer,translateError,localizedError} from './localize-ui.js?v=59a8d670dae9';
+import { SerialTransport, Samba, validateImage, FLASH, APP } from './samba.js?v=59a8d670dae9';
+import { loadRelease } from './release.js?v=59a8d670dae9';
+import { validateMqtt, configureMqtt, readMqtt } from './mqtt.js?v=59a8d670dae9';
 
 export function mountRecovery(root,{localizer=null,allowed=()=>true,changed=()=>{},firmwareBase='./firmware/',releaseLoader=null,releaseOnly=false,networkSetup=null,networkHost='',networkPort=2323,expectedMac='',beforeMqtt=async()=>{},onMqttResult=()=>{},onImageChange=()=>{},onFlashStart=()=>{},onFlashResult=()=>{}}={}) {
 const ui=createUiLocalizer(root,localizer),t=ui.t;
@@ -209,7 +209,7 @@ $('flash').addEventListener('click', async () => {
       image.data = new Uint8Array(await image.file.arrayBuffer());
       validateImage(image.data, image.limit, image.file.name);
       const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', image.data));
-      log(()=>t("{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}",{name:image.file.name,bytes:image.data.length,address:image.address.toString(16),sha256:Array.from(digest, b => b.toString(16).padStart(2, '0')).join('')}));
+      log(()=>t("{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}",{name:image.file.name,bytes:image.data.length,address:image.address.toString(16),sha256:Array.from(digest, b => b.toString(16).padStart(2, '0')).join('')}));
     }
     try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ }
     if (stop||disposed||!allowed()) throw localizedError("Stopped before programming.");

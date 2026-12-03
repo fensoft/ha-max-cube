@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: skaitymo atgal patvirtinimas sėkmingas.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: išleidimo kontrolinės sumos neatitikimas. Perkraukite puslapį ir bandykite dar kartą.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: išleidimo dydžio neatitikimas. Perkraukite puslapį ir bandykite dar kartą.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} baitų → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} baitų → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% programuota ir patikrinta",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} internete · {offline} neprisijungę",

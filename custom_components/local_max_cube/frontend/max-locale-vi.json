@@ -985,7 +985,7 @@
   "{name}: read-back verification passed.": "{name}: xác minh đọc lại thành công.",
   "{name}: release checksum mismatch. Reload the page and try again.": "{name}: kiểm tra tổng kiểm tra phát hành không khớp. Tải lại trang và thử lại.",
   "{name}: release size mismatch. Reload the page and try again.": "{name}: kích thước phát hành không khớp. Tải lại trang và thử lại.",
-  "{name}: {bytes} bytes → 0x{address}\\nSHA-256 {sha256}": "{name}: {bytes} byte → 0x{address}\nSHA-256 {sha256}",
+  "{name}: {bytes} bytes → 0x{address}\nSHA-256 {sha256}": "{name}: {bytes} byte → 0x{address}\nSHA-256 {sha256}",
   "{name}: {percent}% programmed and verified": "{name}: {percent}% đã lập trình và xác minh",
   "{number}. {step}": "{number}. {step}",
   "{online} online · {offline} offline": "{online} trực tuyến · {offline} ngoại tuyến",
