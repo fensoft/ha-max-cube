@@ -7,7 +7,7 @@ The contracts below distinguish reported values, imported values and confirmed c
 
 ## User guide and integration boundary
 
-Use the [user guide](../README.md) for [installation](../README.md#install-in-home-assistant), [device controls](../README.md#devices), [maintenance](../README.md#maintenance) and [Recovery firmware updates](../README.md#firmware-updates). See [Build, package and publish](../HACS.md) for packaging and verification commands. This document describes the frontend's state, identity and command contracts.
+Use the [user guide](../README.md) for [installation](../README.md#install-in-home-assistant), [device controls](../README.md#devices), [Cube](../README.md#cube) and [Recovery firmware updates](../README.md#firmware-updates). See [Build, package and publish](../HACS.md) for packaging and verification commands. This document describes the frontend's state, identity and command contracts.
 
 The panel resolves MQTT unique IDs through Home Assistant's entity registry; entity names are not hardcoded. Renaming entities does not break the panel. The historical `hide_advanced_settings` unique ID controls **Hide Network Settings**. Disabled or removed entities are not recreated by the panel.
 
@@ -63,7 +63,7 @@ and areas are stored in Home Assistant's registries. Keep a backup of broker dat
 and Home Assistant configuration; neither the browser nor a `.max` file contains
 all live state and every device option.
 
-In **Maintenance → Import backup (.max)**, choose a binary backup
+In **Cube → Import backup (.max)**, choose a binary backup
 exported by [Dmitry Kazakov's MAX! home automation](https://www.dmitry-kazakov.de/ada/max_home_automation.htm).
 The reader supports the thermostat backup layouts and V2 topology used by
 version 5.0, including older thermostat backups without topology. Files are

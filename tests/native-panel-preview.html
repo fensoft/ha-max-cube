@@ -46,7 +46,7 @@ if(options.get('sample')==='1'){
   }
 }
 panel.hass=data.hass;
-const view=options.get('view');if(['devices','overview','maintenance','diagnostics'].includes(view))panel.route={path:'/'+view};
+const view=options.get('view');if(['devices','cube','overview','maintenance','diagnostics'].includes(view))panel.route={path:'/'+view};
 data.notify(()=>panel.hass={...data.hass});
 window.addEventListener('location-changed',()=>panel.route={path:location.pathname});
 panel.narrow=innerWidth<700;

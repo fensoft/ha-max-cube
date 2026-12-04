@@ -1,7 +1,7 @@
-import {createUiLocalizer,translateError,localizedError} from './localize-ui.js?v=59a8d670dae9';
-import { SerialTransport, Samba, validateImage, FLASH, APP } from './samba.js?v=59a8d670dae9';
-import { loadRelease } from './release.js?v=59a8d670dae9';
-import { validateMqtt, configureMqtt, readMqtt } from './mqtt.js?v=59a8d670dae9';
+import {createUiLocalizer,translateError,localizedError} from './localize-ui.js?v=8e2f3445c139';
+import { SerialTransport, Samba, validateImage, FLASH, APP } from './samba.js?v=8e2f3445c139';
+import { loadRelease } from './release.js?v=8e2f3445c139';
+import { validateMqtt, configureMqtt, readMqtt } from './mqtt.js?v=8e2f3445c139';
 
 export function mountRecovery(root,{localizer=null,allowed=()=>true,changed=()=>{},firmwareBase='./firmware/',releaseLoader=null,releaseOnly=false,networkSetup=null,networkHost='',networkPort=2323,expectedMac='',beforeMqtt=async()=>{},onMqttResult=()=>{},onImageChange=()=>{},onFlashStart=()=>{},onFlashResult=()=>{}}={}) {
 const ui=createUiLocalizer(root,localizer),t=ui.t;

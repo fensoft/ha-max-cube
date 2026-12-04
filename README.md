@@ -20,7 +20,7 @@ MAX! thermostats, contacts and Eco buttons
 
 *Screenshots throughout this guide show the current panel with fictional devices and example addresses.*
 
-[Install](#install-in-home-assistant) · [Connect](#connect-your-cube) · [Daily controls](#devices) · [Schedules](#weekly-schedules) · [Settings](#device-settings) · [Maintenance](#maintenance) · [Help](#troubleshooting)
+[Install](#install-in-home-assistant) · [Connect](#connect-your-cube) · [Daily controls](#devices) · [Schedules](#weekly-schedules) · [Settings](#device-settings) · [Cube](#cube) · [Help](#troubleshooting)
 
 ## Before you start
 
@@ -56,7 +56,7 @@ Already connected through MQTT? Your discovered devices should appear automatica
 
 To enter or change the Cube's broker settings:
 
-1. Open **Maintenance → Install firmware**.
+1. Open **Cube → Install firmware**.
 2. Select **MQTT setup only**, then **Continue**.
 3. The panel searches Home Assistant's local subnet for compatible Cubes. Choose the Cube from the list; its MAC address is checked before settings are sent. Several results require an explicit choice.
 4. Choose **Use Home Assistant MQTT settings** to reuse the broker and credentials already configured in HA. The password stays in the backend and goes directly to the identified Cube; it is never filled into the browser form.
@@ -96,7 +96,7 @@ The reported value changes after the device responds. Battery devices may take t
 
 ## Weekly schedules
 
-First turn **Hide Schedule OFF** in Maintenance, then open a thermostat's **Schedule** tab.
+First turn **Hide Schedule OFF** in Cube, then open a thermostat's **Schedule** tab.
 
 1. Select a day or coloured period, then choose **Edit schedule**.
 2. Set its temperature and end time. Drag boundaries or use five-minute time steps; temperatures use 0.5 °C steps.
@@ -114,7 +114,7 @@ Vacation controls also follow **Hide Schedule** and appear here when the device 
 
 ## Partners and radio groups
 
-Turn **Hide Network Settings OFF** in Maintenance to use **Partners**.
+Turn **Hide Network Settings OFF** in Cube to use **Partners**.
 
 **Radio group** shows the selected device's group and other known members. **Change group** lets you choose an existing group by its members, or enter a custom ID. **Leave group** removes only this device's membership.
 
@@ -126,7 +126,7 @@ Review the named device and partner before confirming a group or link change.
 
 ## Device settings
 
-In **Settings**, edit the device's name and room. Turn **Hide Advanced Settings OFF** in Maintenance to show supported temperature, valve, display and clock controls.
+In **Settings**, edit the device's name and room. Turn **Hide Advanced Settings OFF** in Cube to show supported temperature, valve, display and clock controls.
 
 Temperature settings include Comfort/Eco temperatures, limits, measurement offset and window-open behaviour. Radiator devices can also expose boost, decalcification and valve settings. Available fields depend on the device and discovered entities.
 
@@ -141,11 +141,13 @@ Reset and removal controls follow **Hide Network Settings**:
 
 Both require confirmation. Administration controls are available to Home Assistant administrators; normal entity permissions and MQTT access rules still apply.
 
-## Maintenance
+## Cube
 
-Maintenance brings together setup, pairing, display preferences and backup restoration. Per-device configuration stays in the device tabs.
+The **Cube** tab brings together firmware and MQTT setup, pairing, display preferences and backup restoration. Advanced Cube radio settings are collapsed by default. Per-device configuration stays in the device tabs.
 
-![Maintenance with firmware updates, pairing, display preferences and backup import](docs/images/native-maintenance.png)
+The panel has three tabs: **Devices**, **Cube** and **Diagnostics**. Old `/overview` links redirect to Diagnostics; old `/maintenance` links redirect to Cube.
+
+![Cube with firmware updates, pairing, display preferences and backup import](docs/images/native-cube.png)
 
 ### Add a device
 
@@ -184,9 +186,9 @@ Confirmed device settings, schedules and registry data are retained on the **MQT
 
 These instructions apply to a Cube already using **Recovery**.
 
-Open **Maintenance → Install firmware → Update installed firmware**, then click **Review update**. Review the installed and target versions and the GitHub release notes, then choose **Install update** or **Reinstall firmware**. Home Assistant checks GitHub, detects the Cube's existing **Normal / No credit** mode, downloads and authenticates the matching firmware, installs it over **Ethernet**, and verifies the restarted Cube. There is no mode selection, file picker or USB-drive copy. MQTT settings and pairings are preserved; the same action also reinstalls the current release when the Cube is already up to date.
+Open **Cube → Install firmware → Update installed firmware**, then click **Review update**. Review the installed and target versions and the GitHub release notes, then choose **Install update** or **Reinstall firmware**. Home Assistant checks GitHub, detects the Cube's existing **Normal / No credit** mode, downloads and authenticates the matching firmware, installs it over **Ethernet**, and verifies the restarted Cube. There is no mode selection, file picker or USB-drive copy. MQTT settings and pairings are preserved; the same action also reinstalls the current release when the Cube is already up to date.
 
-Home Assistant checks official releases at startup and every six hours. Open **Settings → System → Updates**, or use **Maintenance → Recovery firmware updates**.
+Home Assistant checks official releases at startup and every six hours. Open **Settings → System → Updates**, or use **Cube → Recovery firmware updates**.
 
 - **Check firmware updates** requests a fresh check when no update is offered.
 - **Install update in Home Assistant** opens the native update dialog. Choose **Install** there to download, authenticate and upload the signed firmware over Ethernet.
@@ -200,13 +202,9 @@ Use signed **UF2** packages with Recovery; do not copy raw `.bin` applications t
 
 Firmware comes from the official [a-culfw GitHub releases](https://github.com/fensoft/a-culfw/releases). Internet access is needed to check and download releases; everyday heating remains local MQTT. Updating the HACS integration's Python code requires a **Home Assistant restart**.
 
-## Overview
-
-Use **Overview** for a quick check of Cube availability, known and online devices, battery warnings, radio queue and MQTT health. Missing values stay unknown; old telemetry is labelled as last reported.
-
-![Overview with connection health, device counts and radio/MQTT information](docs/images/native-overview.png)
-
 ## Diagnostics
+
+Diagnostics combines the system overview and troubleshooting details: known and online devices, battery coverage, radio queue, clock, uptime and MQTT health. Missing values stay unknown; stale telemetry is labelled as last reported.
 
 Diagnostics separates current connection, identity, clock and queue status from activity counters and technical details. Expand a section for firmware, network, clock, history or individual device information.
 
@@ -224,7 +222,7 @@ For support, choose **Download diagnostics (JSON)**. It creates a local report w
 | Panel opens but no Cube appears | Confirm Home Assistant's MQTT integration and the Cube use the same broker. Check the Cube's Ethernet and saved broker settings. |
 | Devices are missing | Allow battery devices to transmit. Check pairing, MQTT discovery and any enabled radio admission filter. |
 | A setting or serial number is empty | The Cube has not learned it yet, or the backup does not contain it. Unknown values are not guessed. |
-| Schedule or advanced controls are absent | Turn the corresponding hide switch OFF in Maintenance, use an administrator account, and check that its MQTT entities are enabled. |
+| Schedule or advanced controls are absent | Turn the corresponding hide switch OFF in Cube, use an administrator account, and check that its MQTT entities are enabled. |
 | Commands remain queued | Battery devices and radio transmission limits can delay delivery. Check the queue and device's last report before retrying. |
 | A device shows Radio error | Inspect its last report, battery, signal and command status. Use Diagnostics to distinguish a device warning from a Cube or MQTT connection problem. |
 | Battery status is Unknown | No usable battery report has been received; unknown does not mean the battery is healthy. |

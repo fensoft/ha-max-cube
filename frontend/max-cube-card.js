@@ -71,8 +71,8 @@ const STYLE = `
   .wrap{padding:24px}.top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.eyebrow{font-size:11px;font-weight:750;letter-spacing:.13em;text-transform:uppercase;color:var(--secondary-text-color,#9aaabc)}
   h1{font-size:26px;letter-spacing:-.035em;margin:5px 0 8px}h2{font-size:16px;margin:0 0 12px}h3{font-size:14px;margin:0 0 8px}p{line-height:1.55}.muted,.hint{color:var(--secondary-text-color,#9aaabc);font-size:13px}.hint{margin:10px 0 0}
   .badge{border-radius:24px;padding:7px 11px;font-size:12px;white-space:nowrap;background:color-mix(in srgb,var(--primary-color,#40a9c9) 13%,transparent)}.ok{color:var(--success-color,#52bd98)}.warn{color:var(--warning-color,#eeae57)}.bad{color:var(--error-color,#ee7777)}
-  .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}.metric,.panel{border:1px solid var(--divider-color,#344251);border-radius:14px;padding:16px;background:var(--secondary-background-color,#1a2734)}.metric .value{font-size:28px;font-weight:650;letter-spacing:-.04em;line-height:1.3;margin:5px 0}.label{font-size:12px;color:var(--secondary-text-color,#9aaabc)}
-  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:11px 0;border-bottom:1px solid var(--divider-color,#344251)}.row:last-child{border:0}.row>span:last-child{text-align:end;overflow-wrap:anywhere}.name{font-weight:600;font-size:14px}.sub{font-size:12px;color:var(--secondary-text-color,#9aaabc);margin-top:4px}.notice{padding:12px 14px;border-radius:10px;border-inline-start:3px solid var(--warning-color,#eeae57);background:color-mix(in srgb,var(--warning-color,#eeae57) 9%,transparent);font-size:13px;margin:15px 0}
+  .panel{border:1px solid var(--divider-color,#344251);border-radius:14px;padding:16px;background:var(--secondary-background-color,#1a2734)}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:11px 0;border-bottom:1px solid var(--divider-color,#344251)}.row:last-child{border:0}.row>span:last-child{text-align:end;overflow-wrap:anywhere}.name{font-weight:600;font-size:14px}.sub{font-size:12px;color:var(--secondary-text-color,#9aaabc);margin-top:4px}.notice{padding:12px 14px;border-radius:10px;border-inline-start:3px solid var(--warning-color,#eeae57);background:color-mix(in srgb,var(--warning-color,#eeae57) 9%,transparent);font-size:13px;margin:15px 0}
   button,select{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--divider-color,#344251);border-radius:10px;padding:10px 13px;background:transparent;text-align:start}button:hover{background:color-mix(in srgb,var(--primary-color,#40a9c9) 10%,transparent)}button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--primary-color,#40a9c9);outline-offset:3px}button:disabled{cursor:not-allowed;opacity:.45}.danger{color:var(--error-color,#ee7777);border-color:color-mix(in srgb,var(--error-color,#ee7777) 50%,transparent)}.link{padding:0;border:0;background:none;color:var(--primary-color,#40a9c9)}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
   select{display:block;width:100%;padding:12px;border:1px solid var(--divider-color,#344251);border-radius:10px;background:var(--card-background-color,#17212d);margin:9px 0 15px}label{font-size:13px}input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary-color,#40a9c9)}summary{cursor:pointer;padding:16px 0;font-size:15px;font-weight:600}details{border-top:1px solid var(--divider-color,#344251);margin-top:16px}.empty{padding:20px 0;color:var(--secondary-text-color,#9aaabc)}.toast{padding:12px;border-radius:10px;margin:12px 0;background:var(--secondary-background-color,#1a2734);font-size:13px}.tools{display:flex;gap:8px;align-items:center}
   dialog{color:var(--primary-text-color,#e5edf5);background:var(--card-background-color,#17212d);border:1px solid var(--divider-color,#344251);border-radius:18px;padding:24px;max-width:min(480px,calc(100vw - 32px))}dialog::backdrop{background:#0009}dialog h2{font-size:20px}dialog .actions{justify-content:flex-end}.address{font-family:var(--code-font-family,monospace);direction:ltr;unicode-bidi:isolate}
@@ -83,7 +83,7 @@ const STYLE = `
   @container(max-width:760px){.maintenance-actions,.preference-grid{grid-template-columns:1fr}.maintenance-card{padding:18px}.maintenance-fold>summary{padding:15px}.maintenance-fold>.fold-body{padding:0 15px 15px}.maintenance .actions{gap:8px}.maintenance .actions button{flex:1;justify-content:center}.maintenance .maintenance-head{gap:11px}.preference-grid .row{align-items:center}.maintenance{gap:16px}}
   :host([dir=rtl]) .preference-grid input:checked::before{transform:translateX(-16px)}
   .maintenance-actions.single{grid-template-columns:1fr}@media(prefers-reduced-motion:reduce){.preference-grid input[type=checkbox],.preference-grid input[type=checkbox]::before,.maintenance-fold>summary::after{transition:none}}
-  @container(max-width:550px){.wrap{padding:18px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics .metric:last-child{grid-column:1/-1}.grid{grid-template-columns:1fr}.metric{padding:13px}h1{font-size:23px}.top{gap:10px}.badge{font-size:11px}.row{gap:10px}}
+  @container(max-width:550px){.wrap{padding:18px}h1{font-size:23px}.top{gap:10px}.badge{font-size:11px}.row{gap:10px}}
 `;
 
 export class MaxCubeCard extends HTMLElement {
@@ -122,20 +122,11 @@ export class MaxCubeCard extends HTMLElement {
     const id=this._localeBindings.length;this._localeBindings.push({id,message,values});
     return `<span data-max-i18n="${id}">${esc(this.t(message,typeof values==='function'?values():values))}</span>`;
   }
-  _value(value){
-    if(value===null||value===undefined||value==='Unknown')return this.text('Unknown');
-    if(typeof value==='object'&&value.message)return this.text(value.message,value.values);
-    if(typeof value==='number'){
-      const id=this._localeBindings.length,format=()=>new Intl.NumberFormat(this.localizer.language).format(value);
-      this._localeBindings.push({id,value:format});return `<span data-max-i18n="${id}">${esc(format())}</span>`;
-    }
-    return esc(value);
-  }
-  _count(value){return number(value)===null?this.t('Unknown'):new Intl.NumberFormat(this.localizer.language).format(number(value));}
   setConfig(config) {
-    if (!["overview", "devices", "maintenance", "diagnostics"].includes(config.view || "overview")) throw Error(this.t("view must be overview, devices, maintenance or diagnostics"));
-    if (this._config && this._config.view !== (config.view || "overview")) { this._devicePanel?.dispose(); this._nameImporter?.stop(); this._firmwarePanel?.stop(); }
-    this._config = { ...config, view: config.view || "overview" }; this._schedule();
+    const requested=config.view||"devices",view=({overview:"diagnostics",maintenance:"cube"})[requested]||requested;
+    if (!["devices", "cube", "diagnostics"].includes(view)) throw Error(this.t("view must be devices, cube or diagnostics"));
+    if (this._config && this._config.view !== view) { this._devicePanel?.dispose(); this._nameImporter?.stop(); this._firmwarePanel?.stop(); }
+    this._config = { ...config, view }; this._schedule();
   }
   set hass(hass) {
     const changed = !this._hass || this._hass.connection !== hass.connection;
@@ -147,7 +138,7 @@ export class MaxCubeCard extends HTMLElement {
       this._subscriptions = []; this._loading = false; this._loadToken = undefined;
     }
     this._hass = hass;if(!this._externalLocalizer)this.localizer.setLanguage(hass.locale?.language||hass.language||'en');
-    if(this._firmwarePanel){const model=this._buildModel();if(this._config.view==='maintenance')this._firmwarePanel.update(hass,model);else this._firmwarePanel.stop();}
+    if(this._firmwarePanel){const model=this._buildModel();if(this._config.view==='cube')this._firmwarePanel.update(hass,model);else this._firmwarePanel.stop();}
     if (this._nameImporter && this._registry.length) {
       const model = this._buildModel();
       if (!model.error) this._nameImporter.update(hass, model); else this._nameImporter.stop();
@@ -207,31 +198,11 @@ export class MaxCubeCard extends HTMLElement {
   _more(entry) {
     if (entry) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: entry.entity_id }, bubbles: true, composed: true }));
   }
-  _metric(label, value, note, tone = "") { return `<div class="metric"><div class="label">${this.text(label)}</div><div class="value ${esc(tone)}">${this._value(value)}</div><div class="sub">${note}</div></div>`; }
-  _row(label, value, cls = "") { return `<div class="row"><span>${this.text(label)}</span><span class="${esc(cls)}">${this._value(value)}</span></div>`; }
-  _overview(m) {
-    const a = m.info, known = number(a.known_devices), online = number(a.online_devices);
-    const offline = known !== null && online !== null ? Math.max(0, known - online) : null;
-    const identity = a.identity_scan_pending === true ? "Scanning" : a.identity_conflict === true ? "Conflict" : a.identity_valid === true ? "Verified" : a.identity_valid === false ? "Invalid" : "Unknown";
-    return `${!m.connected ? `<div class="notice">${this.text("Cube unavailable or telemetry stale. Values below are last reported, not current device health.")}</div>` : ""}
-      <div class="metrics">${this._metric("Known devices", known, this.text("{online} online · {offline} offline",()=>({online:this._count(online),offline:this._count(offline)})))}
-      ${this._metric("Low batteries", number(a.low_battery_devices), this.text("Battery unknown: {count}",()=>({count:this._count(a.battery_unknown_devices)})), number(a.low_battery_devices) > 0 ? "warn" : "")}
-      ${this._metric("Radio queue", number(a.radio_queue), this.text("{count} slots · credits {credits}",()=>({count:this._count(a.radio_queue_capacity),credits:a.radio_credit_checks||this.t("Unknown")})))}</div>
-      <div class="grid"><div class="panel"><h2>${this.text("MQTT")}</h2>${this._row("Availability", {message:m.connected ? "Connected" : "Unavailable"}, m.connected ? "ok" : "bad")}${this._row("Broker", a.mqtt_broker)}${this._row("Confirmed saves", number(a.mqtt_persistent_acks))}${this._row("PUBACK timeouts since boot", number(a.mqtt_puback_timeouts))}</div>
-      <div class="panel"><h2>${this.text("Cube identity")}</h2>${this._row("Original identity", {message:identity}, identity === "Verified" ? "ok" : identity === "Scanning" ? "" : "warn")}${this._row("MAX! address", a.max_radio_address, "address")}${this._row("Serial number", a.serial_number || "Unknown")}${this._row("Clock", {message:a.clock_synchronized === true ? "Synchronized" : a.clock_synchronized === false ? "Needs synchronization" : "Unknown"})}</div></div>
-      <p class="hint">${this.text("Battery counts use received radio flags. Zero low-battery alerts does not mean all batteries are known.")}</p>
-      <details data-section="attention" ${this._expanded.has("attention") ? "open" : ""}><summary>${this.text("Devices needing attention")}</summary>${this._deviceList(m, true)}</details>`;
-  }
-  _deviceList(m, attention = false) {
-    const devices = m.devices.filter((d) => !attention || d.status !== "Online" || d.battery?.state === "on");
-    if (!devices.length) return `<p class="empty">${this.text("No reported device alerts.")}</p>`;
-    return devices.map((d) => `<div class="row"><div><button class="link name" data-more="${esc(d.main?.entity_id || "")}">${esc(d.name)}</button><div class="sub address">${esc(d.address)} · ${d.attributes.group_id === null || d.attributes.group_id === undefined ? this.text("Group unknown") : this.text("Group {group}",{group:d.attributes.group_id})}</div></div><div><span class="${d.status === "Online" ? "ok" : "warn"}">${this.text(d.status)}</span><div class="sub">${this.text("Battery: {state}",()=>({state:this.t(d.battery?.state === "on" ? "LOW" : d.battery?.state === "off" ? "OK" : "Unknown")}))}</div></div></div>`).join("");
-  }
   _toggle(m, key, label, hint) {
     const entry = m.rootEntities[key], state = this._entryState(entry);
     return `<label class="row"><span><span class="name">${this.text(label)}</span><div class="sub">${this.text(hint)}</div></span><input type="checkbox" data-toggle="${esc(key)}" aria-label="${esc(this.t(label))}" data-toggle-label="${esc(label)}" ${state?.state === "on" ? "checked" : ""} ${this._enabled(entry) && m.connected ? "" : "disabled"}></label>`;
   }
-  _maintenance(m) {
+  _cube(m) {
     const hidden = (key) => this._entryState(m.rootEntities[key])?.state !== "off";
     const network = !hidden("hide_advanced_settings");
     const icon=paths=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
@@ -247,7 +218,7 @@ export class MaxCubeCard extends HTMLElement {
       ${this._toggle(m, "hide_advanced_settings", "Hide Network Settings", "Groups, links, reset and removal controls")}
       ${this._toggle(m, "hide_device_settings", "Hide Advanced Settings", "Temperature, valve and clock configuration")}
       </div><p class="hint preference-note">${this.text("Preferences are saved on the Cube.")}</p></section>
-      ${network?`<section class="maintenance-card" aria-labelledby="cube-radio-title"><h2 id="cube-radio-title">${this.text("Cube radio settings")}</h2><p class="hint">${this.text("These settings apply to the Cube and all devices.")}</p>${this._toggle(m, "filter", "Filter Unknown Devices", "Restrict discovery of new radio senders; existing entries remain")}</section>`:''}
+      ${network?`<details class="maintenance-fold" data-section="cube-radio" ${this._expanded.has("cube-radio") ? "open" : ""}><summary>${summary('Cube radio settings','These settings apply to the Cube and all devices.')}</summary><div class="fold-body">${this._toggle(m, "filter", "Filter Unknown Devices", "Restrict discovery of new radio senders; existing entries remain")}</div></details>`:''}
       ${this._hass.user?.is_admin === true ? `<details class="maintenance-fold" data-section="names" ${this._expanded.has("names") ? "open" : ""}><summary>${summary('Import backup (.max)','Restore names, areas, advanced settings and weekly schedules.')}</summary><div class="fold-body"><div data-name-import></div></div></details>` : ""}
       <p class="hint"><a href="/local-max-cube/devices">${this.text("For device controls, schedules, settings and partners, open a device in Devices.")}</a></p></div>`;
   }
@@ -264,16 +235,16 @@ export class MaxCubeCard extends HTMLElement {
     if (focused?.matches('select,textarea,input:not([type="checkbox"]):not([type="button"]),[contenteditable="true"],[data-handle]')) return;
     this._model = this._buildModel();
     const m = this._model;
-    const title = this._config.title || ({ overview: m.name || "MAX! Cube", devices: "Everyday controls", maintenance: "Maintenance", diagnostics: "Diagnostics" })[this._config.view];
+    const title = this._config.title || ({ devices: "Everyday controls", cube: "Cube", diagnostics: "Diagnostics" })[this._config.view];
     const content = this._error || m.error;
     if (this._nameImporter) {
-      if (!content && this._config.view === "maintenance") this._nameImporter.update(this._hass, m);
+      if (!content && this._config.view === "cube") this._nameImporter.update(this._hass, m);
       else this._nameImporter.stop();
     }
     this._localeBindings=[];
-    this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card><div class="wrap"><div class="top"><div><div class="eyebrow">MAX! Cube · ${this.text(({overview:'Overview',devices:'Devices',maintenance:'Maintenance',diagnostics:'Diagnostics'})[this._config.view])}</div><h1>${this._config.title||this._config.view==='overview'?esc(title):this.text(title)}</h1></div><div class="tools"><span class="badge ${m.connected ? "ok" : "warn"}">${this.text(m.connected ? "Connected" : "Unavailable")}</span><button data-refresh aria-label="Refresh registry">↻</button></div></div>
+    this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card><div class="wrap"><div class="top"><div><div class="eyebrow">MAX! Cube · ${this.text(({devices:'Devices',cube:'Cube',diagnostics:'Diagnostics'})[this._config.view])}</div><h1>${this._config.title?esc(title):this.text(title)}</h1></div><div class="tools"><span class="badge ${m.connected ? "ok" : "warn"}">${this.text(m.connected ? "Connected" : "Unavailable")}</span><button data-refresh aria-label="Refresh registry">↻</button></div></div>
       ${this._message ? `<div role="status" class="toast">${this.text(this._message)}</div>` : ""}
-      ${content ? `<p class="empty">${this.text(this._loading ? "Loading MAX! entities…" : content)}</p>${this._config.view==='maintenance'&&this._hass.user?.is_admin===true?`<div data-firmware></div>`:''}` : this._config.view === "overview" ? this._overview(m) : this._config.view === "devices" ? `<div data-device-panel></div>` : this._config.view === "maintenance" ? this._maintenance(m) : this._diagnostics(m)}
+      ${content ? `<p class="empty">${this.text(this._loading ? "Loading MAX! entities…" : content)}</p>${this._config.view==='cube'&&this._hass.user?.is_admin===true?`<div data-firmware></div>`:''}` : this._config.view === "devices" ? `<div data-device-panel></div>` : this._config.view === "cube" ? this._cube(m) : this._diagnostics(m)}
       </div></ha-card>`;
     const firmwareSlot=this.shadowRoot.querySelector('[data-firmware]');
     if(firmwareSlot){this._firmwarePanel ||= document.createElement('max-cube-firmware');this._firmwarePanel.localizer=this.localizer;this._firmwarePanel.update(this._hass,m);firmwareSlot.append(this._firmwarePanel);}else this._firmwarePanel?.stop();
@@ -420,7 +391,7 @@ export const MESSAGES = [
   "MAX! Cube",
   "MAX! address",
   "MQTT",
-  "Maintenance",
+  "Cube",
   "Nearby MAX! devices entering pairing mode can be admitted during this window.",
   "Needs synchronization",
   "No MAX! Cube found. Check MQTT discovery and the Cube connection.",
@@ -452,7 +423,7 @@ export const MESSAGES = [
   "Unknown",
   "Verified",
   "Weekly profiles and vacation controls",
-  "view must be overview, devices, maintenance or diagnostics",
+  "view must be devices, cube or diagnostics",
   "{count} slots · credits {credits}",
   "{online} online · {offline} offline"
 ];

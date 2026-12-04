@@ -35,7 +35,7 @@ try{
   const offlineContact=panel.card({address:'123ABC',name:'Contact',attributes:{},entities:{window:{entity_id:'binary_sensor.offline_window'}},status:'Offline'});
   assert(offlineContact.textContent.includes('Window contact'),'offline window contacts keep their type without live attributes');
   panel.query='Office';panel.render();assert(panel.shadowRoot.querySelectorAll('.device').length===1,'search includes HA area names');panel.query='';panel.render();
-  panel.open('08289D');await settle();
+  [...panel.shadowRoot.querySelectorAll('button.open')].find(button=>button.getAttribute('aria-label')==='Open '+model.devices.find(device=>device.address==='08289D').name).click();await settle();
   assert(panel.host.shadowRoot.querySelector('[role=dialog]')&&data.calls.length===0,'opening the device drawer sends nothing');
   panel.host.shadowRoot.querySelector('[aria-label="Raise target"]').click();
   assert(data.calls.length===0&&panel.targets.get('08289D')==='21.5','temperature adjustment is local until Apply');

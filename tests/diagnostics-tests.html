@@ -18,6 +18,9 @@ try {
   const button=card.shadowRoot.querySelector('[data-download-diagnostics]');
   assert(button?.textContent==='Download diagnostics (JSON)','Diagnostics offers a JSON download');
   assert(card.shadowRoot.querySelector('[aria-label="Cube diagnostics"]'),'Diagnostics groups information in a dedicated view');
+  assert(card.shadowRoot.querySelector('[data-diagnostic-status=devices]')?.textContent.includes('Known devices'),'Diagnostics includes the device overview');
+  assert(card.shadowRoot.querySelector('[data-diagnostic-status=batteries]')?.textContent.includes('Low batteries'),'Diagnostics includes battery counts from Overview');
+  assert(card.shadowRoot.textContent.includes('Battery counts use received radio flags.'),'Diagnostics explains unknown battery coverage');
   assert(card.shadowRoot.querySelector('[data-diagnostic-status=connection] .diag-value')?.textContent==='Receiving telemetry','fresh Cube reports show the current connection status');
   assert(card.shadowRoot.querySelector('[data-diagnostic-section=radio]')&&card.shadowRoot.querySelector('[data-diagnostic-section=mqtt]'),'radio and MQTT activity have separate sections');
   assert(['firmware','network','clock','history','devices'].every(key=>card.shadowRoot.querySelector('[data-section="diagnostics-'+key+'"]')?.open===false),'technical details are collapsed by default');

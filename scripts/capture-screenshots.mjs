@@ -32,14 +32,13 @@ try{
   };
   const scenarios=[
     {name:'native-devices',view:'devices',height:1100},
-    {name:'native-overview',view:'overview',height:1100},
-    {name:'native-maintenance',view:'maintenance',height:1450},
+    {name:'native-cube',view:'cube',height:1450},
     {name:'native-diagnostics',view:'diagnostics',height:1050},
     {name:'device-control',view:'devices',tab:'control',height:980},
     {name:'device-schedule',view:'devices',tab:'schedule',height:1360},
     {name:'device-settings',view:'devices',tab:'settings',height:1720},
     {name:'device-partners',view:'devices',tab:'links',height:850},
-    {name:'mqtt-setup',view:'maintenance',wizard:true,height:1700},
+    {name:'mqtt-setup',view:'cube',wizard:true,height:1700},
     {name:'native-mobile',view:'devices',width:430,height:1000},
   ];
   for(const scene of scenarios){

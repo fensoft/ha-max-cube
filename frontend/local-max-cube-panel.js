@@ -1,11 +1,11 @@
 import {Localizer} from './max-localize.js';
 /* Native HA sidebar entry. No Lovelace resource or user configuration. */
 import {MaxCubeCard} from './max-cube-card.js';
-// The device drawer owns all entity controls; Maintenance contains Cube tools only.
+// The device drawer owns all entity controls; Cube contains setup and maintenance tools only.
 class NativeMaxCubeContent extends MaxCubeCard {}
 // Own the content tag so an older dashboard resource cannot select its old class.
 if(!customElements.get('local-max-cube-content'))customElements.define('local-max-cube-content',NativeMaxCubeContent);
-const VIEWS=[['devices','Devices'],['overview','Overview'],['maintenance','Maintenance'],['diagnostics','Diagnostics']];
+const VIEWS=[['devices','Devices'],['cube','Cube'],['diagnostics','Diagnostics']];
 
 export class LocalMaxCubePanel extends HTMLElement {
   constructor(){
@@ -49,7 +49,12 @@ export class LocalMaxCubePanel extends HTMLElement {
   set narrow(value){this.toggleAttribute('narrow',Boolean(value));}
   set route(value){
     const view=(value?.path||'').split('/').filter(Boolean).at(-1);
-    this._select(VIEWS.some(([key])=>key===view)?view:'devices');
+    const canonical=({overview:'diagnostics',maintenance:'cube'})[view]||view;
+    this._select(VIEWS.some(([key])=>key===canonical)?canonical:'devices');
+    if(canonical!==view&&location.pathname==='/local-max-cube/'+view){
+      history.replaceState(null,'','/local-max-cube/'+canonical+location.search+location.hash);
+      window.dispatchEvent(new CustomEvent('location-changed',{detail:{replace:true}}));
+    }
   }
   _select(view){
     if(view!==this._view){this._view=view;this._card.setConfig({view});}
@@ -63,8 +68,7 @@ if(!customElements.get('local-max-cube-panel'))customElements.define('local-max-
 
 export const MESSAGES = [
   "Devices",
-  "Overview",
-  "Maintenance",
+  "Cube",
   "Diagnostics",
   "Toggle sidebar",
   "MAX! Cube sections"
