@@ -9,7 +9,7 @@ const data=fixture(),panel=document.createElement('local-max-cube-panel');
 let oldActive=0,newActive=0;
 data.hass.connection={subscribeEvents:async()=>{oldActive++;return()=>oldActive--;}};
 try{
- panel.hass={...data.hass};document.body.append(panel);
+ panel.route={path:'/devices'};panel.hass={...data.hass};document.body.append(panel);
  const card=panel.shadowRoot.querySelector('local-max-cube-content');
  await until(()=>oldActive===3&&card._devicePanel);
  data.hass.connection={subscribeEvents:async()=>{newActive++;return()=>newActive--;}};

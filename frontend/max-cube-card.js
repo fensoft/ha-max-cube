@@ -1,14 +1,17 @@
 import {Localizer} from './max-localize.js';
 /* MAX! Cube native panel. No dependencies, tokens, or direct MQTT connections. */
 import "./max-device-panel.js?v=4";
+import "./max-rooms-panel.js";
 import "./max-name-import.js?v=4";
 import "./max-cube-firmware.js";
+import "./max-cube-tools.js";
 import { buildDiagnostics } from "./max-diagnostics.js";
 import {renderDiagnostics} from "./max-diagnostics-view.js";
 import {readBackupSettings} from './max-backup-settings.js';
 export const CARD_VERSION = "1.0.0";
 const UNKNOWN = new Set(["unknown", "unavailable", "", undefined, null]);
 const ROOT = "max_bridge_";
+const VIEW_LABELS={rooms:'Rooms',devices:'Devices',heating:'Heating',thermal:'Thermal',backups:'Backups',cube:'Cube',diagnostics:'Diagnostics'};
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 export const number = (v) => v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v);
 const live = (s) => !!s && !UNKNOWN.has(s.state);
@@ -78,6 +81,7 @@ const STYLE = `
   dialog{color:var(--primary-text-color,#e5edf5);background:var(--card-background-color,#17212d);border:1px solid var(--divider-color,#344251);border-radius:18px;padding:24px;max-width:min(480px,calc(100vw - 32px))}dialog::backdrop{background:#0009}dialog h2{font-size:20px}dialog .actions{justify-content:flex-end}.address{font-family:var(--code-font-family,monospace);direction:ltr;unicode-bidi:isolate}
   .maintenance{display:grid;gap:20px;margin-top:16px}.maintenance>p{margin:0}.maintenance-actions{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:stretch}.maintenance-actions>[data-firmware]{min-width:0}
   .maintenance-card{min-width:0;padding:22px;border:1px solid var(--divider-color,#344251);border-radius:16px;background:var(--card-background-color,#17212d)}.maintenance-card h2{font-size:17px;margin:0 0 5px}.maintenance-card .hint{margin:0;line-height:1.55}.maintenance-head{display:flex;align-items:flex-start;gap:13px;margin-bottom:18px}.maintenance-head>div:last-child{min-width:0}.maintenance-icon{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--primary-color,#40a9c9) 12%,transparent);color:var(--primary-color,#40a9c9)}.maintenance-icon svg{width:22px;height:22px}.maintenance .actions button{min-height:44px}.maintenance-pairing{display:flex;flex-direction:column;justify-content:space-between}.maintenance-pairing .actions{margin-top:20px}.maintenance-pairing button{display:inline-flex;align-items:center;gap:9px}.maintenance-pairing button svg{width:18px;height:18px}.maintenance .eyebrow{font-size:10px;margin-bottom:6px;letter-spacing:.1em}
+  .maintenance-pairing{flex-direction:row;align-items:center;gap:16px;padding:16px}.maintenance-pairing .maintenance-head{margin-bottom:0}.maintenance-pairing .actions{margin-top:0}.maintenance-pairing .eyebrow{display:none}.maintenance-pairing .actions button{white-space:nowrap}@media(max-width:600px){.maintenance-pairing{flex-direction:column;align-items:stretch}.maintenance-pairing .actions button{white-space:normal}}
   .preference-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.preference-grid .row{min-width:0;align-items:flex-start;border:1px solid var(--divider-color,#344251);padding:16px;border-radius:12px;background:var(--secondary-background-color,#1a2734);gap:12px}.preference-grid .row>span{min-width:0}.preference-grid .name{display:block;font-size:13px;line-height:1.4}.preference-grid .sub{line-height:1.5;margin-top:6px}.preference-grid input[type=checkbox]{appearance:none;position:relative;flex-shrink:0;width:38px;height:22px;margin:1px 0 0;border:0;border-radius:20px;background:var(--disabled-color,#6d7f8e);cursor:pointer;transition:background .15s}.preference-grid input[type=checkbox]::before{content:'';position:absolute;top:3px;inset-inline-start:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .15s}.preference-grid input:checked{background:var(--primary-color,#40a9c9)}.preference-grid input:checked::before{transform:translateX(16px)}.preference-grid input:disabled{opacity:.45;cursor:not-allowed}.preference-grid input:focus-visible{outline:2px solid var(--primary-color,#40a9c9);outline-offset:3px}.preference-note{margin-top:12px!important;font-size:12px!important}
   details.maintenance-fold{margin:0;border:1px solid var(--divider-color,#344251);border-radius:12px;background:var(--card-background-color,#17212d)}.maintenance-fold>summary{display:flex;align-items:center;gap:12px;list-style:none;padding:17px 18px;font-size:14px}.maintenance-fold>summary::-webkit-details-marker{display:none}.maintenance-fold>summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--secondary-text-color,#9aaabc);border-bottom:2px solid var(--secondary-text-color,#9aaabc);transform:rotate(45deg);margin:0 3px 4px auto;flex-shrink:0;transition:transform .15s}.maintenance-fold[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}.summary-copy{display:grid;gap:5px;min-width:0}.summary-copy .sub{margin:0;font-weight:400;line-height:1.45}.maintenance-fold>.fold-body{padding:0 18px 18px}.maintenance-fold[open]>summary{padding-bottom:16px}.maintenance .notice{margin:0}.maintenance .badge{font-size:11px}
   @container(max-width:760px){.maintenance-actions,.preference-grid{grid-template-columns:1fr}.maintenance-card{padding:18px}.maintenance-fold>summary{padding:15px}.maintenance-fold>.fold-body{padding:0 15px 15px}.maintenance .actions{gap:8px}.maintenance .actions button{flex:1;justify-content:center}.maintenance .maintenance-head{gap:11px}.preference-grid .row{align-items:center}.maintenance{gap:16px}}
@@ -88,7 +92,7 @@ const STYLE = `
 
 export class MaxCubeCard extends HTMLElement {
   constructor() {
-    super(); this.attachShadow({ mode: "open" });this._localizer=new Localizer();this._localeBindings=[]; this._registry = []; this._expanded = new Set(); this._subscriptions = [];
+    super(); this.attachShadow({ mode: "open" });this._localizer=new Localizer();this._localeBindings=[]; this._registry = []; this._expanded = new Set(); this._subscriptions = [];this._viewShells=new Map();this._toolsByView=new Map();
     this.shadowRoot.addEventListener('click',event=>{if(event.composedPath().some(node=>node instanceof Element&&node.matches('[data-download-diagnostics]')))this._downloadDiagnostics();});
     this.shadowRoot.addEventListener("focusout", () => setTimeout(() => this._schedule(), 0));
   }
@@ -96,22 +100,23 @@ export class MaxCubeCard extends HTMLElement {
   set localizer(value){
     this._externalLocalizer=!!value;if(value===this._localizer)return;
     this._unsubscribeLocale?.();this._localizer=value||new Localizer();this._subscribeLocale();
-    for(const child of [this._devicePanel,this._nameImporter,this._firmwarePanel])if(child)child.localizer=this.localizer;
+    for(const child of [this._devicePanel,this._roomsPanel,this._nameImporter,this._firmwarePanel,...this._toolsByView.values()])if(child)child.localizer=this.localizer;
   }
   get t(){return this.localizer.t;}
   _subscribeLocale(){this._unsubscribeLocale?.();this._unsubscribeLocale=this.localizer.subscribe(()=>this._refreshLocale());this._refreshLocale();}
   _refreshLocale({diagnostics=true}={}){
     this.lang=this.localizer.language;this.dir=this.localizer.direction;
+    const root=this._viewRoot||this.shadowRoot;
     // Bindings refer to authored messages, never matching or translating DOM text.
     for(const binding of this._localeBindings||[]){
-      const node=this.shadowRoot.querySelector(`[data-max-i18n="${binding.id}"]`);
+      const node=root.querySelector(`[data-max-i18n="${binding.id}"]`);
       if(node)node.textContent=binding.value?binding.value():this.t(binding.message,typeof binding.values==='function'?binding.values():binding.values);
     }
     for(const node of this.shadowRoot.querySelectorAll('[data-toggle-label]'))node.setAttribute('aria-label',this.t(node.dataset.toggleLabel));
-    this.shadowRoot.querySelector('[data-refresh]')?.setAttribute('aria-label',this.t('Refresh registry'));
+    root.querySelector('[data-refresh]')?.setAttribute('aria-label',this.t('Refresh registry'));
     if(this._dialogHost){this._dialogHost.lang=this.localizer.language;this._dialogHost.dir=this.localizer.direction;}
     this._refreshConfirmation?.();
-    const diagnosticsHost=diagnostics&&this.shadowRoot.querySelector('[data-diagnostics-view]');
+    const diagnosticsHost=diagnostics&&root.querySelector('[data-diagnostics-view]');
     if(diagnosticsHost&&this._model){
       for(const detail of diagnosticsHost.querySelectorAll('details[data-section]'))detail.open?this._expanded.add(detail.dataset.section):this._expanded.delete(detail.dataset.section);
       diagnosticsHost.innerHTML=renderDiagnostics(this._model,this._hass,{expanded:this._expanded,localizer:this.localizer});
@@ -124,8 +129,9 @@ export class MaxCubeCard extends HTMLElement {
   }
   setConfig(config) {
     const requested=config.view||"devices",view=({overview:"diagnostics",maintenance:"cube"})[requested]||requested;
-    if (!["devices", "cube", "diagnostics"].includes(view)) throw Error(this.t("view must be devices, cube or diagnostics"));
-    if (this._config && this._config.view !== view) { this._devicePanel?.dispose(); this._nameImporter?.stop(); this._firmwarePanel?.stop(); }
+    if (!Object.hasOwn(VIEW_LABELS,view)) throw Error('Unsupported view: '+view);
+    if (this._config && this._config.view !== view) { this._devicePanel?.close(); this._roomsPanel?.close(); this._nameImporter?.stop(); this._firmwarePanel?.stop(); this._cubeTools?.stop(); }
+    this._cubeTools=this._toolsByView.get(view);
     this._config = { ...config, view }; this._schedule();
   }
   set hass(hass) {
@@ -138,13 +144,15 @@ export class MaxCubeCard extends HTMLElement {
       this._subscriptions = []; this._loading = false; this._loadToken = undefined;
     }
     this._hass = hass;if(!this._externalLocalizer)this.localizer.setLanguage(hass.locale?.language||hass.language||'en');
+    if(this._cubeTools)this._cubeTools.update(hass,this._buildModel(),this._config.view);
     if(this._firmwarePanel){const model=this._buildModel();if(this._config.view==='cube')this._firmwarePanel.update(hass,model);else this._firmwarePanel.stop();}
     if (this._nameImporter && this._registry.length) {
       const model = this._buildModel();
-      if (!model.error) this._nameImporter.update(hass, model); else this._nameImporter.stop();
+      if (!model.error&&this._config.view==='backups') this._nameImporter.update(hass, model); else this._nameImporter.stop();
     }
     if (changed && this.isConnected) this._loadRegistry();
     if (this._devicePanel && this._registry.length) { const model = this._buildModel(); if (!model.error) this._devicePanel.update(hass, model); else this._devicePanel.dispose(); }
+    if (this._roomsPanel && this._registry.length) { const model = this._buildModel(); if (!model.error) this._roomsPanel.update(hass, model); else this._roomsPanel.dispose(); }
     const signature = this._registry.map((e) => hass.states[e.entity_id]);
     if (changed || signature.some((s, i) => s !== this._stateRefs?.[i]) || signature.length !== this._stateRefs?.length || this._devicesRef !== hass.devices || this._connected !== hass.connected || this._adminAccess !== hass.user?.is_admin) {
       this._stateRefs = signature; this._devicesRef = hass.devices; this._connected = hass.connected; this._adminAccess = hass.user?.is_admin; this._schedule();
@@ -157,7 +165,7 @@ export class MaxCubeCard extends HTMLElement {
   }
   disconnectedCallback() {
     this._unsubscribeLocale?.();
-    this._devicePanel?.dispose(); this._nameImporter?.stop(); this._firmwarePanel?.stop();
+    this._devicePanel?.dispose(); this._roomsPanel?.dispose(); this._nameImporter?.stop(); this._firmwarePanel?.stop(); for(const tools of this._toolsByView.values())tools.dispose();
     this._generation = (this._generation || 0) + 1;
     this._loading = false; this._loadToken = undefined;
     for (const unsub of this._subscriptions) unsub(); this._subscriptions = []; clearTimeout(this._refreshTimer);
@@ -179,7 +187,7 @@ export class MaxCubeCard extends HTMLElement {
       const registry = results[0].value;
       if (results[1].status === "fulfilled" && Array.isArray(results[1].value)) this._deviceRegistry = Object.fromEntries(results[1].value.filter(d=>d.id).map(d=>[d.id,d]));
       if (results[2].status === "fulfilled" && Array.isArray(results[2].value)) this._areaRegistry = Object.fromEntries(results[2].value.filter(a=>a.area_id).map(a=>[a.area_id,a]));
-      this._registry = registry.filter((e) => e.platform === "mqtt" && /^max_(?:bridge_|[0-9a-f]{6}_)/i.test(e.unique_id || ""));
+      this._registry = registry.filter((e) => e.platform === "mqtt" && /^max_(?:bridge_|[0-9a-f]{6}_)/i.test(e.unique_id || "") || e.platform==='local_max_cube'&&e.unique_id?.endsWith('_heating_demand'));
       this._error = "";
       if (!this._subscriptions.length && hass.connection?.subscribeEvents) {
         for (const event of ["entity_registry_updated", "device_registry_updated", "area_registry_updated"]) {
@@ -202,78 +210,118 @@ export class MaxCubeCard extends HTMLElement {
     const entry = m.rootEntities[key], state = this._entryState(entry);
     return `<label class="row"><span><span class="name">${this.text(label)}</span><div class="sub">${this.text(hint)}</div></span><input type="checkbox" data-toggle="${esc(key)}" aria-label="${esc(this.t(label))}" data-toggle-label="${esc(label)}" ${state?.state === "on" ? "checked" : ""} ${this._enabled(entry) && m.connected ? "" : "disabled"}></label>`;
   }
+  _pairing(m) {
+    const plus='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+    return `<section class="maintenance-card maintenance-pairing" aria-labelledby="pairing-title"><div><div class="maintenance-head"><span class="maintenance-icon">${plus}</span><div><div class="eyebrow">${this.text("EXPAND YOUR SYSTEM")}</div><h2 id="pairing-title">${this.text("Add a device")}</h2><p class="hint">${this.text("Open a 60-second pairing window, then put your thermostat or contact into pairing mode.")}</p></div></div></div><div><div class="actions"><button data-pair ${m.connected && this._enabled(m.rootEntities.pair) ? "" : "disabled"}>${plus}${this.text("Pair a device · 60 seconds")}</button></div>${!m.connected?`<p class="hint" style="margin-top:10px">${this.text("Available when the Cube is connected.")}</p>`:''}</div></section>`;
+  }
+  _backups() {
+    const summary=(title,hint)=>`<span class="summary-copy"><span>${this.text(title)}</span><span class="sub">${this.text(hint)}</span></span>`;
+    return `<div class="maintenance">${this._tools()}${this._hass.user?.is_admin === true ? `<details class="maintenance-fold" data-section="names" ${this._expanded.has("names") ? "open" : ""}><summary>${summary('Import backup (.max)','Restore names, areas, advanced settings and weekly schedules.')}</summary><div class="fold-body"><div data-name-import></div></div></details>` : ""}</div>`;
+  }
+  _tools(){return this._hass.user?.is_admin===true?'<div class="maintenance" data-cube-tools></div>':`<p class="empty">${this.text('Administrator access is required')}</p>`;}
   _cube(m) {
     const hidden = (key) => this._entryState(m.rootEntities[key])?.state !== "off";
     const network = !hidden("hide_advanced_settings");
     const icon=paths=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
-    const plus=icon(`<path d="M12 5v14M5 12h14"/>`);
     const sliders=icon(`<path d="M4 6h7m4 0h5M4 12h2m4 0h10M4 18h10m4 0h2"/><circle cx="13" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>`);
     const summary=(title,hint)=>`<span class="summary-copy"><span>${this.text(title)}</span><span class="sub">${this.text(hint)}</span></span>`;
-    return `<div class="maintenance"><p class="hint">${this.text("Set up your Cube, choose visible controls and manage backups.")}</p>
+    return `<div class="maintenance">
       ${!m.connected?`<div class="notice" role="status">${this.text("Cube unavailable. Firmware and MQTT setup remain available; device actions need a fresh connection.")}</div>`:''}
-      <div class="maintenance-actions ${this._hass.user?.is_admin===true?'':'single'}">${this._hass.user?.is_admin===true?`<div data-firmware></div>`:''}
-      <section class="maintenance-card maintenance-pairing" aria-labelledby="pairing-title"><div><div class="maintenance-head"><span class="maintenance-icon">${plus}</span><div><div class="eyebrow">${this.text("EXPAND YOUR SYSTEM")}</div><h2 id="pairing-title">${this.text("Add a device")}</h2><p class="hint">${this.text("Open a 60-second pairing window, then put your thermostat or contact into pairing mode.")}</p></div></div></div><div><div class="actions"><button data-pair ${m.connected && this._enabled(m.rootEntities.pair) ? "" : "disabled"}>${plus}${this.text("Pair a device · 60 seconds")}</button></div>${!m.connected?`<p class="hint" style="margin-top:10px">${this.text("Available when the Cube is connected.")}</p>`:''}</div></section></div>
+      <div class="maintenance-actions single">${this._hass.user?.is_admin===true?`<div data-firmware></div>`:''}
+      </div>
+      ${this._pairing(m)}
       <section class="maintenance-card" aria-labelledby="preferences-title"><div class="maintenance-head"><span class="maintenance-icon">${sliders}</span><div><h2 id="preferences-title">${this.text("Display preferences")}</h2><p class="hint">${this.text("Choose which controls appear throughout the MAX! Cube panel.")}</p></div></div><div class="preference-grid">
       ${this._toggle(m, "hide_week_profiles", "Hide Schedule", "Weekly profiles and vacation controls")}
       ${this._toggle(m, "hide_advanced_settings", "Hide Network Settings", "Groups, links, reset and removal controls")}
       ${this._toggle(m, "hide_device_settings", "Hide Advanced Settings", "Temperature, valve and clock configuration")}
       </div><p class="hint preference-note">${this.text("Preferences are saved on the Cube.")}</p></section>
       ${network?`<details class="maintenance-fold" data-section="cube-radio" ${this._expanded.has("cube-radio") ? "open" : ""}><summary>${summary('Cube radio settings','These settings apply to the Cube and all devices.')}</summary><div class="fold-body">${this._toggle(m, "filter", "Filter Unknown Devices", "Restrict discovery of new radio senders; existing entries remain")}</div></details>`:''}
-      ${this._hass.user?.is_admin === true ? `<details class="maintenance-fold" data-section="names" ${this._expanded.has("names") ? "open" : ""}><summary>${summary('Import backup (.max)','Restore names, areas, advanced settings and weekly schedules.')}</summary><div class="fold-body"><div data-name-import></div></div></details>` : ""}
+
       <p class="hint"><a href="/local-max-cube/devices">${this.text("For device controls, schedules, settings and partners, open a device in Devices.")}</a></p></div>`;
   }
   _diagnostics(m) {
-    return `<div data-diagnostics-view>${renderDiagnostics(m,this._hass,{expanded:this._expanded,localizer:this.localizer})}</div>`;
+    return `<div data-diagnostics-view>${renderDiagnostics(m,this._hass,{expanded:this._expanded,localizer:this.localizer})}</div>${this._hass.user?.is_admin===true?'<div data-cube-tools></div>':''}`;
   }
   _render() {
     if (!this._config || !this._hass) return;
+    this._model = this._buildModel();
+    const m = this._model;
+    const identity=JSON.stringify([this._hass.user?.id,this._hass.user?.is_admin,m.cubeId]);
     // Updating telemetry must not replace a native editor with unsaved input.
     // Native child cards still receive fresh hass state through the setter.
     let focused = this.shadowRoot.activeElement;
     while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
-    if (this._firmwarePanel?.wizardOpen) {this._firmwarePanel.update(this._hass,this._buildModel());return;}
-    if (focused?.matches('select,textarea,input:not([type="checkbox"]):not([type="button"]),[contenteditable="true"],[data-handle]')) return;
-    this._model = this._buildModel();
-    const m = this._model;
-    const title = this._config.title || ({ devices: "Everyday controls", cube: "Cube", diagnostics: "Diagnostics" })[this._config.view];
+    if (this._config.view==='cube'&&this._firmwarePanel?.wizardOpen) {this._firmwarePanel.update(this._hass,this._buildModel());return;}
+    if (identity===this._viewIdentity&&this._renderedView===this._config.view&&focused?.matches('select,textarea,input:not([type="checkbox"]):not([type="button"]),[contenteditable="true"],[data-handle]')) return;
+    if(this._viewIdentity!==undefined&&this._viewIdentity!==identity){
+      const previous=JSON.parse(this._viewIdentity),keepDevices=previous[0]===this._hass.user?.id&&previous[2]===m.cubeId;
+      for(const tools of this._toolsByView.values())tools.dispose();
+      this._toolsByView.clear();
+      for(const [key,cached] of this._viewShells)if(!keepDevices||!['devices','rooms'].includes(key)){cached.root.remove();this._viewShells.delete(key);}
+      if(!keepDevices){this._devicePanel?.dispose();this._roomsPanel?.dispose();this._devicePanel=this._roomsPanel=null;}
+      this._nameImporter?.stop();this._firmwarePanel?.stop();
+      this._cubeTools=this._nameImporter=this._firmwarePanel=null;
+    }
+    this._viewIdentity=identity;
+    const title = this._config.title || (this._config.view==='devices'?"Everyday controls":VIEW_LABELS[this._config.view]);
     const content = this._error || m.error;
     if (this._nameImporter) {
-      if (!content && this._config.view === "cube") this._nameImporter.update(this._hass, m);
+      if (!content && this._config.view === "backups") this._nameImporter.update(this._hass, m);
       else this._nameImporter.stop();
     }
     this._localeBindings=[];
-    this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card><div class="wrap"><div class="top"><div><div class="eyebrow">MAX! Cube · ${this.text(({devices:'Devices',cube:'Cube',diagnostics:'Diagnostics'})[this._config.view])}</div><h1>${this._config.title?esc(title):this.text(title)}</h1></div><div class="tools"><span class="badge ${m.connected ? "ok" : "warn"}">${this.text(m.connected ? "Connected" : "Unavailable")}</span><button data-refresh aria-label="Refresh registry">↻</button></div></div>
+    const markup = `<style>${STYLE}</style><ha-card><div class="wrap"><div class="top"><div><div class="eyebrow">MAX! Cube · ${this.text(VIEW_LABELS[this._config.view])}</div><h1>${this._config.title?esc(title):this.text(title)}</h1></div><div class="tools"><span class="badge ${m.connected ? "ok" : "warn"}">${this.text(m.connected ? "Connected" : "Unavailable")}</span><button data-refresh aria-label="Refresh registry">↻</button></div></div>
       ${this._message ? `<div role="status" class="toast">${this.text(this._message)}</div>` : ""}
-      ${content ? `<p class="empty">${this.text(this._loading ? "Loading MAX! entities…" : content)}</p>${this._config.view==='cube'&&this._hass.user?.is_admin===true?`<div data-firmware></div>`:''}` : this._config.view === "devices" ? `<div data-device-panel></div>` : this._config.view === "cube" ? this._cube(m) : this._diagnostics(m)}
+      ${content ? `<p class="empty">${this.text(this._loading ? "Loading MAX! entities…" : content)}</p>${this._config.view==='cube'&&this._hass.user?.is_admin===true?`<div data-firmware></div>`:''}` : this._config.view === "rooms" ? `<div data-rooms-panel></div>` : this._config.view === "devices" ? `<div data-device-panel></div>` : this._config.view === "cube" ? this._cube(m) : this._config.view==='backups'?this._backups():this._config.view==='diagnostics'?this._diagnostics(m):this._tools()}
       </div></ha-card>`;
-    const firmwareSlot=this.shadowRoot.querySelector('[data-firmware]');
-    if(firmwareSlot){this._firmwarePanel ||= document.createElement('max-cube-firmware');this._firmwarePanel.localizer=this.localizer;this._firmwarePanel.update(this._hass,m);firmwareSlot.append(this._firmwarePanel);}else this._firmwarePanel?.stop();
-    const nameSlot = this.shadowRoot.querySelector('[data-name-import]');
+    // Keep the entire connected shell when telemetry changes only child data.
+    // Detaching native HA pickers closes their popovers and resets page scroll.
+    const targets=JSON.stringify(Object.entries(m.rootEntities||{}).map(([key,entry])=>[key,entry?.entity_id]));
+    const view=this._config.view;
+    this._renderedView=view;
+    let shell=this._viewShells.get(view);
+    if(!shell){const root=document.createElement('div');root.dataset.page=view;this.shadowRoot.append(root);shell={root};this._viewShells.set(view,shell);}
+    for(const [key,cached] of this._viewShells)cached.root.hidden=key!==view;
+    const root=this._viewRoot=shell.root;
+    const unchanged=shell.markup===markup&&shell.targets===targets;
+    if(!unchanged){shell.markup=markup;shell.targets=targets;root.innerHTML=markup;}
+    this._cubeTools=this._toolsByView.get(view);
+    const toolsSlot=root.querySelector('[data-cube-tools]');
+    if(toolsSlot){if(!this._cubeTools){this._cubeTools=document.createElement('max-cube-tools');this._toolsByView.set(view,this._cubeTools);}this._cubeTools.localizer=this.localizer;if(this._cubeTools.parentNode!==toolsSlot)toolsSlot.append(this._cubeTools);this._cubeTools.update(this._hass,m,this._config.view);}else this._cubeTools?.stop();
+    const firmwareSlot=root.querySelector('[data-firmware]');
+    if(firmwareSlot){this._firmwarePanel ||= document.createElement('max-cube-firmware');this._firmwarePanel.localizer=this.localizer;this._firmwarePanel.update(this._hass,m);if(this._firmwarePanel.parentNode!==firmwareSlot)firmwareSlot.append(this._firmwarePanel);}else this._firmwarePanel?.stop();
+    const nameSlot = root.querySelector('[data-name-import]');
     if (nameSlot) {
       this._nameImporter ||= document.createElement('max-name-import');
-      this._nameImporter.localizer=this.localizer;this._nameImporter.update(this._hass, m); nameSlot.append(this._nameImporter);
+      this._nameImporter.localizer=this.localizer;this._nameImporter.update(this._hass, m); if(this._nameImporter.parentNode!==nameSlot)nameSlot.append(this._nameImporter);
     }
-    const deviceSlot = this.shadowRoot.querySelector('[data-device-panel]');
+    const deviceSlot = root.querySelector('[data-device-panel]');
     if (deviceSlot) {
       if (!this._devicePanel) {
         this._devicePanel = document.createElement('max-device-panel');
         this._devicePanel.addEventListener('max-cube-action', e => { e.stopPropagation(); e.detail.confirm ? this._confirm(e.detail.action) : this._perform(e.detail.action); });
       }
-      this._devicePanel.localizer=this.localizer;this._devicePanel.update(this._hass, m); deviceSlot.append(this._devicePanel);
+      this._devicePanel.localizer=this.localizer;this._devicePanel.update(this._hass, m); if(this._devicePanel.parentNode!==deviceSlot)deviceSlot.append(this._devicePanel);
     }
-    this.shadowRoot.querySelector("[data-refresh]").addEventListener("click", () => this._loadRegistry());
+    const roomsSlot=root.querySelector('[data-rooms-panel]');
+    if(roomsSlot){
+      if(!this._roomsPanel){this._roomsPanel=document.createElement('max-rooms-panel');this._roomsPanel.addEventListener('max-cube-action',e=>{e.stopPropagation();e.detail.confirm?this._confirm(e.detail.action):this._perform(e.detail.action);});}
+      this._roomsPanel.localizer=this.localizer;this._roomsPanel.update(this._hass,m);if(this._roomsPanel.parentNode!==roomsSlot)roomsSlot.append(this._roomsPanel);
+    }
+    if(unchanged)return; // Existing shell listeners already own these nodes.
+    root.querySelector("[data-refresh]").addEventListener("click", () => this._loadRegistry());
 
-    this.shadowRoot.querySelectorAll("[data-more]").forEach((b) => b.addEventListener("click", () => this._more({ entity_id: b.dataset.more })));
-    this.shadowRoot.querySelectorAll("details").forEach((d) => d.addEventListener("toggle", () => d.open ? this._expanded.add(d.dataset.section) : this._expanded.delete(d.dataset.section)));
-    this.shadowRoot.querySelectorAll("[data-toggle]").forEach((input) => input.addEventListener("change", () => {
+    root.querySelectorAll("[data-more]").forEach((b) => b.addEventListener("click", () => this._more({ entity_id: b.dataset.more })));
+    root.querySelectorAll("details").forEach((d) => d.addEventListener("toggle", () => d.open ? this._expanded.add(d.dataset.section) : this._expanded.delete(d.dataset.section)));
+    root.querySelectorAll("[data-toggle]").forEach((input) => input.addEventListener("change", () => {
       const entry = m.rootEntities[input.dataset.toggle];
       this._perform({ domain: "switch", service: input.checked ? "turn_on" : "turn_off", data: { entity_id: entry.entity_id } });
     }));
     this._refreshLocale({diagnostics:false});
-    this.shadowRoot.querySelector("[data-pair]")?.addEventListener("click", () => this._confirm({ title: "Open pairing for 60 seconds?", description: "Nearby MAX! devices entering pairing mode can be admitted during this window.", domain: "button", service: "press", data: { entity_id: m.rootEntities.pair.entity_id } }));
+    root.querySelector("[data-pair]")?.addEventListener("click", () => this._confirm({ title: "Open pairing for 60 seconds?", description: "Nearby MAX! devices entering pairing mode can be admitted during this window.", domain: "button", service: "press", data: { entity_id: m.rootEntities.pair.entity_id } }));
   }
   _downloadDiagnostics(){
-      const report = buildDiagnostics(this._buildModel(), this._hass, CARD_VERSION);
+      const report = buildDiagnostics(this._buildModel(), this._hass, CARD_VERSION, this._cubeTools?.runtimeState);
       const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2) + "\n"], { type: "application/json" }));
       const link = document.createElement("a");
       link.href = url; link.download = "max-cube-diagnostics.json";
@@ -336,9 +384,7 @@ export class MaxCubeCard extends HTMLElement {
       await this._hass.callService(action.domain, action.service, action.data);
       this._message = "Request submitted. Reported values update after confirmation; check Command Status for radio operations.";
     } catch (_) { this._message = "Home Assistant could not submit the request. Check the connection and entity availability."; }
-    if (action.address && this._devicePanel?.selected === action.address) {
-      this._devicePanel.message = this._message; this._devicePanel.renderDrawer();
-    }
+    for(const panel of [this._devicePanel,this._roomsPanel])if(action.address&&panel?.selected===action.address){panel.message=this._message;panel.renderDrawer();}
     this._schedule();
   }
 }

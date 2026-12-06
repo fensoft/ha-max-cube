@@ -13,6 +13,7 @@ try {
   URL.createObjectURL=value=>{blob=value;return 'blob:diagnostics-test';};
   URL.revokeObjectURL=value=>{revoked=value;};
   HTMLAnchorElement.prototype.click=function(){download={href:this.getAttribute('href'),filename:this.download};};
+  Object.assign(data.hass.states['sensor.cube_metrics_renamed'].attributes,{clock_source:'mqtt',clock_sync_age_seconds:90});
   card.setConfig({view:'diagnostics'});card.hass=data.hass;
   document.querySelector('#sandbox').append(card);await settle();
   const button=card.shadowRoot.querySelector('[data-download-diagnostics]');
@@ -24,6 +25,8 @@ try {
   assert(card.shadowRoot.querySelector('[data-diagnostic-status=connection] .diag-value')?.textContent==='Receiving telemetry','fresh Cube reports show the current connection status');
   assert(card.shadowRoot.querySelector('[data-diagnostic-section=radio]')&&card.shadowRoot.querySelector('[data-diagnostic-section=mqtt]'),'radio and MQTT activity have separate sections');
   assert(['firmware','network','clock','history','devices'].every(key=>card.shadowRoot.querySelector('[data-section="diagnostics-'+key+'"]')?.open===false),'technical details are collapsed by default');
+  const clockText=card.shadowRoot.querySelector('[data-section=diagnostics-clock]').textContent;
+  assert(clockText.includes('Clock source')&&clockText.includes('MQTT')&&clockText.includes('Last synchronization age')&&clockText.includes('1 min'),'clock metadata shows a specific source and last-sync age');
   // Change telemetry after render: the click must export the latest model.
   data.hass.states['sensor.cube_metrics_renamed'].attributes={...data.info,rx_frames:999,mqtt_password:'secret-password'};
   button.click();

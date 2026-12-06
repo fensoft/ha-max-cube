@@ -143,11 +143,15 @@ Both require confirmation. Administration controls are available to Home Assista
 
 ## Cube
 
-The **Cube** tab brings together firmware and MQTT setup, pairing, display preferences and backup restoration. Advanced Cube radio settings are collapsed by default. Per-device configuration stays in the device tabs.
+The **Cube** tab brings together firmware and MQTT setup, pairing, display preferences and advanced radio settings (collapsed by default). Per-device configuration stays in each device drawer.
 
-The panel has three tabs: **Devices**, **Cube** and **Diagnostics**. Old `/overview` links redirect to Diagnostics; old `/maintenance` links redirect to Cube.
+The panel opens on **Rooms**: one compact widget per room, with each device on a single clickable line. Room headers show known temperatures/setpoints and native room demand (unknown stays unavailable). Click a device to open its usual controls and settings. Unassigned devices remain grouped together; **Devices** retains the detailed equipment cards.
 
-![Cube with firmware updates, pairing, display preferences and backup import](docs/images/native-cube.png)
+![Compact room widgets with one line per device](docs/images/native-rooms.png)
+
+The panel has seven tabs: **Rooms**, **Devices**, **Heating**, **Thermal**, **Backups**, **Cube** and **Diagnostics**. Heating groups room demand and Decision; Thermal contains passive profiles; Backups contains JSON snapshots/restoration and legacy `.max` import. The sticky navigation scrolls horizontally on mobile. Tab switches retain unsaved form drafts and per-tab scroll positions. Old `/overview` links redirect to Diagnostics; old `/maintenance` links redirect to Cube.
+
+![Cube firmware updates and display preferences](docs/images/native-cube.png)
 
 ### Add a device
 
@@ -167,7 +171,7 @@ These preferences are saved by the Cube and apply throughout the panel. Turning 
 
 ### Restore a `.max` backup
 
-Expand **Import backup (.max)** and choose a supported binary export from [MAX! home automation](https://www.dmitry-kazakov.de/ada/max_home_automation.htm).
+Open **Backups → Import backup (.max)** and choose a supported binary export from [MAX! home automation](https://www.dmitry-kazakov.de/ada/max_home_automation.htm).
 
 The preview matches devices by exact radio identity. Review the selected devices and operations:
 
@@ -181,6 +185,126 @@ The preview matches devices by exact radio identity. Review the selected devices
 Not every `.max` file contains every option. Wall thermostat records can omit fields; display mode, vacation dates and clock settings are not included. Missing values stay unknown. Keep the original file and check every restore preview.
 
 Confirmed device settings, schedules and registry data are retained on the **MQTT broker**, then reloaded by the Cube after restart. Enable broker disk persistence and back up broker data as well as Home Assistant. A `.max` file is not a complete backup of the running system.
+
+### Configuration backups and manual restoration
+
+Open **Backups → Configuration backup** to create or download a JSON snapshot,
+load one of the five saved snapshots, or import a previously exported JSON file.
+The snapshot includes known device identities, firmware names, Home Assistant
+name overrides, rooms, groups, configured partners, temperature/valve settings,
+display settings and weekly schedules. The retained firmware registry is decoded
+as well, so hiding advanced controls or schedules does not remove known values
+from the backup. Unknown values and imported/retained provenance are preserved.
+
+Before Home Assistant backs up its configuration, the integration's pre-backup
+hook creates and saves a fresh snapshot in HA storage. Include **Home Assistant
+configuration** in the backup; an add-on-only backup cannot contain integration
+storage. This uses HA's existing backup system and MQTT client, with no separate
+server or backup add-on.
+
+To restore, load a snapshot, choose **Preview restore**, review all differences
+and warnings, select **Confirm configuration restore**, then choose **Restore
+configuration**. Previewing or loading a file sends no device commands. The
+confirmation is short-lived and can be used only once. The Cube and device
+identities are checked again as the job proceeds; unknown identities or
+incomplete blocks are skipped without invented defaults. Restore adds only
+supported known configuration; it does not pair, factory-reset or forget devices,
+or remove other partners automatically.
+
+The job waits for radio queue space and command outcomes. **Acknowledged** means
+packet acceptance; **Device-confirmed** requires an explicit matching radio value.
+Other concurrent commands can stop the job instead of being mistaken for its
+result. **Cancel remaining operations** stops unpublished work; an operation
+already sent can still complete. Failed or uncertain commands are never retried
+automatically. Current operating modes/setpoints are captured for context rather
+than replayed as heating commands.
+
+![Configuration restore preview with explicit confirmation and room demand settings](docs/images/configuration-restore-preview.png)
+
+Restoring an HA backup, restarting the integration or reconnecting MQTT **never
+automatically applies these JSON snapshots**. Use the backup/restore page for
+explicit restoration. The Cube's existing normal retained-registry behavior
+continues independently.
+
+### Room heating demand
+
+**Heating → Room heat demand** configures the demand thresholds and timing. Each
+room also gets native HA entities for maximum radiator valve opening and heating
+demand, suitable for use in your own automations. HA areas take precedence over
+retained room metadata.
+
+A fresh live **wall thermostat takes priority**: demand turns ON when measured
+temperature is at least **0.2°C below its setpoint**, and OFF at the setpoint.
+Both temperature-gap thresholds are configurable. Its OFF mode also means no
+demand. A missing radiator does not invalidate this thermostat-based demand.
+
+Without a usable wall thermostat, demand uses radiator openings: defaults are
+**ON at 10%** and **OFF at 5%**. With incomplete coverage, a fresh opening at or
+above the ON threshold can establish demand; otherwise the result remains unknown,
+never OFF. OFF requires every known radiator to have a fresh, known reading.
+
+Both sources use **120 seconds** of stable demand before switching and **900
+seconds** of radio freshness by default. Switching sources restarts debounce.
+The table and native entity attributes identify the selected source. Missing
+radiators remain visible as separate warnings and coverage counts. Wall thermostats,
+contacts and buttons never count as radiator coverage. The maximum-valve sensor
+and passive thermal learning still require complete fresh radiator coverage.
+
+### Heating decision
+
+**Heating → Decision** can optionally mirror room demand to an existing HA
+`input_boolean` helper. Choose the helper and rooms, enable the output, then click
+**Apply**. With no rooms selected, all current rooms are included. This is disabled
+by default and never chooses a helper automatically.
+
+The helper turns **on** when any selected room requests heat, and **off** only
+when every selected room reports no demand. If data is unknown or the Cube is
+unavailable, its current state is kept. Disabling the output also leaves the
+helper unchanged. Settings survive integration restarts; output resumes only
+with fresh demand data. Use your own HA automation to connect this helper to your
+heating system: the integration never calls a boiler or switch directly.
+
+### Passive thermal profiles
+
+**Thermal → Thermal profiles → Thermal settings** enables optional read-only
+learning. Select one heating activity source:
+
+- **Switch state:** an existing `switch` entity, read as on/off. This indicates
+  relay state, not necessarily burner operation.
+- **State or attribute:** an entity state or optional attribute, with explicit
+  active and inactive values. Unmatched/unavailable values remain unknown.
+- **Return temperature estimate:** a common return-water sensor with configurable
+  ON/OFF thresholds and delay. This is always labelled estimated: hot return water
+  is not proof of circulation or boiler operation. There is no automatic fallback
+  from another source to this mode.
+
+Return-water and outdoor temperature sensors are optional context in every mode.
+For outdoor temperature, you can also select a Home Assistant `weather` entity:
+its current `temperature` attribute and `temperature_unit` are used (not forecasts),
+with the same freshness and availability checks as temperature sensors.
+Choose a temperature sensor per room if needed. Otherwise, fresh MAX wall
+thermostat measurements take priority over radiator-temperature medians. If a known wall thermostat is
+unavailable, the room remains unknown instead of switching to radiator readings.
+Only rooms without a known wall thermostat use the radiator median. Setpoints
+are never used as room temperature. Sensor temperature units are converted to °C.
+
+Profiles show observed heating/cooling rates (°C/h), reaction delay (minutes),
+post-closure residual rise (°C), evidence counts and confidence. These are empirical
+responses, not physical thermal capacity, heating power or insulation ratings.
+Only completed segments with enough distinct measurements contribute; repeated
+cached MQTT temperatures do not create new independent evidence. Flat temperatures
+may therefore leave a metric unavailable rather than create a misleading zero.
+Large changes in return/outdoor temperature interrupt a segment; profiles do not
+claim weather normalization. Windows, stale/missing readings, incomplete radiator
+coverage and unknown activity interrupt learning. Missing contacts are not inferred
+closed. Rooms without configured contacts cannot detect an open window.
+
+Learning is disabled by default and selects no entity automatically. Saved settings
+and bounded summaries survive restarts, but active observations never resume across
+a restart or data gap. Pausing retains results; changing sources, thresholds or
+sensor assignments clears the learned profiles to avoid mixing incompatible data.
+This feature never changes the Decision output, boiler state, valve commands,
+setpoints or schedules. Predictive control is not enabled or implemented by it.
 
 ## Firmware updates
 
@@ -205,6 +329,23 @@ Firmware comes from the official [a-culfw GitHub releases](https://github.com/fe
 ## Diagnostics
 
 Diagnostics combines the system overview and troubleshooting details: known and online devices, battery coverage, radio queue, clock, uptime and MQTT health. Missing values stay unknown; stale telemetry is labelled as last reported.
+
+The clock section shows the synchronization source and last synchronization age
+when supported by the firmware. HA sends UTC over the existing MQTT connection
+at startup and Cube reconnect/reboot, with throttling; firmware NTP remains a
+fallback. No local NTP or HTTP time server is started.
+
+Administrators can inspect **Command queue** and **Command journal**. Queue rows
+show the target, command sequence, age, attempts and wait reason. History is
+bounded to 200 entries and distinguishes requested, queued/pending, sent,
+acknowledged, confirmed and failed outcomes. Arbitrary MQTT payloads and broker
+credentials are not journaled. Startup retained command states are not presented
+as new requests. Newer unsent setpoints may replace pending setpoints for the
+same device; in-flight commands and unrelated queue order are preserved.
+
+Detailed queue, clock-source and confirmation metadata require matching firmware
+support. With older firmware, missing details remain unknown; available overall
+queue counts and existing device controls continue to work.
 
 Diagnostics separates current connection, identity, clock and queue status from activity counters and technical details. Expand a section for firmware, network, clock, history or individual device information.
 

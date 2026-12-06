@@ -14,6 +14,8 @@ try{
  newPanel=document.createElement(manifest.webcomponent_name);newPanel.hass=fixture().hass;document.body.append(newPanel);await settle();await settle();
  const current=newPanel.shadowRoot.querySelector(manifest.elements['local-max-cube-content']);
  assert(current instanceof NewCard&&!(current instanceof OldCard),'new panel uses the new card class even while an old resource is already loaded');
+ assert(current._roomsPanel.localName===manifest.elements['max-rooms-panel'],'compact room widgets use this build namespace');
+ newPanel.route={path:'/devices'};await settle();
  assert(current._devicePanel.localName===manifest.elements['max-device-panel'],'new dynamically created device controls use this build namespace');
  assert(oldPanel.shadowRoot.querySelector('local-max-cube-content') instanceof OldCard,'old and new builds coexist without redefining custom elements');
  newPanel.route={path:'/maintenance'};await settle();

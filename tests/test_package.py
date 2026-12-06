@@ -22,7 +22,9 @@ class PackageTests(unittest.TestCase):
             assets.mkdir(parents=True)
             (component / 'translations').mkdir()
             for name in ('__init__.py', 'const.py', 'config_flow.py', 'firmware.py', 'mqtt_setup.py', 'mqtt_provisioning.py',
-                         'update.py', 'recovery.py', 'manifest.json', 'strings.json'):
+                         'update.py', 'recovery.py', 'manifest.json', 'strings.json',
+                         'runtime.py', 'runtime_models.py', 'backup.py', 'backup_store.py',
+                         'sensor.py', 'binary_sensor.py', 'room_entities.py', 'thermal.py', 'thermal_runtime.py'):
                 (component / name).write_text('fixture')
             (component / 'brand').mkdir()
             (component / 'brand/icon.png').write_bytes(b'icon-fixture')
@@ -33,5 +35,7 @@ class PackageTests(unittest.TestCase):
             with ZipFile(target / 'docs/artifacts/local-max-cube-integration.zip') as archive:
                 self.assertIn('custom_components/local_max_cube/update.py', archive.namelist())
                 self.assertIn('custom_components/local_max_cube/recovery.py', archive.namelist())
+                self.assertIn('custom_components/local_max_cube/thermal.py', archive.namelist())
+                self.assertIn('custom_components/local_max_cube/thermal_runtime.py', archive.namelist())
                 self.assertEqual(archive.read('custom_components/local_max_cube/brand/icon.png'), b'icon-fixture')
                 self.assertEqual(archive.read('custom_components/local_max_cube/brand/icon@2x.png'), b'icon-hdpi-fixture')

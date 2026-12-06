@@ -31,8 +31,13 @@ try{
     return result.result.value;
   };
   const scenarios=[
+    {name:'native-rooms',view:'rooms',height:700},
+    {name:'native-rooms-mobile',view:'rooms',width:390,height:700},
     {name:'native-devices',view:'devices',height:1100},
     {name:'native-cube',view:'cube',height:1450},
+    {name:'native-heating',view:'heating',height:1000},
+    {name:'native-thermal',view:'thermal',height:1000},
+    {name:'native-backups',view:'backups',height:1050},
     {name:'native-diagnostics',view:'diagnostics',height:1050},
     {name:'device-control',view:'devices',tab:'control',height:980},
     {name:'device-schedule',view:'devices',tab:'schedule',height:1360},
@@ -40,8 +45,10 @@ try{
     {name:'device-partners',view:'devices',tab:'links',height:850},
     {name:'mqtt-setup',view:'cube',wizard:true,height:1700},
     {name:'native-mobile',view:'devices',width:430,height:1000},
+    {name:'native-heating-mobile',view:'heating',width:430,height:1000},
   ];
-  for(const scene of scenarios){
+  const requested=new Set(process.argv.slice(2));
+  for(const scene of scenarios.filter(scene=>!requested.size||requested.has(scene.name))){
     const width=scene.width||1100,height=scene.height;
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
     await send('Page.navigate',{url:`http://127.0.0.1:8127/tests/native-panel-preview.html?sample=1&view=${scene.view}${scene.tab?'&controls=1':''}`});

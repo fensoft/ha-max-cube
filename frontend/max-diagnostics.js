@@ -7,7 +7,7 @@ const COUNTERS = [
   'radio_queue', 'radio_queue_capacity', 'radio_credit_seconds',
 ];
 const STATUSES = new Set(['Online', 'Offline', 'Unknown', 'Cube unavailable']);
-const COMMANDS = new Set(['idle', 'pending', 'sent', 'waiting_credits', 'acknowledged',
+const COMMANDS = new Set(['idle', 'requested', 'queued', 'pending', 'sent', 'waiting_credits', 'acknowledged',
   'confirmed', 'success', 'rejected', 'timeout', 'queue_full', 'invalid',
   'configuration_unknown', 'queue_expired', 'identity_unavailable', 'clock_unset']);
 const version = value => typeof value === 'string' && /^\d{1,4}\.\d{1,2}\.\d{1,3}(?:(?:b|dev|rc)\d{1,3})?$/.test(value) ? value : null;
@@ -20,18 +20,32 @@ function numeric(value, min = 0, max = Number.MAX_SAFE_INTEGER) {
   return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : null;
 }
 const choice = (value, allowed) => allowed.has(value) ? value : null;
+const COMMAND_TYPES=new Set(['rename','set_group','remove_group','add_link','remove_link','factory_reset','reset','forget','vacation','sync_clock','time','set_temperature','week_profile','config_temperatures','config_valve','link','unlink','group_id','display_mode','time_sync','device_command']);
+const WAIT_REASONS=new Set(['queued','transmitting','wake_ack','retry','credits']);
+const CLOCK_SOURCES=new Set(['unset','ntp','mqtt','console']);
+const COMMAND_SOURCES=new Set(['ha','mqtt','device','radio','restore','panel']);
 
 /** Build a detached, JSON-safe report. Aliases apply only within this report. */
-export function buildDiagnostics(model = {}, hass = {}, cardVersion) {
+export function buildDiagnostics(model = {}, hass = {}, cardVersion, runtime = {}) {
   const info = model.info || {};
   const cube = {connected: boolean(model.connected)};
   for (const key of COUNTERS) cube[key] = numeric(info[key]);
   cube.radio_credit_checks = choice(info.radio_credit_checks, new Set(['enabled', 'disabled']));
+  cube.clock_source=choice(runtime.cube?.clock_source??info.clock_source,CLOCK_SOURCES);
+  cube.clock_sync_age_seconds=numeric(runtime.cube?.clock_sync_age_seconds??info.clock_sync_age_seconds);
+  const devices=Array.isArray(model.devices)?model.devices:[];
+  const aliases=new Map(devices.map((device,index)=>[typeof device.address==='string'?device.address.toUpperCase():null,`device_${String(index+1).padStart(2,'0')}`]).filter(([address])=>address));
+  let nextAlias=devices.length+1;
+  const alias=address=>{if(typeof address!=='string'||!/^[\da-f]{6}$/i.test(address))return null;const key=address.toUpperCase();if(!aliases.has(key))aliases.set(key,`device_${String(nextAlias++).padStart(2,'0')}`);return aliases.get(key);};
+  const queue=Array.isArray(runtime.queue)?runtime.queue:Array.isArray(info.radio_queue_items)?info.radio_queue_items:[];
+  const journal=Array.isArray(runtime.journal)?runtime.journal:[];
   const entityState = (device, key) => hass.states?.[device.entities?.[key]?.entity_id]?.state;
   return {
     schema_version: 1,
     versions: {firmware: firmware(info.firmware), card: version(cardVersion), home_assistant: version(hass.config?.version)},
     cube,
+    queue:queue.slice(0,200).filter(item=>item&&typeof item==='object').map(item=>({alias:alias(item.address),command:choice(item.command,COMMAND_TYPES),sequence:numeric(item.sequence),age_seconds:numeric(item.age_seconds),attempts:numeric(item.attempts),wait_reason:choice(item.wait_reason,WAIT_REASONS)})),
+    journal:journal.slice(-200).filter(item=>item&&typeof item==='object').map(item=>({alias:alias(item.address),command:choice(item.command,COMMAND_TYPES),sequence:numeric(item.sequence),status:choice(item.status,COMMANDS),source:choice(item.source,COMMAND_SOURCES)})),
     devices: (Array.isArray(model.devices) ? model.devices : []).map((device, index) => {
       const attributes = device.attributes || {};
       const type = numeric(attributes.device_type, 1, 5);

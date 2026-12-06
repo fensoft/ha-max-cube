@@ -8,7 +8,10 @@ The [MAX! Cube user guide](../README.md) is the installation and everyday-use ma
 - [Weekly schedules](../README.md#weekly-schedules)
 - [Partners and radio groups](../README.md#partners-and-radio-groups)
 - [Device settings](../README.md#device-settings)
-- [Cube and backup import](../README.md#cube)
+- [Cube setup](../README.md#cube)
+- [Backups and manual restoration](../README.md#configuration-backups-and-manual-restoration)
+- [Heating demand](../README.md#room-heating-demand) and [Decision](../README.md#heating-decision)
+- [Passive thermal profiles](../README.md#passive-thermal-profiles)
 - [Recovery firmware updates](../README.md#firmware-updates)
 - [Diagnostics](../README.md#diagnostics) and [troubleshooting](../README.md#troubleshooting)
 

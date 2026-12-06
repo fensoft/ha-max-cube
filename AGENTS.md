@@ -14,20 +14,35 @@ names and private installations.
   The directory name does not mean a separate standalone flasher is supported.
 - `scripts/`: build, packaging, documentation and synthetic screenshot tools.
 - `tests/`: Node contracts, Python HA boundary doubles and browser fixtures.
+- `runtime.py` / `runtime_models.py`: MQTT cache, clock sync, command tracking,
+  identity/freshness guards and room demand. Native room entities live in
+  `sensor.py`, `binary_sensor.py` and `room_entities.py`.
+- `backup_store.py` / `backup.py`: versioned snapshot storage and official HA
+  pre-backup hook. Startup and HA backup restoration must never replay snapshots;
+  configuration writes require an explicit one-use preview confirmation.
 - `README.md`: main user guide, HACS page and generated website homepage.
   `HACS.md` documents packaging and verification; `docs/TESTING.md` explains
   validation limits. Keep these accurate when changing user flows.
 
 ## UI and behavior contracts
 
-- Exactly three main tabs: **Devices**, **Cube**, **Diagnostics**. Devices is the
+- Seven main tabs: **Rooms**, **Devices**, **Heating**, **Thermal**, **Backups**, **Cube**,
+  **Diagnostics**. Rooms is the
   default. Preserve `/overview` -> `/diagnostics` and `/maintenance` -> `/cube`
   compatibility, including browser history behavior.
+- Rooms uses one compact widget per room and one line per device; reuse the device
+  drawer, keep rows connected during telemetry, and never infer room demand in UI.
 - Device cards are compact, with shaded headers and status footers. Clicking a
   card opens its drawer. Do not restore redundant Adjust temperature/View device
   buttons. Device controls, schedules, settings and partners belong in the drawer.
-- Cube holds setup, firmware/MQTT, pairing, preferences and backup import.
-  Advanced Cube radio settings start collapsed. Diagnostics holds system health.
+- Devices holds equipment controls. Heating holds room demand and
+  Decision. Thermal holds passive profiles/settings. Backups holds JSON snapshots,
+  explicit restoration and legacy .max import. Cube holds pairing, setup, firmware/MQTT and
+  preferences. Advanced Cube radio settings start collapsed. Diagnostics holds
+  system health and command queue/journal.
+- Keep visited view shells connected and hidden rather than recreating forms on
+  tab switches. Stop inactive tools polling, restore per-tab scroll, and invalidate
+  cached shells on user/permission/Cube identity changes.
 - Preserve unsent edits, focused controls, filter menus, disclosure state and
   selected tabs across frequent telemetry updates.
 - Unknown data stays unknown. Retained/imported settings are not automatically
@@ -35,6 +50,37 @@ names and private installations.
 - Field edits send nothing until the appropriate apply/confirmation action.
   Preserve permission checks, identity checks and destructive-action confirmation.
 - Never expose broker credentials in frontend state, diagnostics, logs or docs.
+- HA event/timer listeners that update registries or entity state must be async
+  functions or explicitly marked HA callbacks. Plain sync lambdas may run in an
+  executor and cause thread-safety failures; keep a boundary regression for this.
+- Restore operations require a fresh exact next command sequence and their own
+  MQTT command echo; stop on concurrent commands or ambiguous outcomes. Cancellation
+  prevents unpublished queued work and never retries or undoes a sent command.
+- Room demand prioritizes a fresh live wall thermostat (temperature vs setpoint,
+  degree hysteresis/debounce), with radiator demand fallback. Partial fresh radiator
+  coverage may prove ON at the ON threshold, never OFF. Missing valves remain
+  separate warnings/coverage; full fresh coverage is still required by thermal
+  learning and the maximum-valve sensor. Preserve unknown; never control a boiler directly.
+  The optional Decision output controls only an explicitly selected input_boolean,
+  disabled by default. Any selected room ON means ON; all OFF means OFF. Unknown
+  without an ON demand, unavailable Cube and disabling preserve helper state.
+- Thermal profiles are strictly passive. thermal.py is a bounded empirical model;
+  thermal_runtime.py collects read-only HA/MQTT observations. Never add control
+  calls or silently switch activity sources. Relay state and return-temperature
+  estimates are not proof of burner operation or heating power. Cached repeated
+  temperatures are not independent measurement evidence. Unknown/window-open/
+  stale/gap conditions invalidate segments immediately, even inside sampling gates.
+  Persist settings/summaries only; never resume a segment after restart. Pausing
+  retains evidence, material settings changes clear it. Keep thermal listeners async.
+- Entity choices in Cube tools use native ha-entity-picker components, with
+  switch/input_boolean/temperature-sensor filtering as appropriate. Handle native
+  value-changed events as drafts only. Never recreate picker instances or reset
+  domain arrays during telemetry; preserve open native dialogs/search/focus.
+- The parent card caches its rendered shell markup and action target IDs. Avoid
+  resetting shadowRoot.innerHTML when only telemetry changes. Reappend persistent
+  child elements only if their actual parent changes; even same-parent appends
+  can detach/reconnect custom elements, close popovers and reset page scroll.
+  Reuse shell listeners only while action entity IDs remain unchanged.
 - Keep translatable text in the message inventory and synchronize all catalogs.
   Use the actual tab names in translated help as well as navigation.
 

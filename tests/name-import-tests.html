@@ -23,9 +23,9 @@ try {
     if(message.type==='config/area_registry/list')return Object.entries(data.hass.areas).map(([area_id,a])=>({area_id,...a}));
     return original(message);
   };
-  card.setConfig({view:'maintenance'});card.hass=data.hass;document.querySelector('#sandbox').append(card);await settle();
-  const importer=card.shadowRoot.querySelector('max-name-import');
-  assert(importer,'Maintenance includes the file importer');
+  card.setConfig({view:'backups'});card.hass=data.hass;document.querySelector('#sandbox').append(card);await settle();
+  let importer=card.shadowRoot.querySelector('max-name-import');
+  assert(importer,'Backups includes the file importer');
   const bytes=backupFixture({devices:[{address:'08289D',serial:'TEST000001',kind:1,name:'Imported name'}],room:'Living room'});
   const transfer=new DataTransfer();transfer.items.add(new File([bytes],'synthetic.max'));
   const input=importer.shadowRoot.querySelector('input[type=file]');input.files=transfer.files;input.dispatchEvent(new Event('change'));
@@ -58,17 +58,17 @@ try {
   data.hass.user.is_admin=false;card.hass={...data.hass};await settle();
   assert(!card.shadowRoot.querySelector('max-name-import'),'non-administrators cannot use the importer');
   const before=writes.length;await importer.batch.run(importer.rows,importer.mappings);assert(writes.length===before,'lost admin status blocks all registry writes');
-  data.hass.user.is_admin=true;card.hass={...data.hass};await settle();
+  data.hass.user.is_admin=true;card.hass={...data.hass};await settle();importer=card._nameImporter;
   const liveWS=data.hass.callWS;let release;
   data.hass.callWS=message=>message.type==='config/device_registry/update'?new Promise(resolve=>{release=resolve;}):liveWS(message);
   card.hass={...data.hass};await importer.load(new File([unsafe],'synthetic.max'));
   importer.shadowRoot.querySelector('[data-apply]').click();await settle();
   assert(importer.batch.busy,'a pending registry response keeps the batch active');
   card.setConfig({view:'devices'});await settle();assert(!importer.batch.busy,'navigation stops waiting and subsequent updates');release?.({});
-  card.setConfig({view:'maintenance'});await settle();
+  card.setConfig({view:'backups'});await settle();
   let finishRead;const loading=importer.load({name:'delayed.max',size:bytes.length,arrayBuffer:()=>new Promise(resolve=>{finishRead=resolve;})});
   card.setConfig({view:'devices'});await settle();finishRead(bytes.buffer);await loading;
-  card.setConfig({view:'maintenance'});await settle();assert(!importer.loading,'navigation during file loading permits a later import');
+  card.setConfig({view:'backups'});await settle();assert(!importer.loading,'navigation during file loading permits a later import');
 
   data.hass.callWS=message=>message.type==='mqtt/device/debug_info'?Promise.resolve({entities:[{entity_id:'sensor.cube_metrics_renamed',subscriptions:[{topic:'max/bridge/info'}]}]}):liveWS(message);
   Object.assign(data.hass.states['sensor.cube_metrics_renamed'].attributes,{firmware:'maxcube2ha-mqtt-12',device_capacity:64});

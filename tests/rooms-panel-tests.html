@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Compact rooms tests</title><pre id="results">Running</pre>
+<script type="module">
+import {fixture} from './dashboard-fixtures.js';
+const results=[],assert=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
+const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+try{
+ const built=new URL(location.href).searchParams.has('built'),assets=built?await(await fetch('../custom_components/local_max_cube/frontend/asset-manifest.json')).json():null;
+ const tag=name=>assets?.elements[name]||name;
+ await import(built?'../custom_components/local_max_cube/frontend/local-max-cube-panel.js':'../frontend/local-max-cube-panel.js');
+ const data=fixture();
+ data.registry.push({entity_id:'binary_sensor.renamed_demand',unique_id:'test_room_hash_heating_demand',platform:'local_max_cube'});
+ data.hass.states['binary_sensor.renamed_demand']={state:'on',attributes:{room_key:'living',source:'wall_thermostat',source_address:'088052',current_temperature:20.3,target_temperature:21}};
+ const panel=document.createElement(tag('local-max-cube-panel'));panel.hass=data.hass;document.body.append(panel);await settle();await settle();
+ const card=panel._card,rooms=card._roomsPanel,root=rooms?.shadowRoot;
+ assert(panel.shadowRoot.querySelector('[data-view]')?.dataset.view==='rooms'&&card._config.view==='rooms','Rooms is first and opens by default');
+ assert(root?.querySelectorAll('[data-room]').length===2,'one widget per room, not per device');
+ assert([...root.querySelector('[data-room="living"]').querySelectorAll('[data-device]')].map(row=>row.dataset.device).join(',')==='088052,08804E','wall thermostat and window share one widget');
+ assert(root.querySelectorAll('[data-device]').length===3&&!root.querySelector('.devicebody'),'all devices are compact rows, not nested device cards');
+ assert(root.querySelector('[data-room="living"] [data-demand]').textContent.includes('On'),'native room demand is displayed');
+ const row=root.querySelector('[data-device="088052"]');row.focus();
+ data.hass.states={...data.hass.states,'binary_sensor.renamed_demand':{state:'off',attributes:data.hass.states['binary_sensor.renamed_demand'].attributes}};
+ panel.hass={...data.hass};await settle();await settle();
+ assert(root.querySelector('[data-room="living"] [data-demand]').textContent.includes('Off'),'native demand updates without MQTT state changes');
+ assert(root.querySelector('[data-device="088052"]')===row&&root.activeElement===row,'telemetry preserves the connected row and keyboard focus');
+ const native=data.hass.states['binary_sensor.renamed_demand'];
+ data.hass.states={...data.hass.states,'binary_sensor.renamed_demand':{state:'unavailable',attributes:{...native.attributes,current_temperature:null,target_temperature:null,stale_seconds:60}}};
+ panel.hass={...data.hass};await settle();
+ assert(root.querySelector('[data-room="living"] .temperature').textContent==='— → —','explicit unknown native temperatures never fall back to cached readings');
+ data.hass.states={...data.hass.states,'binary_sensor.renamed_demand':native};
+ const radiator=data.registry.find(e=>e.unique_id==='max_08289D_climate');radiator.area_id='living';await card._loadRegistry();await settle();
+ assert(root.querySelector('[data-room="living"] [data-device="08289D"]')&&root.querySelector('[data-room="living"] [data-demand]').textContent.includes('Unavailable'),'entity-level area overrides do not borrow mismatched native demand');
+ delete radiator.area_id;await card._loadRegistry();await settle();
+ row.click();await settle();assert(rooms.host?.shadowRoot.querySelector('dialog[open]'),'device row opens the existing full drawer');rooms.close();
+ const cached=card._viewRoot;panel.route={path:'/devices'};await settle();assert(card._devicePanel?.shadowRoot.querySelector('.device'),'Devices retains its original cards');
+ panel.route={path:'/rooms'};await settle();assert(card._viewRoot===cached&&row.isConnected,'Rooms remains connected across navigation');
+ data.hass.devices.wall.name_by_user='A very long device name '.repeat(15);panel.hass={...data.hass,devices:{...data.hass.devices}};await settle();
+ panel.style.width='340px';await settle();
+ for(const device of root.querySelectorAll('[data-device]'))assert(device.getBoundingClientRect().height<=38&&device.scrollWidth<=device.clientWidth+1,'each device stays one small line without horizontal overflow');
+ data.hass.devices.window={name:'Window contact'};data.hass.states['text.room_window']={...data.hass.states['text.room_window'],state:'unknown'};
+ panel.hass={...data.hass,devices:{...data.hass.devices}};await settle();
+ assert(root.querySelector('[data-room="__none"] [data-device="08804E"]'),'unassigned devices remain visible');
+ data.hass.connected=false;panel.hass={...data.hass};await settle();
+ assert(root.querySelector('[data-room="living"] [data-demand]').textContent.includes('Unavailable'),'Cube outage never presents old demand as current');
+ await panel.localizer.setLanguage('fr');assert(panel.shadowRoot.querySelector('[data-view="rooms"]').textContent==='Pièces','Rooms navigation is localized');
+ await panel.localizer.setLanguage('ar');assert(rooms.dir==='rtl','compact rooms follows RTL');
+ assert(data.calls.length===0,'view changes, drawer opening and telemetry never send commands');
+ panel.remove();assert(!rooms.selected&&!card._subscriptions.length,'panel unload closes drawers and subscriptions');
+ window.testResult={passed:results.length,failed:0};
+}catch(error){results.push('FAIL '+error.stack);window.testResult={passed:results.length,failed:1};}
+document.querySelector('#results').textContent=results.join('\n');
+</script>

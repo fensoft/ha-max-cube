@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Synthetic thermal profiles preview</title>
+<style>body{margin:0;padding:16px;background:#111b26;color:#e5e9ef;font:14px system-ui;--primary-text-color:#e5e9ef;--secondary-text-color:#aab7c6;--primary-color:#5ac9e0;--card-background-color:#1b2837;--secondary-background-color:#233245;--divider-color:#3a495a}max-cube-tools{display:block;max-width:1000px;margin:auto}</style>
+<max-cube-tools></max-cube-tools>
+<script type="module">
+import '../frontend/max-cube-tools.js';
+const rooms=[{key:'living',name:'Living room',demand:true,known:2,total:2,reason:'Current'},{key:'bedroom',name:'Bedroom',demand:false,known:1,total:1,reason:'Current'}];
+const state={rooms,thermal:{settings:{enabled:true,activity_mode:'return_temperature',activity_entity:'',activity_attribute:'',active_values:['on'],inactive_values:['off'],return_entity:'sensor.synthetic_return',outdoor_entity:'sensor.synthetic_outdoor',temperature_entities:{},return_on:35,return_off:30,activity_delay:180,stale_seconds:900},activity:true,activity_estimated:true,rooms:[{key:'living',name:'Living room',temperature:20.3,temperature_source:'MAX wall thermostat',heating_rate:1.2,cooling_rate:-0.35,reaction_minutes:8,residual_rise:0.3,cycles:4,confidence:'medium',status:'observing',sample_counts:{heating_rate:4,cooling_rate:4,reaction_minutes:3,residual_rise:2}},{key:'bedroom',name:'Bedroom',temperature:19.1,temperature_source:'MAX radiator temperature',heating_rate:null,cooling_rate:null,reaction_minutes:null,residual_rise:null,cycles:0,confidence:'insufficient',status:'waiting',sample_counts:{heating_rate:0,cooling_rate:0,reaction_minutes:0,residual_rise:0}}]}};
+const tools=document.querySelector('max-cube-tools');tools.update({user:{id:'synthetic',is_admin:true},states:{},callWS:async()=>state},{},'cube');await new Promise(resolve=>setTimeout(resolve,30));tools.stop();for(const section of tools.shadowRoot.querySelectorAll('section:not([data-thermal])'))section.hidden=true;
+if(new URL(location.href).searchParams.has('expanded'))tools.shadowRoot.querySelector('[data-thermal] details').open=true;
+window.previewReady=true;
+</script>

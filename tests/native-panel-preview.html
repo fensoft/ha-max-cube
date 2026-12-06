@@ -33,8 +33,41 @@ if(options.get('sample')==='1'){
   const entity='update.sample_cube_firmware';
   data.hass.states[entity]={entity_id:entity,state:'off',attributes:{mac_address:data.info.mac_address,installed_version:'12.0.1',latest_version:'12.0.1'},last_updated:new Date().toISOString()};
   const baseWS=data.hass.callWS;
+  data.hass.states['input_boolean.heating_request']={entity_id:'input_boolean.heating_request',state:'off',attributes:{friendly_name:'Heating request'}};
+  const queue=[
+    {address:'A10001',command:'set_temperature',sequence:41,age_seconds:7,attempts:0,wait_reason:'credits'},
+    {address:'A10002',command:'week_profile',sequence:12,age_seconds:3,attempts:0,wait_reason:'queued'},
+  ];
+  Object.assign(data.info,{clock_source:'mqtt',clock_sync_age_seconds:23,radio_queue:queue.length,radio_queue_items:queue});
+  const sampleCreated='2026-12-05T12:00:00+00:00';
+  const sampleSnapshot={format:'max_cube_configuration',version:1,id:'documentation-sample',created_at:sampleCreated,reason:'manual',cube:{mac_address:data.info.mac_address,max_radio_address:'A1B2C3',serial_number:'SAMPLE0000'},devices:[
+    {address:'A10001',name:names.rad,room:'Living room',serial_number:'SAMPLE1001'},
+    {address:'A10002',name:names.wall,room:'Living room',serial_number:'SAMPLE1002'},
+    {address:'A10003',name:names.window,room:'Bedroom',serial_number:'SAMPLE1003'},
+  ]};
+  const sampleRuntime={available:true,cube:data.info,queue,journal:[
+    {id:'sample-41',address:'A10001',command:'set_temperature',label:'Set temperature',requested_value:21,status:'queued',sequence:41,source:'mqtt',created_at:Date.now()/1000-7,updated_at:Date.now()/1000-7},
+    {id:'sample-12',address:'A10002',command:'week_profile',label:'Week profile',requested_value:null,status:'requested',sequence:12,source:'mqtt',created_at:Date.now()/1000-3,updated_at:Date.now()/1000-3},
+    {id:'sample-40',address:'A10001',command:'set_temperature',label:'Set temperature',requested_value:20.5,status:'confirmed',sequence:40,source:'device',created_at:Date.now()/1000-180,updated_at:Date.now()/1000-150},
+    {id:'sample-11',address:'A10002',command:'config_temperatures',label:'Temperature settings',requested_value:null,status:'acknowledged',sequence:11,source:'device',created_at:Date.now()/1000-300,updated_at:Date.now()/1000-290},
+  ],rooms:[{key:'living-room',name:'Living room',demand:true,valve_opening:39,known:1,total:1,reason:'Current',pending:false}],demand_settings:{on_threshold:10,off_threshold:5,delay_seconds:120,stale_seconds:900},restore:{status:'idle',total:0,completed:0,current:null,results:[]}};
+  sampleRuntime.rooms.push({key:'bedroom',name:'Bedroom',demand:false,valve_opening:2,known:1,total:1,reason:'Current',pending:false});
+  sampleRuntime.decision={settings:{enabled:false,entity_id:'',rooms:[]},demand:null,status:'disabled',reason:'disabled',target_state:null,known:2,total:2};
+  for(const room of sampleRuntime.rooms)room.source='valves';
+  data.registry.push({entity_id:'binary_sensor.sample_living_demand',unique_id:'sample_room_living_heating_demand',platform:'local_max_cube'});
+  data.hass.states['binary_sensor.sample_living_demand']={state:'on',attributes:{room_key:'office',source:'wall_thermostat',source_address:'A10002',current_temperature:20.3,target_temperature:21,stale_seconds:900}};
+  sampleRuntime.thermal={settings:{enabled:true,activity_mode:'switch',activity_entity:'switch.sample_heating',temperature_entities:{}},activity:false,activity_estimated:false,rooms:[
+    {key:'living-room',name:'Living room',temperature:20.3,temperature_source:'wall_thermostat',heating_rate:1.2,cooling_rate:-0.35,reaction_minutes:8,residual_rise:0.3,cycles:4,confidence:'medium',status:'observing',sample_counts:{heating_rate:4,cooling_rate:4,reaction_minutes:3,residual_rise:2}},
+    {key:'bedroom',name:'Bedroom',temperature:19.1,temperature_source:'radiator_median',heating_rate:null,cooling_rate:null,reaction_minutes:null,residual_rise:null,cycles:0,confidence:'insufficient',status:'waiting',sample_counts:{heating_rate:0,cooling_rate:0,reaction_minutes:0,residual_rise:0}}
+  ]};
   data.hass.callWS=async request=>{
     const broker=data.info.mqtt_broker.split(':')[0];
+    if(request.type==='local_max_cube/runtime/state')return structuredClone(sampleRuntime);
+    if(request.type==='local_max_cube/backup/list')return {backups:[{id:sampleSnapshot.id,created_at:sampleCreated,reason:'manual',count:3}]};
+    if(request.type==='local_max_cube/backup/create')return {id:sampleSnapshot.id,snapshot:structuredClone(sampleSnapshot)};
+    if(request.type==='local_max_cube/backup/get')return {snapshot:structuredClone(sampleSnapshot)};
+    if(request.type==='local_max_cube/backup/preview')return {token:'documentation-preview-only',count:2,operations:[{address:'A10001',command:'name',label:'name',before:'Radiator',after:names.rad},{address:'A10001',command:'room',label:'room',before:null,after:'Living room'}],warnings:['Documentation sample: no live Cube connection.']};
+    if(request.type==='local_max_cube/backup/restore'||request.type==='local_max_cube/backup/cancel'||request.type==='local_max_cube/demand/configure'||request.type==='local_max_cube/decision/configure')throw Error('Documentation preview is read-only');
     if(request.type==='local_max_cube/discover_cubes')return {devices:[{host:data.info.ip_address,port:2323,mac:data.info.mac_address}]};
     if(request.type==='local_max_cube/mqtt_defaults')return {broker,broker_candidates:[broker],port:1883,usernameSet:true,passwordSet:true};
     if(request.type==='local_max_cube/mqtt_setup')return {mac:data.info.mac_address,broker,port:1883,stored:true,usernameSet:true,passwordSet:true,summary:'MQTT settings read from the sample Cube'};
@@ -46,8 +79,12 @@ if(options.get('sample')==='1'){
   }
 }
 panel.hass=data.hass;
-const view=options.get('view');if(['devices','cube','overview','maintenance','diagnostics'].includes(view))panel.route={path:'/'+view};
+const view=options.get('view');if(['rooms','devices','heating','thermal','backups','cube','overview','maintenance','diagnostics'].includes(view))panel.route={path:'/'+view};
 data.notify(()=>panel.hass={...data.hass});
 window.addEventListener('location-changed',()=>panel.route={path:location.pathname});
 panel.narrow=innerWidth<700;
+if(options.get('sample')==='1'&&view==='backups'){
+  // Populate the synthetic list without loading, previewing or restoring it.
+  (async()=>{for(let i=0;i<100;i++){const tools=panel._card?._cubeTools;if(tools?.isConnected){await tools.listBackups();return;}await new Promise(resolve=>setTimeout(resolve,20));}})();
+}
 </script>

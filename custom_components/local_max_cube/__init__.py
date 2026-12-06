@@ -1,5 +1,6 @@
 """Expose the MAX! Cube UI through an owned Home Assistant sidebar panel."""
 from functools import partial
+from contextlib import suppress
 from hashlib import sha256
 from pathlib import Path
 import json
@@ -61,13 +62,28 @@ async def async_setup_entry(hass, entry):
         require_admin=False,
         config_panel_domain=DOMAIN,
     )
-    await hass.config_entries.async_forward_entry_setups(entry, ['update'])
+    from .runtime import async_start_runtime
+    try:
+        await async_start_runtime(hass, entry, runtime)
+        await hass.config_entries.async_forward_entry_setups(entry, ['update', 'sensor', 'binary_sensor'])
+    except Exception:
+        coordinator = runtime.pop('coordinator', None)
+        if coordinator:
+            with suppress(Exception):
+                await coordinator.async_stop()
+        with suppress(Exception):
+            await hass.config_entries.async_unload_platforms(entry, ['update', 'sensor', 'binary_sensor'])
+        frontend.async_remove_panel(hass, PANEL_PATH)
+        raise
     return True
 
 
 async def async_unload_entry(hass, entry):
     """Remove the sidebar; keep the registered static route for reload."""
-    if not await hass.config_entries.async_unload_platforms(entry, ['update']):
+    if not await hass.config_entries.async_unload_platforms(entry, ['update', 'sensor', 'binary_sensor']):
         return False
+    coordinator = hass.data.get(DOMAIN, {}).pop('coordinator', None)
+    if coordinator:
+        await coordinator.async_stop()
     frontend.async_remove_panel(hass, PANEL_PATH)
     return True

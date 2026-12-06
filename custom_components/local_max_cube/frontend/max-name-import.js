@@ -1,9 +1,9 @@
-import {Localizer} from './max-localize.js?v=8e2f3445c139';
-import {MAX_BACKUP_BYTES,parseNameBackup,localizeBackupMessage} from './max-name-backup.js?v=8e2f3445c139';
-import {buildAreaMappings,buildImportPreview,NameImportBatch} from './max-name-import-core.js?v=8e2f3445c139';
-import {buildConfigurationPreview,SettingsImportBatch} from './max-settings-import-core.js?v=8e2f3445c139';
-import {buildBackupPreview,BackupSettingsBatch} from './max-backup-settings.js?v=8e2f3445c139';
-import {TEMPERATURES,VALVE} from './max-device-configuration.js?v=8e2f3445c139';
+import {Localizer} from './max-localize.js?v=fdbd9bcbc397';
+import {MAX_BACKUP_BYTES,parseNameBackup,localizeBackupMessage} from './max-name-backup.js?v=fdbd9bcbc397';
+import {buildAreaMappings,buildImportPreview,NameImportBatch} from './max-name-import-core.js?v=fdbd9bcbc397';
+import {buildConfigurationPreview,SettingsImportBatch} from './max-settings-import-core.js?v=fdbd9bcbc397';
+import {buildBackupPreview,BackupSettingsBatch} from './max-backup-settings.js?v=fdbd9bcbc397';
+import {TEMPERATURES,VALVE} from './max-device-configuration.js?v=fdbd9bcbc397';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const STYLE=`
  :host{display:block;color:var(--primary-text-color,#e5edf4);font:14px system-ui}*{box-sizing:border-box}
@@ -164,7 +164,7 @@ export class MaxNameImport extends HTMLElement {
     if(configFocus)this.shadowRoot.querySelector(`[data-config-row="${configFocus.row}"][data-config-field="${configFocus.field}"]`)?.focus({preventScroll:true});
   }
 }
-if(!customElements.get('max-name-import-v8e2f3445c139'))customElements.define('max-name-import-v8e2f3445c139',MaxNameImport);
+if(!customElements.get('max-name-import-vfdbd9bcbc397'))customElements.define('max-name-import-vfdbd9bcbc397',MaxNameImport);
 
 export const MESSAGES = [
   "monday",

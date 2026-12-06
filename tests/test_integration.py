@@ -52,6 +52,10 @@ module("homeassistant.components.http", StaticPathConfig=lambda *args: args)
 
 class IntegrationTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
+        runtime = importlib.import_module('custom_components.local_max_cube.runtime')
+        runtime_patch = patch.object(runtime, 'async_start_runtime', new=AsyncMock())
+        runtime_patch.start()
+        self.addCleanup(runtime_patch.stop)
         mqtt_setup = importlib.import_module('custom_components.local_max_cube.mqtt_setup')
         mqtt_patch = patch.object(mqtt_setup, 'async_register_mqtt_setup')
         mqtt_patch.start()
@@ -90,7 +94,7 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
         panel_custom.async_register_panel.reset_mock()
         frontend.async_remove_panel.reset_mock()
         self.assertTrue(await integration.async_setup_entry(hass, SimpleNamespace()))
-        self.assertEqual(hass.config_entries.async_forward_entry_setups.call_args.args[1], ['update'])
+        self.assertEqual(hass.config_entries.async_forward_entry_setups.call_args.args[1], ['update', 'sensor', 'binary_sensor'])
         kwargs = panel_custom.async_register_panel.call_args.kwargs
         self.assertEqual(kwargs["frontend_url_path"], "local-max-cube")
         self.assertRegex(kwargs["webcomponent_name"], r"^local-max-cube-panel-v[a-f0-9]{12}$")
@@ -146,6 +150,24 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
             await integration.async_unload_entry(hass, SimpleNamespace())
         self.assertEqual(hass.http.async_register_static_paths.await_count, 1)
         self.assertEqual(len(hass.data["local_max_cube"]["static_urls"]), 1)
+
+    async def test_platform_setup_failure_stops_started_runtime(self):
+        integration = importlib.import_module('custom_components.local_max_cube')
+        runtime_module = importlib.import_module('custom_components.local_max_cube.runtime')
+        coordinator = SimpleNamespace(async_stop=AsyncMock())
+        async def executor(function):
+            return function()
+        hass = SimpleNamespace(data={}, config_entries=config_entries(), async_add_executor_job=executor,
+                               http=SimpleNamespace(async_register_static_paths=AsyncMock()))
+        hass.config_entries.async_forward_entry_setups.side_effect = RuntimeError('Platform unavailable')
+        async def start(hass, entry, runtime):
+            runtime['coordinator'] = coordinator
+            return coordinator
+        with patch.object(runtime_module, 'async_start_runtime', side_effect=start):
+            with self.assertRaises(RuntimeError):
+                await integration.async_setup_entry(hass, SimpleNamespace())
+        coordinator.async_stop.assert_awaited_once()
+        self.assertNotIn('coordinator', hass.data['local_max_cube'])
 
     async def test_asset_revision_changes_with_transitive_module_or_firmware(self):
         revision = importlib.import_module("custom_components.local_max_cube")._asset_revision

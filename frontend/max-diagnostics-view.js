@@ -23,6 +23,7 @@ const row = (label, value, note = '') => `<div class="diag-row"><dt>${esc(t(labe
 const rows = items => `<dl class="diag-rows">${items.map(item => row(...item)).join('')}</dl>`;
 
   const info = model.info || {};
+  const clockSources={unset:'Not synchronized',ntp:'NTP',mqtt:'MQTT',console:'Console'};
   const queue = count(info.radio_queue), capacity = count(info.radio_queue_capacity);
   const known=count(info.known_devices),online=count(info.online_devices);
   const offline=known===null||online===null?null:Math.max(0,known-online);
@@ -66,7 +67,7 @@ const rows = items => `<dl class="diag-rows">${items.map(item => row(...item)).j
       <article class="diag-card" data-diagnostic-section="mqtt"><div class="diag-card-header"><h2>${esc(t("MQTT connection"))}</h2><p>${esc(t("Last reported broker and transport settings"))}</p></div>${rows([['Broker',shown(info.mqtt_broker)],['Settings source',shown(info.mqtt_settings_source)],['Transport',bool(info.mqtt_tls,'TLS','Plaintext')],['Reconnect delay',amount(info.mqtt_reconnect_delay_seconds,' s')],['Broker acknowledgements',amount(info.mqtt_persistent_acks),'Since boot']])}</article>
       ${fold('diagnostics-firmware','Firmware & identity','Build information and Cube radio identity',rows([['Firmware',shown(info.firmware)],['Build',shown(info.build)],['Build date',shown(info.build_date)],['Firmware protocol',shown(info.firmware_protocol)],['Radio address',shown(info.max_radio_address)],['Serial number',shown(info.serial_number)],['Identity record offset',amount(info.identity_record_offset)],['Identity valid',bool(info.identity_valid)],['Identity conflict',bool(info.identity_conflict)],['Identity scan pending',bool(info.identity_scan_pending)]]))}
       ${fold('diagnostics-network','Network details','Local addressing and network configuration',rows([['IP address',shown(info.ip_address)],['MAC address',shown(info.mac_address)],['Subnet mask',shown(info.netmask)],['Gateway',shown(info.gateway)],['DHCP',bool(info.dhcp,'Enabled','Disabled')],['TCP port',amount(info.tcp_port)]]))}
-      ${fold('diagnostics-clock','Clock & time zone','Synchronization and daylight saving rule',rows([['Clock synchronized',bool(info.clock_synchronized)],['UTC offset',num(info.utc_offset_minutes) === null ? t('Unknown') : t('{count} min',{count:format.format(num(info.utc_offset_minutes))})],['European daylight saving rule',bool(info.eu_dst,'Enabled','Disabled')]]))}
+      ${fold('diagnostics-clock','Clock & time zone','Synchronization and daylight saving rule',rows([['Clock synchronized',bool(info.clock_synchronized)],['Clock source',clockSources[info.clock_source]?t(clockSources[info.clock_source]):t('Unknown')],['Last synchronization age',duration(info.clock_sync_age_seconds)],['UTC offset',num(info.utc_offset_minutes) === null ? t('Unknown') : t('{count} min',{count:format.format(num(info.utc_offset_minutes))})],['European daylight saving rule',bool(info.eu_dst,'Enabled','Disabled')]]))}
       ${fold('diagnostics-history','Connection history since boot','Cumulative counters, reset when the Cube restarts',`<p class="diag-history-note">${esc(t("Historical totals describe past events; they do not indicate a current connection failure."))}</p>${rows([['Connection attempts',amount(info.mqtt_connection_attempts)],['Disconnects',amount(info.mqtt_disconnects)],['Authentication failures',amount(info.mqtt_authentication_failures)],['Protocol errors',amount(info.mqtt_protocol_errors)],['Acknowledgement timeouts',amount(info.mqtt_puback_timeouts)]])}`)}
       ${fold('diagnostics-devices','Device health',t('{count} devices · last reported radio and battery status',{count:format.format(Array.isArray(model.devices)?model.devices.length:0)}),deviceRows ? `<div class="diag-table-scroll" tabindex="0" role="region" aria-label="${esc(t("Device diagnostics table, scroll horizontally for more columns"))}"><table><thead><tr>${['Device / RF address','Status','Battery','Radio flag','Signal','Report age','Command status',''].map(label => `<th scope="col">${label ? esc(t(label)) : `<span aria-label="${esc(t("Actions"))}"></span>`}</th>`).join('')}</tr></thead><tbody>${deviceRows}</tbody></table></div>` : `<p class="diag-empty">${esc(t("No devices reported."))}</p>`,'diag-full')}
     </div>
@@ -75,6 +76,7 @@ const rows = items => `<dl class="diag-rows">${items.map(item => row(...item)).j
 }
 
 export const MESSAGES=[
+  "Clock source", "Last synchronization age", "NTP", "MQTT", "Console",
   "A read-only view of your Cube’s latest reported health, radio activity and connection details.",
   "Acknowledgement timeouts",
   "Actions",

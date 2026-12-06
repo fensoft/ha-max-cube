@@ -18,7 +18,7 @@ export async function buildIntegration(options={}){
   const fingerprint=createHash('sha256');
   for(const name of files){fingerprint.update(name);fingerprint.update(await readFile(join(output,name)));}
   const stamp=fingerprint.digest('hex').slice(0,12);
-  const names=['local-max-cube-panel','local-max-cube-content','max-cube-card','max-device-panel','max-schedule-editor','max-cube-firmware','max-name-import'];
+  const names=['local-max-cube-panel','local-max-cube-content','max-cube-card','max-cube-tools','max-device-panel','max-rooms-panel','max-schedule-editor','max-cube-firmware','max-name-import'];
   const elements=Object.fromEntries(names.map(name=>[name,`${name}-v${stamp}`]));
   for(const name of files.filter(name=>name.endsWith('.js'))){
     let source=(await readFile(join(output,name),'utf8')).replace(/\r\n/g,'\n');

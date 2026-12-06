@@ -34,6 +34,12 @@ try{
   assert(offlineButton.textContent.includes('Eco button'),'offline Eco buttons keep their type without live attributes');
   const offlineContact=panel.card({address:'123ABC',name:'Contact',attributes:{},entities:{window:{entity_id:'binary_sensor.offline_window'}},status:'Offline'});
   assert(offlineContact.textContent.includes('Window contact'),'offline window contacts keep their type without live attributes');
+  const commandDevice={...model.devices.find(device=>device.address==='08289D')};
+  commandDevice.attributes={...commandDevice.attributes,command_status:'acknowledged'};
+  const acknowledged=panel.card(commandDevice);
+  assert(acknowledged.textContent.includes('Acknowledged')&&!acknowledged.textContent.includes('Device-confirmed'),'radio acknowledgement is visible but never labeled device-confirmed');
+  commandDevice.attributes.command_status='confirmed';
+  assert(panel.card(commandDevice).textContent.includes('Device-confirmed'),'explicit device confirmation has a separate progress label');
   panel.query='Office';panel.render();assert(panel.shadowRoot.querySelectorAll('.device').length===1,'search includes HA area names');panel.query='';panel.render();
   [...panel.shadowRoot.querySelectorAll('button.open')].find(button=>button.getAttribute('aria-label')==='Open '+model.devices.find(device=>device.address==='08289D').name).click();await settle();
   assert(panel.host.shadowRoot.querySelector('[role=dialog]')&&data.calls.length===0,'opening the device drawer sends nothing');

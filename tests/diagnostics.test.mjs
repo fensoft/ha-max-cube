@@ -75,6 +75,19 @@ test('radio-credit enforcement is a safe enum, not a numeric counter',()=>{
   for(const value of ['private-password',null,8])assert.equal(buildDiagnostics({info:{radio_credit_checks:value}}).cube.radio_credit_checks,null);
 });
 
+test('clock, queue and journal export only safe enums and report-local aliases',()=>{
+ const model=fixture();Object.assign(model.info,{clock_source:'mqtt',clock_sync_age_seconds:9});
+ const runtime={queue:[{address:'ABC123',command:'set_temperature',sequence:1,age_seconds:3,attempts:2,wait_reason:'credits',raw_packet:'private-packet'}],journal:[{address:'ABC123',command:'set_temperature',status:'acknowledged',source:'ha',sequence:1,requested_value:'private-password',label:'Private radiator',created_at:'Private workstation'}]};
+ const report=buildDiagnostics(model,hass,'1.8.0',runtime);
+ assert.equal(report.cube.clock_source,'mqtt');assert.equal(report.cube.clock_sync_age_seconds,9);
+ assert.deepEqual(report.queue,[{alias:'device_01',command:'set_temperature',sequence:1,age_seconds:3,attempts:2,wait_reason:'credits'}]);
+ assert.equal(report.journal[0].alias,'device_01');assert.equal(report.journal[0].status,'acknowledged');
+ const json=JSON.stringify(report);for(const secret of ['ABC123','Private','private-','raw_packet','requested_value','created_at'])assert.ok(!json.includes(secret),secret);
+ runtime.queue[0].command='private-password';runtime.queue[0].wait_reason='192.168.10.8';runtime.journal[0].source='Private username';
+ model.info.clock_source='private-password';
+ const hostile=buildDiagnostics(model,hass,'1.8.0',runtime);assert.equal(hostile.queue[0].command,null);assert.equal(hostile.queue[0].wait_reason,null);assert.equal(hostile.journal[0].source,null);assert.equal(hostile.cube.clock_source,null);
+});
+
 test('exports release and source-tag development versions without permitting arbitrary identity',()=>{
  for(const firmware of ['11','v11-dev-42','1.32.0','1.32.0-rc.1','v1.32.0-rc.1-dev-42'])assert.equal(buildDiagnostics({info:{firmware}}).versions.firmware,firmware);
  for(const firmware of ['v11-dev-42 Private Cube','v11-dev-private-password','person@example.com','192.168.10.8'])assert.equal(buildDiagnostics({info:{firmware}}).versions.firmware,null);
