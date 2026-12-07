@@ -9,6 +9,7 @@ from time import time
 from .const import DOMAIN
 from .runtime_models import COMMANDS, CommandJournal, Decision, HeatingDemand, finite
 from .thermal import ThermalProfiles
+from .thermal_measurements import observe as observe_temperature
 
 ADDRESS = re.compile(r'[0-9A-F]{6}')
 MAC = re.compile(r'(?:[0-9A-F]{2}:){5}[0-9A-F]{2}')
@@ -25,7 +26,8 @@ ATTR_FIELDS = {'name', 'group_id', 'group_source', 'last_seen_unix', 'age_second
                'decalc_hour', 'max_valve_setting', 'valve_offset', 'display_mode', 'automatic_dst',
                'command', 'command_sequence', 'command_status', 'command_confirmation'}
 STATE_FIELDS = {'mode', 'temperature', 'target_temperature', 'current_temperature', 'valve_position',
-                'battery', 'rf_error', 'rssi', 'window', 'preset_mode'}
+                'battery', 'rf_error', 'rssi', 'window', 'preset_mode',
+                'temperature_sequence', 'temperature_sample_tick', 'temperature_age_seconds'}
 FAILURES = {'rejected', 'timeout', 'queue_full', 'invalid', 'configuration_unknown', 'busy',
             'clock_unset', 'identity_unavailable', 'queue_expired'}
 
@@ -444,13 +446,7 @@ class Coordinator:
                 device['state'] = _select(value, STATE_FIELDS)
                 measured = finite(device['state'].get('current_temperature'), -30, 60)
                 device['_thermal_state_live'] = not retain
-                if retain:
-                    device.pop('_thermal_temperature_at', None)
-                # MQTT republishes cached state. A repeated value is not a new
-                # independent temperature measurement; RF freshness is separate.
-                if not retain and measured is not None and (measured != old_temperature
-                        or device.get('_thermal_temperature_at') is None):
-                    device['_thermal_temperature_at'] = now
+                observe_temperature(device, value, now, retain, old_temperature, measured)
                 if 'temperature' in device['state']:
                     device['state']['target_temperature'] = device['state'].pop('temperature')
         elif suffix == 'room':

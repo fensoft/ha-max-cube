@@ -1,9 +1,10 @@
-import {Localizer} from './max-localize.js?v=fdbd9bcbc397';
-import {MAX_BACKUP_BYTES,parseNameBackup,localizeBackupMessage} from './max-name-backup.js?v=fdbd9bcbc397';
-import {buildAreaMappings,buildImportPreview,NameImportBatch} from './max-name-import-core.js?v=fdbd9bcbc397';
-import {buildConfigurationPreview,SettingsImportBatch} from './max-settings-import-core.js?v=fdbd9bcbc397';
-import {buildBackupPreview,BackupSettingsBatch} from './max-backup-settings.js?v=fdbd9bcbc397';
-import {TEMPERATURES,VALVE} from './max-device-configuration.js?v=fdbd9bcbc397';
+import {Localizer} from './max-localize.js?v=f6041bb343e8';
+import {MAX_BACKUP_BYTES,parseNameBackup,localizeBackupMessage} from './max-name-backup.js?v=f6041bb343e8';
+import {buildAreaMappings,buildImportPreview,NameImportBatch} from './max-name-import-core.js?v=f6041bb343e8';
+import {buildConfigurationPreview,SettingsImportBatch} from './max-settings-import-core.js?v=f6041bb343e8';
+import {buildBackupPreview,BackupSettingsBatch} from './max-backup-settings.js?v=f6041bb343e8';
+import {TEMPERATURES,VALVE} from './max-device-configuration.js?v=f6041bb343e8';
+import {configurationBackupGuide} from './backup-guide.js?v=f6041bb343e8';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const STYLE=`
  :host{display:block;color:var(--primary-text-color,#e5edf4);font:14px system-ui}*{box-sizing:border-box}
@@ -15,7 +16,7 @@ const STYLE=`
 `;
 export class MaxNameImport extends HTMLElement {
   constructor() {
-    super();this.attachShadow({mode:'open'});this.content=document.createElement('div');this.shadowRoot.append(this.content);this._ownsLocalizer=true;this.localizer=new Localizer();this.rows=[];this.mappings=[];this.areas=[];this.generation=0;
+    super();this.attachShadow({mode:'open'});this.content=document.createElement('div');this.backupGuide=document.createElement('div');this.backupGuide.innerHTML=configurationBackupGuide();this.shadowRoot.append(this.backupGuide,this.content);this._ownsLocalizer=true;this.localizer=new Localizer();this.rows=[];this.mappings=[];this.areas=[];this.generation=0;
     this.batch=new NameImportBatch(()=>({hass:this.hass,model:this.model}),()=>this.render());
     this.settingsRows=[];
     this.backupBatch=new BackupSettingsBatch(()=>({hass:this.hass,model:this.model}),()=>this.render());
@@ -124,6 +125,7 @@ export class MaxNameImport extends HTMLElement {
     this.shadowRoot.append(dialog);dialog.showModal();dialog.querySelector('[data-config-cancel]').focus();
   }
   render() {
+    for(const node of this.backupGuide.querySelectorAll('[data-i18n]')){const value=this.t(node.dataset.i18n);if(node.textContent!==value)node.textContent=value;}
     const focused=this.shadowRoot.activeElement;
     const focusKey=focused?.dataset.row!==undefined?{row:focused.dataset.row,field:focused.dataset.field}:null;
     const focusMapping=focused?.dataset.mapping;
@@ -164,7 +166,7 @@ export class MaxNameImport extends HTMLElement {
     if(configFocus)this.shadowRoot.querySelector(`[data-config-row="${configFocus.row}"][data-config-field="${configFocus.field}"]`)?.focus({preventScroll:true});
   }
 }
-if(!customElements.get('max-name-import-vfdbd9bcbc397'))customElements.define('max-name-import-vfdbd9bcbc397',MaxNameImport);
+if(!customElements.get('max-name-import-vf6041bb343e8'))customElements.define('max-name-import-vf6041bb343e8',MaxNameImport);
 
 export const MESSAGES = [
   "monday",

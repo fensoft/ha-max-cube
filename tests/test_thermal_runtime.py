@@ -34,6 +34,15 @@ class ThermalCollectionTests(unittest.TestCase):
     def collect(self):
         return self.api.collect(self.coordinator, self.settings)
 
+    def test_generic_radio_age_jitter_does_not_manufacture_temperature_samples(self):
+        wall = self.device('ABCDEF', 3, 20, age=10)
+        wall['report_at'] = self.now - 10.5
+        first = self.collect()['rooms'][0]['temperature_at']
+        wall['report_at'] = self.now - 9.5
+        second = self.collect()['rooms'][0]['temperature_at']
+        self.assertEqual(first, self.now - 10)
+        self.assertEqual(second, first)
+
     def test_outdoor_weather_temperature_and_units(self):
         from custom_components.local_max_cube.thermal import thermal_settings
         self.settings['outdoor_entity'] = 'weather.example'

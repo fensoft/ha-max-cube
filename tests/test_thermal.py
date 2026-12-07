@@ -78,6 +78,24 @@ class ThermalTests(unittest.TestCase):
         self.assertEqual(row['cycles'], 0)
         self.assertEqual(row['confidence'], 'insufficient')
 
+    def test_distinct_stable_measurements_record_zero_slopes_not_reaction(self):
+        model = self.model()
+        for now in (0, 180, 360):
+            model.sample(now, [self.room(now)], True)
+        model.sample(540, [self.room(540)], False)
+        for now in (720, 900):
+            model.sample(now, [self.room(now)], False)
+        model.sample(1080, [self.room(1080)], True)
+        row = self.row(model)
+        self.assertEqual(row['heating_rate'], 0)
+        self.assertEqual(row['cooling_rate'], 0)
+        self.assertEqual(row['sample_counts']['heating_rate'], 1)
+        self.assertEqual(row['cycles'], 1)
+        self.assertIsNone(row['reaction_minutes'])
+        restored = self.model()
+        self.assertTrue(restored.load(model.dump()))
+        self.assertEqual(self.row(restored)['heating_rate'], 0)
+
     def test_unknown_window_gap_and_source_change_break_segments(self):
         for cause in ['window', 'activity', 'stale', 'gap', 'source', 'invalid']:
             with self.subTest(cause=cause):

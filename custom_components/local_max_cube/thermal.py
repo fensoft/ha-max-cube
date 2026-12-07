@@ -14,6 +14,58 @@ METRICS = ('heating_rate', 'cooling_rate', 'reaction_minutes', 'residual_rise')
 LIMIT = 128
 
 
+def _band(delta):
+    if not _number(delta):
+        return None
+    # Celsius decimal measurements can subtract to 9.999999999999998 instead of
+    # 10. Only snap machine-scale error, never a meaningful temperature gap.
+    boundary = round(delta / 5) * 5
+    if math.isclose(delta, boundary, rel_tol=0, abs_tol=1e-10):
+        delta = boundary
+    return math.floor(delta / 5) * 5
+
+
+def _summary(evidence):
+    """Summarize only the supplied cohort, including each metric's own context."""
+    result, ranges = {}, {}
+    for metric, records in evidence.items():
+        values = [record['value'] if isinstance(record, dict) else record for record in records]
+        result[metric] = median(values) if values else None
+        contexts = [record for record in records if isinstance(record, dict)]
+        ranges[metric] = ({key: [min(record[key][0] for record in contexts),
+                                  max(record[key][1] for record in contexts)]
+                           for key in ('indoor', 'outdoor', 'delta')} if contexts else None)
+        if contexts:
+            durations = [record['duration_seconds'] for record in contexts]
+            ranges[metric]['duration_seconds'] = [min(durations), max(durations)]
+    result['sample_counts'] = {metric: len(records) for metric, records in evidence.items()}
+    count = min(result['sample_counts']['heating_rate'], result['sample_counts']['cooling_rate'])
+    result['confidence'] = ('high' if count >= 10 else 'medium' if count >= 3 else
+                            'low' if any(evidence.values()) else 'insufficient')
+    result['ranges'] = ranges
+    return result
+
+
+def _valid_observation(record, metric, version):
+    low, high = ((-1800, 0) if metric == 'cooling_rate' else
+                 (0, 1440) if metric == 'reaction_minutes' else
+                 (0, 1800) if metric == 'heating_rate' else (0, 150))
+    if not isinstance(record, dict):
+        return _number(record, low, high)
+    if version != 2 or set(record) != {'value', 'indoor', 'outdoor', 'delta', 'duration_seconds'}:
+        return False
+    if not _number(record['value'], low, high) or not _number(record['duration_seconds'], 300, 1e12):
+        return False
+    for key, bounds in (('indoor', (-50, 100)), ('outdoor', (-80, 80)), ('delta', (-130, 180))):
+        pair = record[key]
+        if (not isinstance(pair, list) or len(pair) != 2 or
+                not all(_number(value, *bounds) for value in pair) or pair[0] > pair[1]):
+            return False
+    indoor, outdoor, delta = record['indoor'], record['outdoor'], record['delta']
+    return (_band(delta[0]) == _band(delta[1]) and
+            indoor[0] - outdoor[1] - 1e-6 <= delta[0] <= delta[1] <= indoor[1] - outdoor[0] + 1e-6)
+
+
 def _number(value, low=-1e12, high=1e12):
     return type(value) in (int, float) and math.isfinite(value) and low <= value <= high
 
@@ -86,7 +138,7 @@ class ThermalProfiles:
         self._return_temperature = None
         self._outdoor_temperature = None
         for room in self._rooms.values():
-            room.update(temperature=None, temperature_source=None, status='waiting',
+            room.update(temperature=None, temperature_source=None, temperature_delta=None, status='waiting',
                         segment=None, last=None)
 
     def configure(self, settings):
@@ -129,13 +181,18 @@ class ThermalProfiles:
         return self._activity
 
     def _new_room(self, key, name):
-        return dict(key=key, name=name, temperature=None, temperature_source=None,
+        return dict(key=key, name=name, temperature=None, temperature_source=None, temperature_delta=None,
                     status='waiting', evidence={metric: [] for metric in METRICS},
                     cycles=0, segment=None, last=None)
 
     @staticmethod
     def _add(room, metric, value):
-        room['evidence'][metric].append(round(value, 6))
+        value = round(value, 6)
+        segment = room['segment']
+        if segment['conditions'] is not None:
+            value = dict(value=value, **deepcopy(segment['conditions']),
+                         duration_seconds=segment['points'][-1][0] - segment['points'][0][0])
+        room['evidence'][metric].append(value)
         del room['evidence'][metric][:-LIMIT]
 
     def _finish(self, room):
@@ -146,7 +203,7 @@ class ThermalProfiles:
         # A slope is endpoint change over independently reported measurements.
         slope = (points[-1][1] - points[0][1]) * 3600 / (points[-1][0] - points[0][0])
         if segment['heating']:
-            if slope > 0:
+            if slope >= 0:
                 self._add(room, 'heating_rate', slope)
                 room['cycles'] = min(1000000, room['cycles'] + 1)
             if segment['transition']:
@@ -156,7 +213,7 @@ class ThermalProfiles:
                 if reaction and reaction[0] - started <= 86400:
                     self._add(room, 'reaction_minutes', (reaction[0] - started) / 60)
         else:
-            if slope < 0:
+            if slope <= 0:
                 self._add(room, 'cooling_rate', slope)
             if segment['transition']:
                 started, baseline = segment['baseline']
@@ -196,6 +253,9 @@ class ThermalProfiles:
             identity = source.get('temperature_identity', origin)
             room['temperature_source'] = origin if _text(origin) else None
             room['temperature'] = temp if _number(temp, -50, 100) else None
+            room['temperature_delta'] = (temp - self._outdoor_temperature
+                if room['temperature'] is not None and self._outdoor_temperature is not None else None)
+            band = _band(room['temperature_delta'])
             reason = ('unknown_activity' if self._activity is None else
                       (source.get('invalid_reason') if source.get('invalid_reason') in
                        ('cube_unavailable', 'incomplete_coverage', 'unknown_temperature', 'stale_temperature')
@@ -216,12 +276,18 @@ class ThermalProfiles:
             segment = room['segment']
             if segment and any(old is not None and new is not None and abs(new - old) > limit
                                for old, new, limit in zip(segment['context'], context, (5, 3))):
-                room['segment'], room['last'], last = None, None, None
+                # Reset the learning window, not the independent-measurement
+                # watermark: cached room data cannot acquire new weather context.
+                room['segment'] = None
             elif segment:
                 segment['context'] = tuple(old if old is not None else new
                                            for old, new in zip(segment['context'], context))
             heating = self._activity and source['valve_opening'] > 0
             segment = room['segment']
+            if segment is not None and segment['condition_bin'] != band:
+                # Context changes are not heating transitions and cannot bridge
+                # cohorts, including when a cached value is seen inside the gate.
+                room['segment'] = segment = None
             if segment is None or segment['heating'] != heating:
                 transition = segment is not None
                 if segment is not None:
@@ -229,30 +295,51 @@ class ThermalProfiles:
                 # Cached current temperature is a transition baseline, never a new
                 # independent observation. Only genuinely newer measurements count.
                 segment = dict(heating=heating, transition=transition, points=[], context=context,
+                               condition_bin=band, conditions=None,
                                baseline=(now, temp))
                 room['segment'] = segment
             if gated or (last and at <= last[0]):
                 continue
             segment['points'].append((at, temp))
+            if band is not None:
+                if segment['conditions'] is None:
+                    # The transition baseline may be cached under older weather.
+                    # Only independently accepted measurements describe a cohort.
+                    segment['conditions'] = {key: [value, value] for key, value in (
+                        ('indoor', temp), ('outdoor', self._outdoor_temperature),
+                        ('delta', room['temperature_delta']))}
+                for key, value in (('indoor', temp), ('outdoor', self._outdoor_temperature),
+                                   ('delta', room['temperature_delta'])):
+                    pair = segment['conditions'][key]
+                    pair[0], pair[1] = min(pair[0], value), max(pair[1], value)
             # Cap live segment memory; long uninterrupted operation needs no unlimited history.
             if len(segment['points']) > 360:
                 del segment['points'][1]
             room['last'] = (at, temp, origin, deepcopy(identity))
         for key in self._rooms.keys() - present:
-            self._rooms[key].update(status='missing', temperature=None, segment=None, last=None)
+            self._rooms[key].update(status='missing', temperature=None, temperature_delta=None,
+                                    segment=None, last=None)
 
     def public_state(self):
         rooms = []
         for room in self._rooms.values():
             evidence = room['evidence']
-            count = min(len(evidence['heating_rate']), len(evidence['cooling_rate']))
             row = {field: room[field] for field in ('key', 'name', 'temperature',
-                   'temperature_source', 'cycles', 'status')}
-            row.update({metric: median(values) if values else None
-                        for metric, values in evidence.items()})
-            row['sample_counts'] = {metric: len(values) for metric, values in evidence.items()}
-            row['confidence'] = ('high' if count >= 10 else 'medium' if count >= 3 else
-                                 'low' if any(evidence.values()) else 'insufficient')
+                   'temperature_source', 'temperature_delta', 'cycles', 'status')}
+            row.update(_summary(evidence))
+            bands = sorted({_band(record['delta'][0]) for records in evidence.values()
+                            for record in records if isinstance(record, dict)})
+            profiles = [{**_summary({metric: [record for record in records
+                         if isinstance(record, dict) and _band(record['delta'][0]) == low]
+                         for metric, records in evidence.items()}), 'lower': low, 'upper': low+5}
+                        for low in bands]
+            current = _band(room['temperature_delta'])
+            row['current_condition'] = {'lower': current, 'upper': current+5} if current is not None else None
+            row['current_profile'] = next((deepcopy(profile) for profile in profiles
+                if profile['lower'] == current), _summary({metric: [] for metric in METRICS}))
+            row['condition_profiles'] = profiles
+            row['unconditioned_profile'] = _summary({metric: [record for record in records
+                if not isinstance(record, dict)] for metric, records in evidence.items()})
             rooms.append(row)
         return dict(settings=deepcopy(self.settings), activity=self._activity,
                     activity_estimated=self.settings['activity_mode'] == 'return_temperature',
@@ -261,14 +348,15 @@ class ThermalProfiles:
                     rooms=rooms)
 
     def dump(self):
-        return dict(version=1, settings=deepcopy(self.settings), rooms=[
+        return dict(version=2, settings=deepcopy(self.settings), rooms=[
             {field: deepcopy(room[field]) for field in ('key', 'name', 'evidence', 'cycles')}
             for room in self._rooms.values()])
 
     def load(self, data):
         """Restore validated summaries only, atomically; never restore a live segment."""
         try:
-            if not isinstance(data, dict) or set(data) != {'version', 'settings', 'rooms'} or type(data['version']) is not int or data['version'] != 1:
+            if (not isinstance(data, dict) or set(data) != {'version', 'settings', 'rooms'} or
+                    type(data['version']) is not int or data['version'] not in (1, 2)):
                 return False
             settings = thermal_settings(data['settings'])
             if not isinstance(data['settings'], dict) or set(data['settings']) != set(DEFAULTS):
@@ -283,10 +371,8 @@ class ThermalProfiles:
                         or not isinstance(row['evidence'], dict) or set(row['evidence']) != set(METRICS)):
                     return False
                 for metric, values in row['evidence'].items():
-                    low, high = ((-1800, 0) if metric == 'cooling_rate' else
-                                 (0, 1440) if metric == 'reaction_minutes' else
-                                 (0, 1800) if metric == 'heating_rate' else (0, 150))
-                    if not isinstance(values, list) or len(values) > LIMIT or any(not _number(value, low, high) for value in values):
+                    if (not isinstance(values, list) or len(values) > LIMIT or
+                            any(not _valid_observation(value, metric, data['version']) for value in values)):
                         return False
                 room = self._new_room(row['key'], row['name'])
                 room.update(evidence=deepcopy(row['evidence']), cycles=row['cycles'])

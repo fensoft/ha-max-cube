@@ -5,7 +5,15 @@
 import '../frontend/max-cube-tools.js';
 const rooms=[{key:'living',name:'Living room',demand:true,known:2,total:2,reason:'Current'},{key:'bedroom',name:'Bedroom',demand:false,known:1,total:1,reason:'Current'}];
 const state={rooms,thermal:{settings:{enabled:true,activity_mode:'return_temperature',activity_entity:'',activity_attribute:'',active_values:['on'],inactive_values:['off'],return_entity:'sensor.synthetic_return',outdoor_entity:'sensor.synthetic_outdoor',temperature_entities:{},return_on:35,return_off:30,activity_delay:180,stale_seconds:900},activity:true,activity_estimated:true,rooms:[{key:'living',name:'Living room',temperature:20.3,temperature_source:'MAX wall thermostat',heating_rate:1.2,cooling_rate:-0.35,reaction_minutes:8,residual_rise:0.3,cycles:4,confidence:'medium',status:'observing',sample_counts:{heating_rate:4,cooling_rate:4,reaction_minutes:3,residual_rise:2}},{key:'bedroom',name:'Bedroom',temperature:19.1,temperature_source:'MAX radiator temperature',heating_rate:null,cooling_rate:null,reaction_minutes:null,residual_rise:null,cycles:0,confidence:'insufficient',status:'waiting',sample_counts:{heating_rate:0,cooling_rate:0,reaction_minutes:0,residual_rise:0}}]}};
-const tools=document.querySelector('max-cube-tools');tools.update({user:{id:'synthetic',is_admin:true},states:{},callWS:async()=>state},{},'cube');await new Promise(resolve=>setTimeout(resolve,30));tools.stop();for(const section of tools.shadowRoot.querySelectorAll('section:not([data-thermal])'))section.hidden=true;
+state.thermal.outdoor_temperature=7.1;
+for(const room of state.thermal.rooms){
+ room.temperature_delta=room.temperature-state.thermal.outdoor_temperature;
+ room.current_condition={lower:10,upper:15};
+ room.current_profile={...room,ranges:{heating_rate:{indoor:[19,21],outdoor:[7,9],delta:[10,14],duration_seconds:[600,1200]}}};
+ room.condition_profiles=[{lower:10,upper:15,...room.current_profile}];
+ room.unconditioned_profile={heating_rate:null,cooling_rate:-.4,reaction_minutes:null,residual_rise:null,confidence:'low',sample_counts:{heating_rate:0,cooling_rate:2,reaction_minutes:0,residual_rise:0}};
+}
+const tools=document.querySelector('max-cube-tools');tools.update({user:{id:'synthetic',is_admin:true},states:{},callWS:async()=>state},{},'thermal');await new Promise(resolve=>setTimeout(resolve,30));tools.stop();for(const section of tools.shadowRoot.querySelectorAll('section:not([data-thermal])'))section.hidden=true;
 if(new URL(location.href).searchParams.has('expanded'))tools.shadowRoot.querySelector('[data-thermal] details').open=true;
 window.previewReady=true;
 </script>

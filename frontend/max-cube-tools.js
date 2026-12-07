@@ -1,3 +1,4 @@
+import {ThermalTable,THERMAL_TABLE_STYLE} from './max-thermal-table.js';
 import {english} from './max-localize.js';
 import {TEMPERATURES,VALVE} from './max-device-configuration.js';
 
@@ -35,7 +36,7 @@ export class MaxCubeTools extends HTMLElement{
   update(hass,model={},view='cube'){
     if(!customElements.get('ha-entity-picker')&&!this._pickerLoad)this._pickerLoad=(async()=>{const helpers=await window.loadCardHelpers?.();const card=helpers?.createCardElement({type:'entities',entities:[]});await card?.constructor.getConfigElement?.();})().catch(()=>{this._notice='Tools unavailable';this._paint();});
     const changed=this._hass?.connection!==hass.connection||this._hass?.user?.id!==hass.user?.id||this._model?.cubeId!==model.cubeId||this._hass?.user?.is_admin!==hass.user?.is_admin;
-    if(changed){this.stop();this._runtime=null;this._preview=null;this._snapshot=null;this._revision++;this._thermalDraft=false;this._thermalRoomInputs?.forEach(input=>input.closest('label').remove());this._thermalRoomInputs?.clear();for(const [key,input] of Object.entries(this._thermalInputs||{})){const value=thermalDefaults[key];if(input.type==='checkbox')input.checked=false;else input.value=Array.isArray(value)?value.join(', '):value;}this._draft=false;this._decisionDraft=false;this._decisionRooms=[];if(this._built){this._confirm.checked=false;this._decisionEnabled.checked=false;this._decisionEntity.value='';this._loaded.textContent='';this._paintPreview();}}
+    if(changed){this.stop();this._thermalTable?.reset();this._runtime=null;this._preview=null;this._snapshot=null;this._revision++;this._thermalDraft=false;this._thermalRoomInputs?.forEach(input=>input.closest('label').remove());this._thermalRoomInputs?.clear();for(const [key,input] of Object.entries(this._thermalInputs||{})){const value=thermalDefaults[key];if(input.type==='checkbox')input.checked=false;else input.value=Array.isArray(value)?value.join(', '):value;}this._draft=false;this._decisionDraft=false;this._decisionRooms=[];if(this._built){this._confirm.checked=false;this._decisionEnabled.checked=false;this._decisionEntity.value='';this._loaded.textContent='';this._paintPreview();}}
     this._hass=hass;this._model=model;this._view=view;
     this.hidden=hass.user?.is_admin!==true||!['cube','heating','thermal','backups','diagnostics'].includes(view);
     if(this.hidden){this.stop();return;}
@@ -53,7 +54,7 @@ export class MaxCubeTools extends HTMLElement{
   }
   _button(message,attribute,action){const el=node('button',this.t(message),{type:'button',[attribute]:''});el.dataset.message=message;el.addEventListener('click',()=>this._run(action));return el;}
   _build(){
-    this._built=true;this.shadowRoot.append(node('style',STYLE+TOOL_STYLE+THERMAL_STYLE+'[hidden]{display:none!important}[data-backups],[data-heating],[data-thermal]{display:grid;gap:16px}ha-entity-picker{display:block;width:100%;min-width:0}@media(max-width:520px){.room-table table{min-width:580px;table-layout:auto}.room-table th:nth-child(n){width:auto}}'));
+    this._built=true;this.shadowRoot.append(node('style',STYLE+TOOL_STYLE+THERMAL_STYLE+THERMAL_TABLE_STYLE+'[hidden]{display:none!important}[data-backups],[data-heating],[data-thermal]{display:grid;gap:16px}ha-entity-picker{display:block;width:100%;min-width:0}@media(max-width:520px){.room-table table{min-width:580px;table-layout:auto}.room-table th:nth-child(n){width:auto}}'));
     const cube=node('div',undefined,{'data-cube':''}),diagnostics=node('div',undefined,{'data-diagnostics':''});this.shadowRoot.append(cube,diagnostics);
     const section=(host,title,icon,subtitle)=>{const el=node('section');const heading=node('header'),symbol=node('ha-icon',undefined,{icon:icon||'mdi:format-list-bulleted'}),copy=node('div'),name=node('h2');name.append(this._label(title));copy.append(name);if(subtitle){const sub=node('p',undefined,{class:'muted'});sub.append(this._label(subtitle));copy.append(sub);}heading.append(symbol,copy);el.append(heading);host.append(el);return el;};
     const backups=node('div',undefined,{'data-backups':''}),heating=node('div',undefined,{'data-heating':''}),thermal=node('div',undefined,{'data-thermal':''});cube.append(backups,heating,thermal);
@@ -113,8 +114,8 @@ export class MaxCubeTools extends HTMLElement{
   }
   _buildThermal(card){
     this._thermalCard=card;card.dataset.thermal='';this._thermalInputs={};this._thermalRoomInputs=new Map();
-    this._thermalStatus=node('div',undefined,{class:'thermal-status','data-thermal-status':'',role:'status'});this._thermalResults=node('div',undefined,{class:'thermal-table','data-thermal-results':''});card.append(this._thermalStatus,this._thermalResults);
-    const details=node('details'),summary=node('summary');summary.append(this._label('Thermal settings'));details.append(summary);card.append(details);const form=node('form'),fields=node('div',undefined,{class:'fields thermal-fields'});details.append(form);form.append(fields);
+    this._thermalStatus=node('div',undefined,{class:'thermal-status','data-thermal-status':'',role:'status'});this._thermalResults=node('div',undefined,{class:'thermal-table','data-thermal-results':''});card.append(this._thermalStatus,this._thermalResults);this._thermalTable=new ThermalTable(this._thermalResults);
+    const details=node('details',undefined,{'data-thermal-settings':''}),summary=node('summary');summary.append(this._label('Thermal settings'));details.append(summary);card.append(details);const form=node('form'),fields=node('div',undefined,{class:'fields thermal-fields'});details.append(form);form.append(fields);
     for(const [key,message] of Object.entries(thermalLabels)){
       const label=node('label',undefined,key==='enabled'?{class:'enable-row'}:{});label.append(this._label(message));let input;
       if(key==='activity_mode'){input=node('select');for(const [value,text] of Object.entries(thermalModes)){const option=node('option',this.t(text),{value});option.dataset.message=text;input.append(option);}}
@@ -142,12 +143,7 @@ export class MaxCubeTools extends HTMLElement{
     const rooms=thermal?.rooms||[],choices=new Map([...(state.rooms||[]),...rooms].map(room=>[room.key,room.name]));for(const key of Object.keys(settings.temperature_entities))if(!choices.has(key))choices.set(key,key);for(const [key,input] of this._thermalRoomInputs)if(input.value&&!choices.has(key))choices.set(key,key);
     for(const [key,name] of choices){let input=this._thermalRoomInputs.get(key);if(!input){const label=node('label');label.append(node('span',name));input=this._entityPicker(['sensor'],'HA temperature sensor',()=>{this._thermalDraft=true;},true);input.setAttribute('name','temperature:'+key);input.addEventListener('input',()=>{this._thermalDraft=true;});label.append(input);this._thermalRoomHost.append(label);this._thermalRoomInputs.set(key,input);}else input.previousElementSibling.textContent=name;if(!this._thermalDraft&&this.shadowRoot.activeElement!==input)input.value=settings.temperature_entities[key]||'';}
     for(const [key,input] of this._thermalRoomInputs)if(!choices.has(key)&&this.shadowRoot.activeElement!==input){input.closest('label').remove();this._thermalRoomInputs.delete(key);}
-    const metric=(value,unit)=>typeof value==='number'&&Number.isFinite(value)?`${value.toLocaleString(this.lang,{maximumFractionDigits:2})} ${unit}`:'—';
-    this._table(this._thermalResults,['Room','Temperature / source','Heating (°C/h)','Cooling (°C/h)','Reaction (min)','Residual rise (°C)','Evidence / confidence'],rooms.map(room=>{
-      const counts=room.sample_counts||{},countText=Object.keys(counts).length?Object.entries(counts).map(([key,count])=>`${this.t({heating:'Heating',heating_rate:'Heating',cooling:'Cooling',cooling_rate:'Cooling',reaction:'Reaction',reaction_minutes:'Reaction',residual:'Residual rise',residual_rise:'Residual rise',overshoot:'Residual rise'}[key]||'Samples')}: ${safeValue(count)}`).join(' · '):this.t('Samples')+': —';
-      const source=thermalSources[room.temperature_source]?this.t(thermalSources[room.temperature_source]):room.temperature_source||this.t('Unavailable');
-      return [room.name,`${metric(room.temperature,'°C')} · ${source}`,metric(room.heating_rate,''),metric(room.cooling_rate,''),metric(room.reaction_minutes,''),metric(room.residual_rise,''),`${countText} · ${this.t('Cycles')}: ${safeValue(room.cycles)} · ${typeof room.confidence==='number'?room.confidence:this.t(thermalStatuses[room.confidence]||'Not enough evidence')} · ${this.t(thermalStatuses[room.status]||'Unavailable')}`];
-    }));
+    this._thermalTable.update(thermal,{t:this.t,lang:this.lang,sources:thermalSources,statuses:thermalStatuses});
   }
   download(){if(!this._snapshot)return;const url=URL.createObjectURL(new Blob([JSON.stringify(this._snapshot,null,2)+'\n'],{type:'application/json'}));const link=node('a',undefined,{href:url,download:'max-cube-configuration.json'});link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   _table(host,headers,rows,limit=200){host.replaceChildren();if(!rows.length){host.append(this._label('Not reported'));return;}const scroll=node('div',undefined,{class:'scroll',tabindex:'0'}),table=node('table'),head=node('tr'),thead=node('thead'),body=node('tbody');for(const text of headers)head.append(node('th',this.t(text),{scope:'col'}));thead.append(head);table.append(thead,body);for(const values of rows.slice(-limit)){const row=node('tr');for(const value of values)row.append(node('td',safeValue(value)));body.append(row);}scroll.append(table);host.append(scroll);}

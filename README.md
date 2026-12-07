@@ -35,6 +35,17 @@ The Cube uses plain MQTT over Ethernet, normally on **port 1883**. TLS and broke
 
 If your Cube still runs the original firmware, complete the [Recovery installation / migration instructions](https://github.com/fensoft/a-culfw/blob/v12.0.1/culfw/Devices/CUBe/RECOVERY.md#migration-and-hardware-status) first. Installing this integration does not itself replace the Cube firmware. You can install the panel before the Cube is ready.
 
+### Before the first flash: save your MAX configuration
+
+**Before J1 or any erase, use [MAX! home automation by Dmitry Kazakov](https://www.dmitry-kazakov.de/ada/max_home_automation.htm) while the original firmware still runs.**
+
+1. Open the tool on the Cube's LAN; select your Cube or add its IP manually.
+2. Wait for rooms, devices, weekly schedules and settings to load.
+3. Choose **Save configuration** and keep the exported **`.max`** file on your computer.
+4. Close the tool before flashing. After migration, preview the file in **Backups → Import backup (.max)**; restoration remains a separate reviewed action.
+
+This configuration export is not the original firmware or a full flash-memory dump.
+
 ## Install in Home Assistant
 
 [![Add MAX! Cube to Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fensoft&repository=ha-max-cube&category=integration)
@@ -173,6 +184,8 @@ These preferences are saved by the Cube and apply throughout the panel. Turning 
 
 Open **Backups → Import backup (.max)** and choose a supported binary export from [MAX! home automation](https://www.dmitry-kazakov.de/ada/max_home_automation.htm).
 
+To create that file before replacing the original firmware, follow [the configuration-backup steps above](#before-the-first-flash-save-your-max-configuration). This is the tool's **Save configuration** export, not a Home Assistant JSON snapshot or a raw memory dump.
+
 The preview matches devices by exact radio identity. Review the selected devices and operations:
 
 | Operation | What it changes |
@@ -291,9 +304,23 @@ are never used as room temperature. Sensor temperature units are converted to °
 Profiles show observed heating/cooling rates (°C/h), reaction delay (minutes),
 post-closure residual rise (°C), evidence counts and confidence. These are empirical
 responses, not physical thermal capacity, heating power or insulation ratings.
+The compact table shows results only for the room's **current indoor minus outdoor
+temperature band**, in 5 °C steps (for example, **10–15 °C** means from 10 up to,
+but not including, 15). Outdoor temperature shown above the table is the current reading, not the
+temperature at which historical evidence was learned. Missing fresh outdoor data
+or an unobserved current band leaves the four current metrics unknown; results
+from other conditions are never substituted. Expand **Observed temperature bands**
+under a room and choose a temperature-band tab to compare all four metrics, their independent observation counts,
+and the indoor/outdoor ranges actually observed for each metric. Older evidence
+and observations without outdoor data are shown separately under **Without outdoor
+context**, never assigned an invented temperature band. These profiles remain
+strictly passive: they do not predict temperatures or control heating.
 Only completed segments with enough distinct measurements contribute; repeated
-cached MQTT temperatures do not create new independent evidence. Flat temperatures
-may therefore leave a metric unavailable rather than create a misleading zero.
+cached MQTT temperatures do not create new independent evidence. Firmware with
+temperature-specific RF markers lets repeated equal temperatures count as distinct
+measurements: a completed stable segment can report **0 °C/h**. Reaction delay stays
+unknown if no rise is observed. Older firmware retains conservative value-change
+sampling; repeated MQTT publications alone never refresh measurement freshness.
 Large changes in return/outdoor temperature interrupt a segment; profiles do not
 claim weather normalization. Windows, stale/missing readings, incomplete radiator
 coverage and unknown activity interrupt learning. Missing contacts are not inferred

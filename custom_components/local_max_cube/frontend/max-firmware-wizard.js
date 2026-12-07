@@ -1,7 +1,8 @@
-import {createUiLocalizer,localizedError,translateError} from './localize-ui.js?v=fdbd9bcbc397';
-import {mountRecovery} from './app.js?v=fdbd9bcbc397';
-import {mountEthernetMqtt} from './max-mqtt-setup.js?v=fdbd9bcbc397';
-import {recoveryTemplate,mqttTemplate} from './firmware-templates.js?v=fdbd9bcbc397';
+import {createUiLocalizer,localizedError,translateError} from './localize-ui.js?v=f6041bb343e8';
+import {mountRecovery} from './app.js?v=f6041bb343e8';
+import {mountEthernetMqtt} from './max-mqtt-setup.js?v=f6041bb343e8';
+import {recoveryTemplate,mqttTemplate} from './firmware-templates.js?v=f6041bb343e8';
+import {configurationBackupGuide} from './backup-guide.js?v=f6041bb343e8';
 
 const MAC=/^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/;
 const LABELS=['Prepare','Flash','MQTT','Verify'];
@@ -49,6 +50,7 @@ export class FirmwareWizard {
     const t=this.ui.t;
     if(this.disposed)return;
     const locked=this.busy||this.connected;
+    const backupGuide=this.dialog.querySelector('[data-prepare-backup]');if(backupGuide)backupGuide.hidden=this.route!=='install';
     this.dialog.querySelector('[data-back]').disabled=this.step===0||locked;
     this.dialog.querySelector('[data-next]').disabled=!this.canNext();
     this.ui.text(this.dialog.querySelector('[data-next]'),()=>{
@@ -97,6 +99,7 @@ export class FirmwareWizard {
     }
     if(this.step===0){
       body.innerHTML=`<h3 data-i18n="Prepare your Cube and this PC">Prepare your Cube and this PC</h3><p data-i18n="Use desktop Chrome over HTTPS on the PC connected to the Cube with a USB data cable. Close KiTTY, SAM-BA and other programs using its serial port. No USB operation starts automatically.">Use desktop Chrome over HTTPS on the PC connected to the Cube with a USB data cable. Close KiTTY, SAM-BA and other programs using its serial port. No USB operation starts automatically.</p><p data-browser-status class="notice"></p><label class="wizard-route"><input type="radio" name="install-route" value="install" ${this.route==='install'?'checked':''}><span><strong data-i18n="Install or recover firmware">Install or recover firmware</strong><small data-i18n="For a Cube with the original firmware, or one in ROM recovery. You will open its case, use J1 to erase/unlock the chip, and explicitly flash a bootloader and application. Original firmware erasure is permanent.">For a Cube with the original firmware, or one in ROM recovery. You will open its case, use J1 to erase/unlock the chip, and explicitly flash a bootloader and application. Original firmware erasure is permanent.</small></span></label><label class="wizard-route"><input type="radio" name="install-route" value="mqtt" ${this.route==='mqtt'?'checked':''}><span><strong data-i18n="MQTT setup only">MQTT setup only</strong><small data-i18n="Skip flashing and configure MQTT over USB. For an ordinary firmware update, close this wizard and use the existing Firmware update tab to preserve settings.">Skip flashing and configure MQTT over USB. For an ordinary firmware update, close this wizard and use the existing Firmware update tab to preserve settings.</small></span></label>`;
+      const backup=document.createElement('div');backup.dataset.prepareBackup='';backup.innerHTML=configurationBackupGuide({initial:true});body.querySelector('p').after(backup);
       this.ui.text(body.querySelector('[data-browser-status]'),()=>{
         if(this.route==='update')return t('Updates run through Home Assistant over Ethernet. Normal / No credit mode is detected automatically. Keep the Cube powered and connected.');
         if(this.networkOptions.networkSetup)return isSecureContext&&!!navigator.serial?.requestPort?t('Web Serial is available. You will choose the USB port yourself at the relevant step. Ethernet MQTT setup is also available for an already-flashed Cube.'):t('Use desktop Chrome for USB flashing, or select already-installed firmware for Ethernet MQTT setup. Ethernet MQTT setup is also available for an already-flashed Cube.');

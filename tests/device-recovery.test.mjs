@@ -24,6 +24,8 @@ test('recovery requires live unambiguous compatible Cube, original identity and 
 
  test('unchanged native registry format supports the RX recovery firmware v13',()=>{const m=model();m.info.firmware='maxcube2ha-mqtt-13';assert.equal(recoveryReason(record,m),'');});
 
+test('temperature evidence protocol preserves native registry recovery compatibility',()=>{const m=model();m.info.firmware_protocol='maxcube2ha-mqtt-14';assert.equal(recoveryReason(record,m),'');});
+
 test('build versions use explicit protocol compatibility and keep unknown protocols blocked',()=>{
  for(const version of ['11','v11-dev-42','1.32.0-rc.1']){const m=model();m.info.firmware=version;m.info.firmware_protocol='maxcube2ha-mqtt-13';assert.equal(recoveryReason(record,m),'');}
  const m=model();m.info.firmware='maxcube2ha-mqtt-13';m.info.firmware_protocol='maxcube2ha-mqtt-99';assert.equal(recoveryReason(record,m),'Unsupported recovery firmware');

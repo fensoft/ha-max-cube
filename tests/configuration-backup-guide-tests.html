@@ -1,0 +1,47 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Configuration backup guidance tests</title><div id="sandbox"></div><pre id="results">Running…</pre>
+<script type="module">
+const results=[],assert=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
+try{
+ const built=new URL(location.href).searchParams.has('built'),manifest=built?await(await fetch('../distribution/asset-manifest.json')).json():null;
+ await import(built?'../distribution/max-name-import.js':'../frontend/max-name-import.js');
+ const {FirmwareWizard}=await import(built?'../distribution/max-firmware-wizard.js':'../frontend/max-firmware-wizard.js');
+ const plain=(m,v={})=>m.replace(/\{(\w+)\}/g,(_,key)=>v[key]??'{'+key+'}');
+ const escape=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const localizer={language:'en',direction:'ltr',t:plain,html:(m,v)=>escape(plain(m,v)),subscribe:()=>()=>{}};
+ let requests=0,writes=0;const serial=new EventTarget();serial.requestPort=async()=>{requests++;throw Error('USB must not open');};Object.defineProperty(navigator,'serial',{configurable:true,value:serial});
+ const importer=document.createElement(manifest?.elements['max-name-import']||'max-name-import');importer.localizer=localizer;document.querySelector('#sandbox').append(importer);
+ const hass={connected:true,user:{is_admin:true},states:{},callWS:async()=>{writes++;throw Error('No action expected');}};
+ const model={connected:false,cubeId:'',devices:[],rootEntities:{},entityRegistry:[],deviceRegistry:{},areas:[]};importer.update(hass,model);
+ const guide=importer.shadowRoot.querySelector('[data-max-backup-guide]');
+ assert(guide,'MAX configuration import includes a backup creation guide');
+ const url='https://www.dmitry-kazakov.de/ada/max_home_automation.htm',link=guide.querySelector('a');
+ assert(link?.href===url&&link.textContent.includes('Dmitry Kazakov'),'importer identifies and links the actual MAX! home automation exporter');
+ assert(link.target==='_blank'&&link.rel.includes('noopener')&&link.rel.includes('noreferrer'),'external guide link isolates its tab and does not send HA referrer');
+ assert(guide.querySelectorAll('ol li').length===5&&guide.textContent.includes('IP')&&guide.textContent.includes('Save configuration')&&guide.textContent.includes('.max'),'guide covers LAN selection, complete loading and the tool Save configuration export');
+ assert(guide.textContent.includes('close the tool before flashing')&&guide.textContent.includes('not firmware or a complete flash image'),'configuration export is distinct from firmware dump and tool is closed before flashing');
+ const disclosure=guide.querySelector('details'),summary=disclosure.querySelector('summary');disclosure.open=true;summary.focus();importer.render();
+ assert(importer.shadowRoot.querySelector('[data-max-backup-guide]')===guide&&disclosure.open&&importer.shadowRoot.activeElement===summary,'importer refresh preserves opened instructions and focused summary');
+ const french={...localizer,language:'fr',t:(m,v)=>m==='Create a .max backup'?'Créer une sauvegarde .max':plain(m,v)};importer.localizer=french;
+ assert(guide.querySelector('summary')===summary&&summary.textContent==='Créer une sauvegarde .max'&&disclosure.open&&importer.shadowRoot.activeElement===summary,'language changes translate persistent backup guidance without closing or disconnecting it');
+ importer.style.width='320px';assert(guide.scrollWidth<=guide.clientWidth+1,'backup instructions fit a narrow importer without sideways overflow');
+ const wizardHost=document.createElement('div');document.body.append(wizardHost);
+ const wizard=new FirmwareWizard(wizardHost,{allowed:()=>true,localizer,networkOptions:{networkSetup:async()=>{writes++;},updateFirmware:async()=>{writes++;}}});
+ let prepare=wizard.dialog.querySelector('[data-prepare-backup]');
+ assert(prepare&&!prepare.hidden&&prepare.textContent.includes('Before the first flash')&&prepare.textContent.includes('original firmware'),'first-install Prepare prominently requests backup before original firmware is erased');
+ assert(prepare.querySelector('details').open,'initial backup steps are visible before continuing');
+ assert(prepare.compareDocumentPosition(wizard.dialog.querySelector('[value=install]'))&Node.DOCUMENT_POSITION_FOLLOWING,'backup warning precedes initial-install route action');
+ const route=value=>{const radio=wizard.dialog.querySelector(`[name=install-route][value=${value}]`);radio.checked=true;radio.dispatchEvent(new Event('change'));};
+ route('mqtt');assert(prepare.hidden,'MQTT-only setup does not show an irrelevant first-flash warning');
+ route('update');assert(prepare.hidden,'installed-firmware Ethernet update does not demand original-firmware export');
+ route('install');assert(!prepare.hidden,'returning to initial install restores the backup reminder');
+ const wizardSummary=prepare.querySelector('summary');wizardSummary.focus();wizard.setLocalizer(french);
+ assert(prepare.querySelector('summary')===wizardSummary&&wizardSummary.textContent==='Créer une sauvegarde .max'&&prepare.querySelector('details').open,'wizard language change retains expanded backup instructions');wizard.setLocalizer(localizer);
+ wizard.dialog.querySelector('[data-next]').click();
+ const boundary=wizard.dialog.querySelector('[data-recovery] [data-max-backup-guide]'),prepared=wizard.dialog.querySelector('#prepared');
+ assert(boundary?.querySelector('a')?.href===url&&boundary.compareDocumentPosition(prepared)&Node.DOCUMENT_POSITION_FOLLOWING,'physical J1 erase preparation repeats the exporter link before erase confirmation');
+ assert(wizard.dialog.querySelector('#flash').disabled,'guidance does not bypass existing flash consent and validation');
+ assert(requests===0&&writes===0,'reading instructions and route navigation never use USB, broker, restore or flash operations');
+ wizard.close();importer.remove();wizardHost.remove();
+ window.testResult={passed:results.length,failed:0};document.querySelector('#results').textContent=results.join('\n');
+}catch(error){document.querySelector('#results').textContent=results.join('\n')+'\nFAIL '+error.stack;window.testResult={passed:results.length,failed:1,error:error.message};}
+</script>

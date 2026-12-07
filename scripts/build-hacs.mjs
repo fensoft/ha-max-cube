@@ -20,8 +20,8 @@ export async function buildHacs({output=join(root,'dist'),application,version,fi
   for(const file of ['max-localize.js','max-languages.js',...Object.keys(LANGUAGES).map(language=>`max-locale-${language}.json`)])await copyFile(join(root,'frontend',file),join(output,file));
   await copyFile(join(root,'web-flasher/localize-ui.js'),join(output,'localize-ui.js'));
   await copyFile(join(root,'frontend/max-rooms-panel.js'),join(output,'max-rooms-panel.js'));
-  for(const file of ['max-firmware-wizard.js','max-mqtt-setup.js','max-diagnostics.js','max-diagnostics-view.js','max-entity-controls.js','max-cube-card.js','max-cube-tools.js','max-cube-firmware.js','max-schedule-editor.js','max-schedule-profile.js','max-device-panel.js','max-device-configuration.js','max-backup-settings.js','max-name-import.js','max-name-import-core.js','max-settings-import-core.js','max-name-backup.js','max-device-recovery.js','LICENSE.eq3_max'])await copyFile(join(root,'frontend',file),join(output,file));
-  for(const file of ['firmware-templates.js','app.js','samba.js','release.js','mqtt.js','update.js'])await copyFile(join(root,'web-flasher',file),join(output,file));
+  for(const file of ['max-firmware-wizard.js','max-mqtt-setup.js','max-diagnostics.js','max-diagnostics-view.js','max-entity-controls.js','max-cube-card.js','max-cube-tools.js','max-thermal-table.js','max-cube-firmware.js','max-schedule-editor.js','max-schedule-profile.js','max-device-panel.js','max-device-configuration.js','max-backup-settings.js','max-name-import.js','max-name-import-core.js','max-settings-import-core.js','max-name-backup.js','max-device-recovery.js','LICENSE.eq3_max'])await copyFile(join(root,'frontend',file),join(output,file));
+  for(const file of ['firmware-templates.js','backup-guide.js','app.js','samba.js','release.js','mqtt.js','update.js'])await copyFile(join(root,'web-flasher',file),join(output,file));
   await copyFile(join(root,'LICENSE'),join(output,'LICENSE'));
   await copyFile(join(root,'NOTICE'),join(output,'NOTICE'));
   if(bytes){await writeFile(join(output,'CUBE_BL.bin'),bytes);

@@ -90,7 +90,8 @@ def collect(coordinator, settings):
                 report = finite(device.get('report_at'), 0, now)
                 if (reading is not None and measured is not None and report is not None
                         and device.get('available') and now-measured <= stale and now-report <= stale):
-                    readings.append((reading, min(measured, report), device['address']))
+                    readings.append((reading, measured,
+                                     device['address'] + ':' + str(device.get('_thermal_generation', 0))))
             source = 'MAX wall thermostat' if walls else 'MAX radiator temperature'
             identity = ','.join(sorted(address for _, _, address in readings))
             if readings:

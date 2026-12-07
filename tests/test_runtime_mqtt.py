@@ -73,8 +73,89 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.coordinator.available)
         self.now += 91
         self.assertFalse(self.coordinator.available)
-        self.ingest('max/bridge/info', {**self.info, 'mac_address': '00:22:33:44:55:66'})
+        self.ingest('max/bridge/info', {**self.info, 'mac_address': '00:22:33:44:66:77'})
         self.assertFalse(self.coordinator.available)
+
+    async def test_distinct_radio_measurements_refresh_stable_temperature_not_cached_replays(self):
+        await self.connect()
+        payload = {'current_temperature': 20, 'valve_position': 20,
+                   'temperature_sequence': 1, 'temperature_sample_tick': 1250,
+                   'temperature_age_seconds': 5}
+        self.ingest('max/ABCDEF/state', payload, True)
+        device = self.coordinator.devices['ABCDEF']
+        self.assertIsNone(device.get('_thermal_temperature_at'))
+        self.ingest('max/ABCDEF/state', payload)
+        self.assertIsNone(device.get('_thermal_temperature_at'))
+        self.now += 180
+        payload.update(temperature_sequence=2, temperature_sample_tick=23750)
+        self.ingest('max/ABCDEF/state', payload)
+        self.assertEqual(device['_thermal_temperature_at'], self.now - 5)
+        stamp = device['_thermal_temperature_at']
+        self.now += 60
+        self.ingest('max/ABCDEF/state', payload)
+        self.assertEqual(device['_thermal_temperature_at'], stamp)
+        self.ingest('max/ABCDEF/state', {**payload, 'temperature_sequence': 3,
+                    'temperature_sample_tick': 31250, 'temperature_age_seconds': 1000})
+        self.assertEqual(device['_thermal_temperature_at'], self.now - 1000)
+
+    async def test_measurement_metadata_invalid_or_missing_never_falls_back_to_value_change(self):
+        await self.connect()
+        good = {'current_temperature': 20, 'temperature_sequence': 2,
+                'temperature_sample_tick': 1250, 'temperature_age_seconds': 0}
+        self.ingest('max/ABCDEF/state', good)
+        device = self.coordinator.devices['ABCDEF']
+        for bad in ({'temperature_sequence': True}, {'temperature_age_seconds': -1},
+                    {'temperature_sample_tick': 1.5}, {'temperature_sequence': None}):
+            self.ingest('max/ABCDEF/state', {**good, **bad, 'current_temperature': 21})
+            self.assertIsNone(device.get('_thermal_temperature_at'))
+        self.ingest('max/ABCDEF/state', {'current_temperature': 22})
+        self.assertIsNone(device.get('_thermal_temperature_at'))
+
+    async def test_radio_marker_reset_changes_source_identity_and_retained_replay_stays_unusable(self):
+        await self.connect()
+        for suffix, value in [('room', 'Office'), ('availability', 'online'),
+                              ('attributes', {'device_type': 1, 'age_seconds': 0})]:
+            self.ingest('max/ABCDEF/' + suffix, value)
+        payload = {'current_temperature': 20, 'valve_position': 20,
+                   'temperature_sequence': 100, 'temperature_sample_tick': 30000,
+                   'temperature_age_seconds': 0}
+        self.ingest('max/ABCDEF/state', payload)
+        from custom_components.local_max_cube.thermal_runtime import collect
+        settings = self.coordinator.thermal.settings
+        before = collect(self.coordinator, settings)['rooms'][0]['temperature_identity']
+        self.now += 180
+        payload.update(temperature_sequence=1, temperature_sample_tick=50)
+        self.ingest('max/ABCDEF/state', payload)
+        after = collect(self.coordinator, settings)['rooms'][0]['temperature_identity']
+        self.assertNotEqual(before, after)
+        self.ingest('max/ABCDEF/state', payload, True)
+        self.now += 1
+        self.ingest('max/ABCDEF/state', payload)
+        self.assertIsNone(self.coordinator.devices['ABCDEF'].get('_thermal_temperature_at'))
+
+    async def test_stable_rf_measurements_reach_completed_thermal_profile_end_to_end(self):
+        await self.connect()
+        self.coordinator.hass.states = {'switch.heating': SimpleNamespace(state='on', attributes={})}
+        self.coordinator.configure_thermal({'enabled': True, 'activity_entity': 'switch.heating'})
+        self.ingest('max/ABCDEF/room', 'Office')
+        self.ingest('max/ABCDEF/availability', 'online')
+        self.ingest('max/ABCDEF/attributes', {'device_type': 1, 'age_seconds': 0})
+        start = self.now
+        for index, delta in enumerate((0, 180, 360, 540, 720)):
+            self.now = start + delta
+            self.ingest('max/bridge/info', {**self.info, 'uptime': 100 + delta})
+            self.ingest('max/ABCDEF/state', {'current_temperature': 20, 'valve_position': 30,
+                        'temperature_sequence': index + 1, 'temperature_sample_tick': 1250 + delta * 125,
+                        'temperature_age_seconds': 0})
+            self.ingest('max/ABCDEF/attributes', {'device_type': 1, 'age_seconds': 0})
+        self.coordinator.hass.states['switch.heating'].state = 'off'
+        self.now += 60
+        self.ingest('max/bridge/info', {**self.info, 'uptime': 880})
+        row = self.coordinator.public_state()['thermal']['rooms'][0]
+        self.assertEqual(row['heating_rate'], 0)
+        self.assertEqual(row['sample_counts']['heating_rate'], 1)
+        self.assertEqual(row['cycles'], 1)
+        self.assertIsNone(row['reaction_minutes'])
 
     async def test_unknown_payloads_secrets_and_cache_are_not_exposed(self):
         await self.connect()
