@@ -10,10 +10,17 @@ for(const room of state.thermal.rooms){
  room.temperature_delta=room.temperature-state.thermal.outdoor_temperature;
  room.current_condition={lower:10,upper:15};
  room.current_profile={...room,ranges:{heating_rate:{indoor:[19,21],outdoor:[7,9],delta:[10,14],duration_seconds:[600,1200]}}};
+ room.current_network={topology:'a'.repeat(64),own_open:1,own_total:1,own_opening_band:75,other_open:2,other_total:6,other_opening_band:100,return_band:40};room.network_context_required=true;room.current_profile.network=room.current_network;
  room.condition_profiles=[{lower:10,upper:15,...room.current_profile}];
+ room.context_profiles=room.condition_profiles;room.legacy_condition_profiles=[];
  room.unconditioned_profile={heating_rate:null,cooling_rate:-.4,reaction_minutes:null,residual_rise:null,confidence:'low',sample_counts:{heating_rate:0,cooling_rate:2,reaction_minutes:0,residual_rise:0}};
+ room.observed_summary={metrics:Object.fromEntries(['heating_rate','cooling_rate','reaction_minutes','residual_rise'].map(key=>{
+  const value=room[key]??room.unconditioned_profile[key],count=room[key]==null?(room.unconditioned_profile.sample_counts[key]||0):key==='heating_rate'?24:room.sample_counts[key];
+  return [key,{value,count,total_count:count,scope:room.key==='living'&&key==='cooling_rate'?'comparable':value==null?'none':'global',confidence:count>=10?'high':count>=3?'medium':'low',lower:value==null?null:Math.min(value*.8,value*1.2),upper:value==null?null:Math.max(value*.8,value*1.2)}];
+ })),influences:room.key==='living'?[{factor:'own_valves',metric:'heating_rate',status:'observed',change:.35,lower:25,upper:75,low_count:6,high_count:6,strata:2}]:[]};
 }
-const tools=document.querySelector('max-cube-tools');tools.update({user:{id:'synthetic',is_admin:true},states:{},callWS:async()=>state},{},'thermal');await new Promise(resolve=>setTimeout(resolve,30));tools.stop();for(const section of tools.shadowRoot.querySelectorAll('section:not([data-thermal])'))section.hidden=true;
+const tools=document.querySelector('max-cube-tools');if(new URL(location.href).searchParams.get('lang')==='fr'){const catalog=await(await fetch('../frontend/max-locale-fr.json')).json();tools.localizer={language:'fr',direction:'ltr',t:(m,v={})=>(catalog[m]||m).replace(/\{(\w+)\}/g,(_,k)=>v[k]??'{'+k+'}'),subscribe:()=>()=>{}};}tools.update({user:{id:'synthetic',is_admin:true},states:{},callWS:async()=>state},{},'thermal');await new Promise(resolve=>setTimeout(resolve,30));tools.stop();for(const section of tools.shadowRoot.querySelectorAll('section:not([data-thermal])'))section.hidden=true;
 if(new URL(location.href).searchParams.has('expanded'))tools.shadowRoot.querySelector('[data-thermal] details').open=true;
+if(new URL(location.href).searchParams.has('advanced')){const details=tools.shadowRoot.querySelector('[data-thermal-room-details]');details.open=true;details.querySelector('[data-thermal-advanced]').open=true;}
 window.previewReady=true;
 </script>

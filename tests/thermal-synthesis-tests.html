@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><title>Thermal synthesis</title><div id="fixture"></div><pre id="results"></pre>
+<script type="module">
+const results=[],assert=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
+try{
+ const built=new URL(location.href).searchParams.has('built'),{ThermalTable,THERMAL_TABLE_STYLE}=await import(built?'../distribution/max-thermal-table.js':'../frontend/max-thermal-table.js');
+ const root=document.querySelector('#fixture').attachShadow({mode:'open'}),style=document.createElement('style');style.textContent=':host{display:block;font:14px system-ui}*{box-sizing:border-box}[hidden]{display:none!important}'+THERMAL_TABLE_STYLE;root.append(style);const host=document.createElement('div');root.append(host);const table=new ThermalTable(host);
+ const item=(value,count=4,scope='global')=>({value,count,total_count:12,scope,confidence:'medium',lower:value-.1,upper:value+.1});
+ const room={key:'one',name:'Room',temperature:20,current_profile:{},status:'observing',current_network:null,network_context_required:true,context_profiles:Array.from({length:40},(_,i)=>({lower:i,upper:i+5,heating_rate:i})),observed_summary:{metrics:{heating_rate:item(.8),cooling_rate:item(-.2,3,'comparable'),reaction_minutes:item(null,0,'none'),residual_rise:item(0)},influences:[{factor:'own_valves',metric:'heating_rate',status:'observed',change:.3,lower:25,upper:75,low_count:6,high_count:6,strata:2},{factor:'other_radiators',status:'undetermined'},{factor:'return_temperature',status:'undetermined'},{factor:'outdoor_gap',status:'undetermined'}]}};
+ const state={settings:{enabled:true},outdoor_temperature:null,rooms:[room]},options={t:(m,v={})=>m.replace(/\{(\w+)\}/g,(_,k)=>v[k]??'{'+k+'}'),lang:'en',sources:{},statuses:{observing:'Learning'}};const update=()=>table.update(state,options);update();
+ const row=host.querySelector('[data-current-profile]'),details=host.querySelector('[data-thermal-room-details]'),advanced=details.querySelector('[data-thermal-advanced]');details.open=true;advanced.open=true;
+ assert(row.children[2].textContent.includes('+0.8'),'global history shown despite missing exact current/outdoor/network context');
+ assert(row.children[2].textContent.includes('Global history')&&row.children[3].textContent.includes('Similar observations'),'each metric labels its independent provenance');
+ assert(!host.querySelector('[role=tablist]')&&!host.querySelector('[role=tab]'),'advanced details do not enumerate forty cases');
+ assert(advanced.querySelectorAll('h3').length===3,'advanced has only balance, influences and limitations');
+ assert(advanced.textContent.includes('+0.3')&&advanced.textContent.includes('12 observations')&&advanced.textContent.includes('2 comparable groups'),'supported association reports signed effect and actual support');
+ assert(advanced.textContent.includes('Influence undetermined'),'unsupported effects remain undetermined');
+ assert(advanced.textContent.includes('not causes')&&advanced.textContent.includes('not live measurements'),'history and causal limitations explicit');
+ assert(!host.textContent.includes('Not enough measurements yet'),'no repeated insufficiency messages');
+ assert(details.textContent.includes('0 °C'),'real zero residual is not unknown');
+ const summary=advanced.querySelector('summary');summary.focus();const balance=advanced.querySelector('table');room.observed_summary.metrics.heating_rate=item(1.2,8);update();assert(root.activeElement===summary&&advanced.open&&details.open&&balance.isConnected,'telemetry preserves disclosure, focus and balance nodes');assert(row.children[2].textContent.includes('1.2'),'new summary patches visible values');
+ options.lang='fr';options.t=(m,v={})=>({'Global history — different conditions':'Historique global — conditions différentes'}[m]||m).replace(/\{(\w+)\}/g,(_,k)=>v[k]??'{'+k+'}');update();assert(row.children[2].textContent.includes('Historique global'),'provenance follows locale without reconnecting details');
+ for(const width of [260,320,390,900]){host.style.width=width+'px';await new Promise(r=>requestAnimationFrame(r));assert(host.scrollWidth<=host.clientWidth+1,'summary fits '+width);}
+ assert(getComputedStyle(balance).display==='table','wide advanced balance uses a compact four-row table');
+ for(const metric of Object.values(room.observed_summary.metrics)){metric.value=null;metric.count=0;metric.scope='none';}update();assert(row.children[2].textContent==='—'&&row.children[3].textContent==='—','unknown values are dashes, not invented history');assert(details.querySelector('[data-learning-empty]').textContent==='Learning in progress','one learning notice for empty room');
+ room.observed_summary=undefined;room.heating_rate=.5;room.sample_counts={heating_rate:2};update();assert(row.children[2].textContent.includes('0,5')&&row.children[2].textContent.includes('Historique global'),'older API aggregate remains explicitly historical');
+ window.testResult={passed:results.length,failed:0};
+}catch(error){results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};}
+document.querySelector('#results').textContent=results.join('\n');
+</script>

@@ -1,7 +1,7 @@
-import {Localizer} from './max-localize.js?v=905a5f4bb274';
-import {createUiLocalizer,translateError,localizedError} from './localize-ui.js?v=905a5f4bb274';
-import {FirmwareWizard} from './max-firmware-wizard.js?v=905a5f4bb274';
-import {loadGithubRelease,loadSignedRecovery} from './release.js?v=905a5f4bb274';
+import {Localizer} from './max-localize.js?v=ebb2210ca524';
+import {createUiLocalizer,translateError,localizedError} from './localize-ui.js?v=ebb2210ca524';
+import {FirmwareWizard} from './max-firmware-wizard.js?v=ebb2210ca524';
+import {loadGithubRelease,loadSignedRecovery} from './release.js?v=ebb2210ca524';
 
 const style=`
 :host{display:block;margin:0;height:100%;color:var(--primary-text-color,#e5edf5);font:inherit}
@@ -130,4 +130,4 @@ export class MaxCubeFirmware extends HTMLElement {
     };
   }
 }
-if(!customElements.get('max-cube-firmware-v905a5f4bb274'))customElements.define('max-cube-firmware-v905a5f4bb274',MaxCubeFirmware);
+if(!customElements.get('max-cube-firmware-vebb2210ca524'))customElements.define('max-cube-firmware-vebb2210ca524',MaxCubeFirmware);

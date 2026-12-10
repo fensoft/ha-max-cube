@@ -1,6 +1,6 @@
-import {Localizer,escapeHtml} from './max-localize.js?v=905a5f4bb274';
+import {Localizer,escapeHtml} from './max-localize.js?v=ebb2210ca524';
 /* Visual editor for the Cube's existing MQTT text entities. No radio writes until Save. */
-import {DAYS,parseDay,encodeDay,validateDay} from './max-schedule-profile.js?v=905a5f4bb274';
+import {DAYS,parseDay,encodeDay,validateDay} from './max-schedule-profile.js?v=ebb2210ca524';
 export {DAYS,parseDay,encodeDay,validateDay};
 const clone = (value) => value && value.map((slot) => ({...slot}));
 const escape = escapeHtml;
@@ -190,6 +190,6 @@ export class MaxScheduleEditor extends HTMLElement {
     el.addEventListener('lostpointercapture',cancel);
   }
 }
-if(!customElements.get('max-schedule-editor-v905a5f4bb274'))customElements.define('max-schedule-editor-v905a5f4bb274',MaxScheduleEditor);
+if(!customElements.get('max-schedule-editor-vebb2210ca524'))customElements.define('max-schedule-editor-vebb2210ca524',MaxScheduleEditor);
 
 export const MESSAGES=["Not submitted", "Sending", "Queued", "Queued \u00b7 waiting for radio credits", "Confirmed", "Failed / unconfirmed", "Stopped waiting. The submitted day may still complete; check its reported profile before retrying.", "The target entity changed. Batch stopped.", "Connection lost or schedule controls hidden. Check the submitted day before retrying.", "Radio request failed: {status}. Check for a partial write; resend the complete day to recover.", "Another command replaced this transfer. Check the profile before retrying.", "A concurrent schedule command interrupted this transfer.", "Radio transfer failed: {status}. Resend the complete day to recover a possible partial write.", "Batch stopped. Remaining days were not submitted.", "Target unavailable or hidden: {name}. Remaining days were not submitted.", "Reported schedule changed while editing {name} / {day}. Discard drafts and review the new profile.", "Command sequence telemetry is unavailable; cannot safely track this save.", "Confirmation not received within two hours. Check the profile before retrying.", "No fresh command sequence received within 30 seconds. Check the profile before retrying.", "Home Assistant could not submit the day.", "All changed days confirmed by radio acknowledgement.", "Copied into the local draft. Save to send changed days.", "Select destination thermostats and source days.", "Unknown source days cannot be copied. Create a profile for them first.", "Copied into drafts. Review the target list, then Save.", "Drafts discarded. No new command sent."];

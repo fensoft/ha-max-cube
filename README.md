@@ -364,17 +364,64 @@ are never used as room temperature. Sensor temperature units are converted to °
 Profiles show observed heating/cooling rates (°C/h), reaction delay (minutes),
 post-closure residual rise (°C), evidence counts and confidence. These are empirical
 responses, not physical thermal capacity, heating power or insulation ratings.
-The compact table shows results only for the room's **current indoor minus outdoor
-temperature band**, in 5 °C steps (for example, **10–15 °C** means from 10 up to,
-but not including, 15). Outdoor temperature shown above the table is the current reading, not the
-temperature at which historical evidence was learned. Missing fresh outdoor data
-or an unobserved current band leaves the four current metrics unknown; results
-from other conditions are never substituted. Expand **Observed temperature bands**
-under a room and choose a temperature-band tab to compare all four metrics, their independent observation counts,
-and the indoor/outdoor ranges actually observed for each metric. Older evidence
-and observations without outdoor data are shown separately under **Without outdoor
-context**, never assigned an invented temperature band. These profiles remain
+Compact room cards show observed heating and cooling as signed temperature changes
+in one hour, with each metric's observation count, support and historical scope.
+Missing results remain dashes, not zero, with one learning notice for a room with
+no completed observations. Reaction and residual rise stay under **View details**.
+**Advanced details** contains only an observation balance, observed influences and
+data limitations; it no longer enumerates every combination as a history tab.
+A shared network-data blocker is displayed once above the cards, naming rooms with
+incomplete radiator coverage and linking to Devices. Historical summaries remain
+available when live collection is paused or blocked, without claiming fresh data.
+
+Each metric uses at least three **similar historical observations** when available:
+same radiator topology/totals and room open count; indoor–outdoor gap band within
+5 °C, room opening within 25 percentage points, other open-radiator count within
+one, summed other opening within 100 points and return band within 10 °C. These
+are nearby historical conditions, not predictions for now. Without enough such
+observations, the card explicitly shows **Global history — different conditions**.
+Stale/missing live context cannot establish similarity. The calculation uses raw
+completed observations, not an average of case averages. Each metric has its own
+median, count and observed central range (interpolated quartiles, or extrema
+for fewer than four observations). Support is low below three, medium below ten
+and high from ten observations; this is not statistical proof or a prediction
+interval. Old unconditioned observations remain eligible for global history,
+never assigned an invented weather or network context. These profiles remain
 strictly passive: they do not predict temperatures or control heating.
+The system has one shared heating-activity source. Comparable room profiles also
+require fresh live valve positions from every known radiator, including radiators
+outside that room. They distinguish the room's number of open radiators and mean
+valve-opening band (25 percentage points), the number of open radiators elsewhere
+and their summed opening band (100 percentage points), and, when available, the
+common return-water temperature band (10 °C). A topology fingerprint prevents
+mixing different radiator/room assignments. Open means a reported position above
+zero; these percentages are valve positions, **not flow rates or power shares**.
+The Cube only sees its known MAX radiators: manual/unpaired circuits, pump changes
+and hydraulic balancing are not measured. The model learns observed responses
+under comparable conditions; it does not calculate the physical flow or watts.
+
+The advanced influence summary compares heating against room opening, other open
+radiators and return temperature, and cooling against the indoor–outdoor gap.
+It matches the other recorded condition bins, topology and indoor temperature,
+requires three observations per level in at least two disjoint matched groups,
+and only reports changes of at least 0.05 °C/h with at least 75% directional
+agreement. Missing return context, broad temperature ranges or conflicting
+comparisons cannot establish a trend. Counts and compared levels are shown;
+unsupported influences are grouped as undetermined. These are associations,
+not causal effects: unmeasured supply, pump, weather, occupancy or other changes
+can still confound them. No observations are deleted or changed by reporting.
+Missing/stale/retained-only valve data, or a configured return sensor with no
+fresh reading, blocks new learning rather than inventing evidence. Valid stable
+windows can finish when network context changes; the change itself does not invent
+a heating transition, reaction delay or new temperature measurement. The bounded
+schema-3 store accepts existing schema-1/2 histories without adding invented context.
+
+Return water remains optional. It can distinguish a cold from an already-warm
+network and separate observed operating regimes, but it does not reveal the supply
+temperature: changing the boiler's supply setting can still confound results.
+Neither return temperature alone nor valve-opening sums measure circulation,
+burner power or room power. A supply sensor and actual flow measurement would be
+needed to calculate water-side heat transfer; those are not inferred here.
 Only completed segments with enough distinct measurements contribute; repeated
 cached MQTT temperatures do not create new independent evidence. Firmware with
 temperature-specific RF markers lets repeated equal temperatures count as distinct

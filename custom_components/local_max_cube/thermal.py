@@ -2,7 +2,7 @@
 from copy import deepcopy
 import math
 import re
-from statistics import median
+from statistics import median, quantiles
 
 DEFAULTS = {
     'enabled': False, 'activity_mode': 'switch', 'activity_entity': '',
@@ -12,6 +12,44 @@ DEFAULTS = {
 }
 METRICS = ('heating_rate', 'cooling_rate', 'reaction_minutes', 'residual_rise')
 LIMIT = 128
+
+
+def _network_valid(value):
+    if not isinstance(value, dict) or set(value) != {'topology', 'own_total', 'own_open',
+            'own_opening_band', 'other_total', 'other_open', 'other_opening_band', 'return_band'}:
+        return False
+    if not isinstance(value['topology'], str) or not re.fullmatch('[0-9a-f]{64}', value['topology']):
+        return False
+    for prefix in ('own', 'other'):
+        total, opened = value[prefix+'_total'], value[prefix+'_open']
+        if (type(total) is not int or type(opened) is not int or
+                not (1 if prefix == 'own' else 0) <= total <= 256 or not 0 <= opened <= total):
+            return False
+    own, other, water = (value[key] for key in ('own_opening_band', 'other_opening_band', 'return_band'))
+    return (value['own_total'] + value['other_total'] <= 256 and
+            type(own) is int and own in (0, 25, 50, 75, 100) and
+            own <= 100*value['own_open']/value['own_total'] and
+            type(other) is int and 0 <= other <= value['other_open']*100 and other % 100 == 0 and
+            (water is None or type(water) is int and -50 <= water <= 150 and water % 10 == 0))
+
+
+def _network_context(source, water, require_water):
+    raw = source.get('network_context')
+    if not isinstance(raw, dict) or require_water and water is None:
+        return None
+    try:
+        own, other = raw['own_opening'], raw['other_opening']
+        if (not _number(own, 0, 100) or not _number(other, 0, raw['other_total']*100)
+                or not _number(raw['own_total'], 1, 256)
+                or own > 100*raw['own_open']/raw['own_total'] or other > 100*raw['other_open']
+                or (raw['own_open'] == 0) != (own == 0) or (raw['other_open'] == 0) != (other == 0)):
+            return None
+        result = {key: raw[key] for key in ('topology', 'own_total', 'own_open', 'other_total', 'other_open')}
+        result.update(own_opening_band=int(own//25)*25, other_opening_band=int(other//100)*100,
+                      return_band=int(water//10)*10 if water is not None else None)
+        return result if _network_valid(result) else None
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
 
 
 def _band(delta):
@@ -32,8 +70,9 @@ def _summary(evidence):
         values = [record['value'] if isinstance(record, dict) else record for record in records]
         result[metric] = median(values) if values else None
         contexts = [record for record in records if isinstance(record, dict)]
-        ranges[metric] = ({key: [min(record[key][0] for record in contexts),
-                                  max(record[key][1] for record in contexts)]
+        ranges[metric] = ({key: ([min(pair[0] for pair in pairs), max(pair[1] for pair in pairs)]
+                               if (pairs := [record[key] for record in contexts
+                                              if record[key] is not None]) else None)
                            for key in ('indoor', 'outdoor', 'delta')} if contexts else None)
         if contexts:
             durations = [record['duration_seconds'] for record in contexts]
@@ -46,22 +85,116 @@ def _summary(evidence):
     return result
 
 
+def _report_metric(records, total, scope):
+    values = sorted(record['value'] if isinstance(record, dict) else record for record in records)
+    count = len(values)
+    lower, upper = ((quantiles(values, n=4, method='inclusive')[0], quantiles(values, n=4, method='inclusive')[2])
+                    if count >= 4 else (values[0], values[-1]) if count else (None, None))
+    return dict(value=median(values) if count else None, count=count, total_count=total,
+                lower=lower, upper=upper,
+                scope=scope if count else 'none',
+                confidence='high' if count >= 10 else 'medium' if count >= 3 else 'low' if count else 'insufficient')
+
+
+def _comparable(record, delta, network):
+    """Nearby observed conditions, not an extrapolation into current conditions."""
+    if not isinstance(record, dict) or record.get('delta') is None or delta is None or network is None:
+        return False
+    old = record.get('network')
+    if old is None or any(old[key] != network[key] for key in ('topology', 'own_total', 'other_total', 'own_open')):
+        return False
+    if abs(_band(record['delta'][0]) - _band(delta)) > 5:
+        return False
+    for key, distance in (('own_opening_band', 25), ('other_open', 1), ('other_opening_band', 100), ('return_band', 10)):
+        a, b = old[key], network[key]
+        if a is None or b is None:
+            if a != b:
+                return False
+        elif abs(a-b) > distance:
+            return False
+    return True
+
+
+def _influence(records, factor, metric):
+    """Disjoint matched historical strata; associations only, never causal fits."""
+    result = dict(factor=factor, metric=metric, status='undetermined', change=None,
+                  low_count=0, high_count=0, strata=0, lower=None, upper=None)
+    strata = {}
+    for record in records:
+        if not isinstance(record, dict) or not record.get('network') or record.get('delta') is None:
+            continue
+        network = record['network']
+        if network['return_band'] is None or any(record[key][1]-record[key][0] > 2 for key in ('indoor', 'delta')):
+            continue
+        excluded = {'own_opening_band'} if factor == 'own_valves' else {'other_open', 'other_opening_band'} if factor == 'other_radiators' else {'return_band'} if factor == 'return_temperature' else set()
+        indoor = math.floor(sum(record['indoor']) / 4)
+        delta = _band(sum(record['delta']) / 2)
+        controls = tuple((key, value) for key, value in sorted(network.items()) if key not in excluded)
+        key = (indoor, None if factor == 'outdoor_gap' else delta, controls)
+        level = (network['own_opening_band'] if factor == 'own_valves' else
+                 (network['other_open'], network['other_opening_band']) if factor == 'other_radiators' else
+                 network['return_band'] if factor == 'return_temperature' else delta)
+        strata.setdefault(key, {}).setdefault(level, []).append(record['value'])
+    effects, lows, highs, low_count, high_count = [], [], [], 0, 0
+    for levels in strata.values():
+        supported = sorted(level for level, values in levels.items() if len(values) >= 3)
+        if len(supported) < 2:
+            continue
+        low, high = supported[0], supported[-1]
+        if factor == 'other_radiators' and (high[0] <= low[0] or high[1] < low[1]):
+            continue
+        effects.append(median(levels[high])-median(levels[low]))
+        low_count += len(levels[low])
+        high_count += len(levels[high])
+        lows.append(low[0] if isinstance(low, tuple) else low)
+        highs.append(high[0] if isinstance(high, tuple) else high)
+    if len(effects) < 2:
+        return result
+    change = median(effects)
+    agreement = sum(effect*change > 0 for effect in effects) / len(effects)
+    if abs(change) < .05 or agreement < .75:
+        return result
+    result.update(status='observed', change=round(change, 4), low_count=low_count,
+                  high_count=high_count, strata=len(effects), lower=min(lows), upper=max(highs))
+    return result
+
+
+def thermal_synthesis(evidence, delta, network, network_required):
+    """Bounded reporting derived from completed observations; persistence untouched."""
+    metrics = {}
+    for metric, records in evidence.items():
+        comparable = ([] if network_required and network is None else
+                      [record for record in records if _comparable(record, delta, network)])
+        selected = comparable if len(comparable) >= 3 else records
+        metrics[metric] = _report_metric(selected, len(records), 'comparable' if len(comparable) >= 3 else 'global')
+    influences = [_influence(evidence[metric], factor, metric) for factor, metric in (
+        ('own_valves', 'heating_rate'), ('other_radiators', 'heating_rate'),
+        ('return_temperature', 'heating_rate'), ('outdoor_gap', 'cooling_rate'))]
+    return dict(metrics=metrics, influences=influences)
+
+
 def _valid_observation(record, metric, version):
     low, high = ((-1800, 0) if metric == 'cooling_rate' else
                  (0, 1440) if metric == 'reaction_minutes' else
                  (0, 1800) if metric == 'heating_rate' else (0, 150))
     if not isinstance(record, dict):
         return _number(record, low, high)
-    if version != 2 or set(record) != {'value', 'indoor', 'outdoor', 'delta', 'duration_seconds'}:
+    fields = {'value', 'indoor', 'outdoor', 'delta', 'duration_seconds'}
+    if (version not in (2, 3) or set(record) not in (fields, fields | {'network'}) or
+            'network' in record and (version != 3 or not _network_valid(record['network']))):
         return False
     if not _number(record['value'], low, high) or not _number(record['duration_seconds'], 300, 1e12):
         return False
     for key, bounds in (('indoor', (-50, 100)), ('outdoor', (-80, 80)), ('delta', (-130, 180))):
         pair = record[key]
+        if key != 'indoor' and pair is None and version == 3 and 'network' in record:
+            continue
         if (not isinstance(pair, list) or len(pair) != 2 or
                 not all(_number(value, *bounds) for value in pair) or pair[0] > pair[1]):
             return False
     indoor, outdoor, delta = record['indoor'], record['outdoor'], record['delta']
+    if outdoor is None or delta is None:
+        return outdoor is None and delta is None
     return (_band(delta[0]) == _band(delta[1]) and
             indoor[0] - outdoor[1] - 1e-6 <= delta[0] <= delta[1] <= indoor[1] - outdoor[0] + 1e-6)
 
@@ -139,7 +272,7 @@ class ThermalProfiles:
         self._outdoor_temperature = None
         for room in self._rooms.values():
             room.update(temperature=None, temperature_source=None, temperature_delta=None, status='waiting',
-                        segment=None, last=None)
+                        segment=None, last=None, current_network=None, network_enabled=False)
 
     def configure(self, settings):
         if not isinstance(settings, dict):
@@ -183,7 +316,7 @@ class ThermalProfiles:
     def _new_room(self, key, name):
         return dict(key=key, name=name, temperature=None, temperature_source=None, temperature_delta=None,
                     status='waiting', evidence={metric: [] for metric in METRICS},
-                    cycles=0, segment=None, last=None)
+                    cycles=0, segment=None, last=None, current_network=None, network_enabled=False)
 
     @staticmethod
     def _add(room, metric, value):
@@ -191,6 +324,13 @@ class ThermalProfiles:
         segment = room['segment']
         if segment['conditions'] is not None:
             value = dict(value=value, **deepcopy(segment['conditions']),
+                         duration_seconds=segment['points'][-1][0] - segment['points'][0][0])
+            if segment.get('network') is not None:
+                value['network'] = deepcopy(segment['network'])
+        elif segment.get('network') is not None:
+            temperatures = [point[1] for point in segment['points']]
+            value = dict(value=value, indoor=[min(temperatures), max(temperatures)], outdoor=None,
+                         delta=None, network=deepcopy(segment['network']),
                          duration_seconds=segment['points'][-1][0] - segment['points'][0][0])
         room['evidence'][metric].append(value)
         del room['evidence'][metric][:-LIMIT]
@@ -256,6 +396,9 @@ class ThermalProfiles:
             room['temperature_delta'] = (temp - self._outdoor_temperature
                 if room['temperature'] is not None and self._outdoor_temperature is not None else None)
             band = _band(room['temperature_delta'])
+            room['network_enabled'] = 'network_context' in source
+            network = _network_context(source, self._return_temperature, bool(self.settings['return_entity']))
+            room['current_network'] = network
             reason = ('unknown_activity' if self._activity is None else
                       (source.get('invalid_reason') if source.get('invalid_reason') in
                        ('cube_unavailable', 'incomplete_coverage', 'unknown_temperature', 'stale_temperature')
@@ -274,6 +417,17 @@ class ThermalProfiles:
                                   or at - last[0] > self.settings['stale_seconds'])):
                 room['segment'], room['last'], last = None, None, None
             segment = room['segment']
+            if room['network_enabled'] and network is None:
+                room.update(segment=None, last=None)
+                continue
+            heating = self._activity and source['valve_opening'] > 0
+            network_changed = segment is not None and segment.get('network') != network
+            previous_heating = segment['heating'] if segment is not None else None
+            if network_changed:
+                # Close valid old conditions before adopting new valve/return
+                # context. Load changes alone are not heat-on/off transitions.
+                self._finish(room)
+                room['segment'] = segment = None
             if segment and any(old is not None and new is not None and abs(new - old) > limit
                                for old, new, limit in zip(segment['context'], context, (5, 3))):
                 # Reset the learning window, not the independent-measurement
@@ -282,23 +436,23 @@ class ThermalProfiles:
             elif segment:
                 segment['context'] = tuple(old if old is not None else new
                                            for old, new in zip(segment['context'], context))
-            heating = self._activity and source['valve_opening'] > 0
             segment = room['segment']
             if segment is not None and segment['condition_bin'] != band:
                 # Context changes are not heating transitions and cannot bridge
                 # cohorts, including when a cached value is seen inside the gate.
                 room['segment'] = segment = None
             if segment is None or segment['heating'] != heating:
-                transition = segment is not None
+                transition = (segment is not None or network_changed and previous_heating != heating)
                 if segment is not None:
                     self._finish(room)
                 # Cached current temperature is a transition baseline, never a new
                 # independent observation. Only genuinely newer measurements count.
                 segment = dict(heating=heating, transition=transition, points=[], context=context,
                                condition_bin=band, conditions=None,
+                               network=deepcopy(network), context_since=now,
                                baseline=(now, temp))
                 room['segment'] = segment
-            if gated or (last and at <= last[0]):
+            if gated or (last and at <= last[0]) or (network is not None and at < segment['context_since']):
                 continue
             segment['points'].append((at, temp))
             if band is not None:
@@ -318,7 +472,7 @@ class ThermalProfiles:
             room['last'] = (at, temp, origin, deepcopy(identity))
         for key in self._rooms.keys() - present:
             self._rooms[key].update(status='missing', temperature=None, temperature_delta=None,
-                                    segment=None, last=None)
+                                    segment=None, last=None, current_network=None)
 
     def public_state(self):
         rooms = []
@@ -328,9 +482,9 @@ class ThermalProfiles:
                    'temperature_source', 'temperature_delta', 'cycles', 'status')}
             row.update(_summary(evidence))
             bands = sorted({_band(record['delta'][0]) for records in evidence.values()
-                            for record in records if isinstance(record, dict)})
+                            for record in records if isinstance(record, dict) and record['delta'] is not None})
             profiles = [{**_summary({metric: [record for record in records
-                         if isinstance(record, dict) and _band(record['delta'][0]) == low]
+                         if isinstance(record, dict) and record['delta'] is not None and _band(record['delta'][0]) == low]
                          for metric, records in evidence.items()}), 'lower': low, 'upper': low+5}
                         for low in bands]
             current = _band(room['temperature_delta'])
@@ -338,8 +492,34 @@ class ThermalProfiles:
             row['current_profile'] = next((deepcopy(profile) for profile in profiles
                 if profile['lower'] == current), _summary({metric: [] for metric in METRICS}))
             row['condition_profiles'] = profiles
+            contexts = {}
+            for metric, records in evidence.items():
+                for record in records:
+                    if not isinstance(record, dict) or 'network' not in record:
+                        continue
+                    low, network = _band(record['delta'][0]) if record['delta'] is not None else None, record['network']
+                    identity = (low, tuple(sorted(network.items())))
+                    group = contexts.setdefault(identity, {'lower': low, 'upper': low+5 if low is not None else None,
+                        'network': deepcopy(network), 'evidence': {key: [] for key in METRICS}})
+                    group['evidence'][metric].append(record)
+            row['context_profiles'] = [{**{key: value for key, value in group.items() if key != 'evidence'},
+                                        **_summary(group['evidence'])} for group in contexts.values()]
+            row['current_network'] = deepcopy(room['current_network'])
+            row['network_context_required'] = room['network_enabled']
+            if room['network_enabled']:
+                row['current_profile'] = next((deepcopy(profile) for profile in row['context_profiles']
+                    if current is not None and profile['lower'] == current and profile['network'] == room['current_network']),
+                    _summary({metric: [] for metric in METRICS}))
+            row['legacy_condition_profiles'] = [{**_summary({metric: [record for record in records
+                         if isinstance(record, dict) and 'network' not in record and record['delta'] is not None and _band(record['delta'][0]) == low]
+                         for metric, records in evidence.items()}), 'lower': low, 'upper': low+5}
+                        for low in bands]
             row['unconditioned_profile'] = _summary({metric: [record for record in records
                 if not isinstance(record, dict)] for metric, records in evidence.items()})
+            live_context = self.settings['enabled'] and room['status'] == 'observing'
+            row['observed_summary'] = thermal_synthesis(evidence,
+                room['temperature_delta'] if live_context else None,
+                room['current_network'] if live_context else None, room['network_enabled'])
             rooms.append(row)
         return dict(settings=deepcopy(self.settings), activity=self._activity,
                     activity_estimated=self.settings['activity_mode'] == 'return_temperature',
@@ -348,7 +528,7 @@ class ThermalProfiles:
                     rooms=rooms)
 
     def dump(self):
-        return dict(version=2, settings=deepcopy(self.settings), rooms=[
+        return dict(version=3, settings=deepcopy(self.settings), rooms=[
             {field: deepcopy(room[field]) for field in ('key', 'name', 'evidence', 'cycles')}
             for room in self._rooms.values()])
 
@@ -356,7 +536,7 @@ class ThermalProfiles:
         """Restore validated summaries only, atomically; never restore a live segment."""
         try:
             if (not isinstance(data, dict) or set(data) != {'version', 'settings', 'rooms'} or
-                    type(data['version']) is not int or data['version'] not in (1, 2)):
+                    type(data['version']) is not int or data['version'] not in (1, 2, 3)):
                 return False
             settings = thermal_settings(data['settings'])
             if not isinstance(data['settings'], dict) or set(data['settings']) != set(DEFAULTS):

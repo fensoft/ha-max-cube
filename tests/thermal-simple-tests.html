@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple thermal cards</title><div id="fixture"></div><pre id="results"></pre>
+<script type="module">
+const results=[],assert=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
+try{
+ const built=new URL(location.href).searchParams.has('built'),{ThermalTable,THERMAL_TABLE_STYLE}=await import(built?'../distribution/max-thermal-table.js':'../frontend/max-thermal-table.js');
+ const root=document.querySelector('#fixture').attachShadow({mode:'open'}),style=document.createElement('style');style.textContent=THERMAL_TABLE_STYLE;root.append(style);const host=document.createElement('div');root.append(host);const table=new ThermalTable(host);
+ const n={topology:'a'.repeat(64),own_open:1,own_total:1,own_opening_band:75,other_open:2,other_total:6,other_opening_band:100,return_band:40};
+ const profile={heating_rate:.8,cooling_rate:-.2,reaction_minutes:8,residual_rise:.3,sample_counts:{heating_rate:4,cooling_rate:3},confidence:'medium'};
+ const room={key:'office',name:'Office',temperature:19.4,temperature_source:'MAX wall thermostat',status:'observing',current_condition:{lower:10,upper:15},current_profile:profile,current_network:n,network_context_required:true,context_profiles:[{...profile,lower:10,upper:15,network:n}],legacy_condition_profiles:[],unconditioned_profile:{}};
+ const state={settings:{enabled:true},activity:true,outdoor_temperature:7,return_temperature:45,rooms:[room]},t=(m,v={})=>m.replace(/\{(\w+)\}/g,(_,k)=>v[k]??'{'+k+'}');const options={t,lang:'en',sources:{},statuses:{observing:'Learning'}};const update=()=>table.update(state,options);update();
+ const row=host.querySelector('[data-current-profile]'),details=host.querySelector('[data-thermal-room-details]');
+ assert(row.textContent.includes('+0.8 °C in one hour')&&row.textContent.includes('−0.2 °C in one hour'),'primary rates use signed plain-language hourly changes');
+ assert(row.children[2].textContent.includes('Historical observations'),'older API observations have explicit historical provenance');
+ assert(!row.children[1].textContent.includes('Return')&&!row.children[1].textContent.includes('Indoor'),'technical conditions do not crowd the primary card');
+ assert(!details.open&&!details.querySelector('[data-thermal-advanced]').open,'details and advanced history start collapsed');
+ assert(details.querySelector('summary').textContent==='View details','each room has a simple details disclosure');
+ assert(details.querySelector('summary').getAttribute('aria-label').includes('Office')&&details.querySelector('[data-thermal-advanced] summary').getAttribute('aria-label').includes('Office'),'screen-reader disclosure names identify their room at both levels');
+ details.open=true;assert(details.textContent.includes('Starts warming after')&&details.textContent.includes('Rise after heating stops'),'secondary explanations live inside details');
+ assert(getComputedStyle(row.children[4]).display==='none'&&getComputedStyle(row.children[5]).display==='none','reaction and residual values are not primary metrics');
+ const summary=details.querySelector('summary');summary.focus();update();assert(root.activeElement===summary&&details.open,'polling preserves disclosure focus and open state');
+ room.current_profile={...profile,heating_rate:0};update();assert(row.children[2].textContent.startsWith('0 °C in one hour'),'a genuinely learned zero rate remains a known result');
+ state.rooms.push({...room,key:'living',name:'Living',status:'incomplete_coverage',current_network:null,current_profile:{}});room.current_network=null;room.current_profile={};update();
+ const banner=host.querySelector('[data-thermal-notice]');assert(!banner.hidden&&banner.textContent.includes('Missing valve data: Living'),'one global message identifies the blocking room');
+ assert(![...host.querySelectorAll('[data-current-profile]')].some(r=>r.textContent.includes('Network context unavailable')),'network blocker is not repeated on every card');
+ assert(row.children[2].textContent==='—'&&!row.children[2].textContent.includes('0.8'),'absent observations stay unknown rather than inventing a rate');
+ state.settings.enabled=false;update();assert(banner.textContent.includes('Learning paused'),'disabled learner is explicitly paused');
+ for(const width of [280,360,760,1100]){host.style.width=width+'px';await new Promise(r=>requestAnimationFrame(r));assert(host.scrollWidth<=host.clientWidth+1,'cards fit width '+width);}
+ window.testResult={passed:results.length,failed:0};document.querySelector('#results').textContent=results.join('\n');
+}catch(error){document.querySelector('#results').textContent=results.join('\n')+'\nFAIL '+error.stack;window.testResult={passed:results.length,failed:1,error:error.message};}
+</script>

@@ -114,7 +114,7 @@ class ThermalConditionTests(unittest.TestCase):
         self.assertEqual(self.row(model)['condition_profiles'], [])
         self.heat(model)
         saved = model.dump()
-        self.assertEqual(saved['version'], 2)
+        self.assertEqual(saved['version'], 3)
         restored = self.model()
         self.assertTrue(restored.load(saved))
         self.assertEqual(self.row(restored)['condition_profiles'], self.row(model)['condition_profiles'])

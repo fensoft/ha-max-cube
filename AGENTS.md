@@ -87,6 +87,12 @@ names and private installations.
   stale/gap conditions invalidate segments immediately, even inside sampling gates.
   Persist settings/summaries only; never resume a segment after restart. Pausing
   retains evidence, material settings changes clear it. Keep thermal listeners async.
+  Historical reporting is separate from fresh/current evidence: show per-metric
+  comparable summaries or explicitly global history, never a current prediction.
+  Derive medians/counts/quartiles from completed raw observations, not case medians.
+  Matched influence summaries are observational associations, never causal claims;
+  missing context, inadequate support or contradictory comparisons stay undetermined.
+  Preserve old profile API/storage while keeping advanced UI free of exhaustive case tabs.
 - Entity choices in Cube tools use native ha-entity-picker components, with
   switch/input_boolean/temperature-sensor filtering as appropriate. Handle native
   value-changed events as drafts only. Never recreate picker instances or reset

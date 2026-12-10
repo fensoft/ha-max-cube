@@ -1,46 +1,22 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thermal band tabs regression</title><div id="fixture"></div><pre id="results">Running…</pre>
+<!doctype html><meta charset="utf-8"><title>Thermal historical scope regression</title><div id="fixture"></div><pre id="results"></pre>
 <script type="module">
 const results=[],assert=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
 try{
- const built=new URL(location.href).searchParams.has('built');
- const {ThermalTable,THERMAL_TABLE_STYLE}=await import(built?'../distribution/max-thermal-table.js':'../frontend/max-thermal-table.js');
- const root=document.querySelector('#fixture').attachShadow({mode:'open'}),style=document.createElement('style');style.textContent=':host{display:block;font:14px system-ui}*{box-sizing:border-box}[hidden]{display:none!important}table{width:100%}'+THERMAL_TABLE_STYLE;root.append(style);
- const host=document.createElement('div');root.append(host);const table=new ThermalTable(host);
- const profile=(lower,value)=>({lower,upper:lower+5,heating_rate:value,cooling_rate:-.2,reaction_minutes:10,residual_rise:.3,sample_counts:{heating_rate:4,cooling_rate:3,reaction_minutes:2,residual_rise:1},confidence:'medium',ranges:{heating_rate:{indoor:[19,21],outdoor:[3,5],delta:[15,19],duration_seconds:[600,1200]}}});
- const room={key:'one',name:'First room',temperature:20,temperature_delta:16,current_condition:{lower:15,upper:20},current_profile:profile(15,.4),condition_profiles:[profile(10,.8),profile(15,.4)],unconditioned_profile:profile(0,1.5),status:'observing'};
- const other={...room,key:'two',name:'Second room',current_condition:{lower:10,upper:15},current_profile:profile(10,.8)};
- const thermal={outdoor_temperature:4,rooms:[room,other]};const options={t:(m,v={})=>m.replace(/\{(\w+)\}/g,(_,key)=>v[key]??'{'+key+'}'),lang:'en',sources:{},statuses:{observing:'Learning'}};
- const update=()=>table.update(thermal,options);update();
- const details=host.querySelector('[data-thermal-room-details="one"]');details.open=true;
- const tabs=()=>[...details.querySelectorAll('[role=tab]')],selected=()=>tabs().find(x=>x.getAttribute('aria-selected')==='true'),panels=()=>[...details.querySelectorAll('[role=tabpanel]')],visible=()=>panels().filter(x=>!x.hidden);
- assert(details.querySelector('[role=tablist]')&&tabs().length===3,'observed bands and contextless evidence are selectable tabs');
- assert(tabs().map(x=>x.textContent).join('|')==='10–15 °C|15–20 °C|Without outdoor context','tabs use readable ranges, never mathematical interval brackets');
- assert(selected().textContent==='15–20 °C'&&visible().length===1&&visible()[0].textContent.includes('0.4'),'history initially selects the learned current band and shows one panel');
- assert(selected().getAttribute('aria-controls')===visible()[0].id&&visible()[0].getAttribute('aria-labelledby')===selected().id,'selected tab and panel have bidirectional accessible associations');
- assert(tabs().filter(x=>x.tabIndex===0).length===1,'only the selected tab is in the keyboard tab order');
- tabs()[0].click();tabs()[0].focus();const original=tabs()[0],panel=visible()[0],scroll=panel.querySelector('.scroll');scroll.scrollLeft=40;const scrollLeft=scroll.scrollLeft;
- room.temperature=20.1;room.current_condition={lower:20,upper:25};room.current_profile=null;update();
- assert(selected()===original&&root.activeElement===original&&visible()[0]===panel&&scroll.isConnected&&scroll.scrollLeft===scrollLeft,'polling and current-band changes keep chosen history tab, focus and panel connected');
- assert(host.querySelector('[data-current-profile]').children[2].textContent==='—','choosing historical tabs never substitutes historical values in the current summary');
- scroll.focus();room.condition_profiles[0].heating_rate=.9;update();
- assert(visible()[0]===panel&&panel.querySelector('.scroll')===scroll&&root.activeElement===scroll&&panel.textContent.includes('0.9'),'new evidence patches the selected panel without replacing focused content');
- assert(host.querySelector('[data-thermal-room-details="two"] [role=tab][aria-selected=true]').textContent==='10–15 °C','each room keeps its own selected band');
- tabs()[2].click();assert(visible().length===1&&visible()[0].textContent.includes('1.5')&&selected().textContent==='Without outdoor context','contextless observations remain separate and available');
- selected().focus();selected().dispatchEvent(new KeyboardEvent('keydown',{key:'Home',bubbles:true}));
- assert(selected().textContent==='10–15 °C'&&root.activeElement===selected(),'Home activates and focuses the first tab');
- selected().dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));assert(selected().textContent==='15–20 °C','Right arrow moves to the next band');
- selected().dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true}));assert(selected().textContent==='Without outdoor context','End activates the last tab');
- selected().dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));assert(selected().textContent==='10–15 °C','arrow navigation wraps without scrolling the page');
- document.querySelector('#fixture').dir='rtl';selected().dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));assert(selected().textContent==='Without outdoor context','arrow navigation follows right-to-left direction');document.querySelector('#fixture').dir='ltr';
- tabs()[0].click();tabs()[0].focus();const before=tabs()[0];room.condition_profiles.unshift(profile(5,1.1));update();
- assert(selected()===before&&root.activeElement===before&&tabs()[0].textContent==='5–10 °C','inserting an earlier band does not detach or reset the selected tab');
- room.current_condition={lower:15,upper:20};room.current_profile=profile(15,.4);room.condition_profiles=room.condition_profiles.filter(x=>x.lower!==10);update();
- assert(!before.isConnected&&selected().textContent==='15–20 °C'&&root.activeElement===selected(),'removing the selected band moves focus to an available current band: '+JSON.stringify({oldConnected:before.isConnected,selected:selected()?.textContent,focused:root.activeElement?.textContent?.slice(0,60)}));
- const french=await(await fetch('../frontend/max-locale-fr.json')).json();options.lang='fr';options.t=(m,v={})=>(french[m]||m).replace(/\{(\w+)\}/g,(_,key)=>v[key]??'{'+key+'}');const focused=selected();update();assert(selected()===focused&&root.activeElement===focused&&tabs().at(-1).textContent==='Sans contexte extérieur','locale changes translate labels without resetting selection or focus');
- const ids=[...host.querySelectorAll('[role=tab],[role=tabpanel]')].map(x=>x.id);assert(new Set(ids).size===ids.length,'tab and panel IDs are unique across rooms');
- host.style.width='260px';await new Promise(r=>requestAnimationFrame(r));assert([...details.querySelectorAll('[role=tablist]')].every(x=>x.scrollWidth<=x.clientWidth+1),'mobile tabs wrap inside their room instead of overflowing horizontally');
- room.condition_profiles=[];update();assert(tabs().length===1&&selected().textContent==='Sans contexte extérieur'&&visible().length===1,'rooms with no contextual samples retain their contextless history');
- assert(!host.textContent.includes('[15, 20)'),'current and historical headings no longer expose mathematical interval notation');
- window.testResult={passed:results.length,failed:0};document.querySelector('#results').textContent=results.join('\n');
-}catch(error){document.querySelector('#results').textContent=results.join('\n')+'\nFAIL '+error.stack;window.testResult={passed:results.length,failed:1,error:error.message};}
+ const built=new URL(location.href).searchParams.has('built'),{ThermalTable,THERMAL_TABLE_STYLE}=await import(built?'../distribution/max-thermal-table.js':'../frontend/max-thermal-table.js');
+ const root=document.querySelector('#fixture').attachShadow({mode:'open'}),style=document.createElement('style');style.textContent='*{box-sizing:border-box}[hidden]{display:none!important}'+THERMAL_TABLE_STYLE;root.append(style);const host=document.createElement('div');root.append(host);const table=new ThermalTable(host);
+ const m=(value,scope)=>({value,count:4,scope,confidence:'medium'});
+ const one={key:'one',name:'First',temperature:20,current_condition:{lower:15,upper:20},condition_profiles:Array.from({length:25},(_,i)=>({lower:i*5,upper:i*5+5,heating_rate:i})),observed_summary:{metrics:{heating_rate:m(.8,'global'),cooling_rate:m(-.2,'comparable')},influences:[]},status:'observing'};
+ const two={...one,key:'two',name:'Second',observed_summary:{metrics:{heating_rate:m(.3,'comparable'),cooling_rate:m(-.1,'global')},influences:[]}};
+ const state={rooms:[one,two]},options={t:(m,v={})=>m.replace(/\{(\w+)\}/g,(_,k)=>v[k]??'{'+k+'}'),lang:'en',sources:{},statuses:{observing:'Learning'}};const update=()=>table.update(state,options);update();
+ assert(!host.querySelector('[role=tab]')&&!host.querySelector('[role=tabpanel]'),'historical bands no longer create case tabs or hidden case tables');
+ const details=host.querySelector('[data-thermal-room-details="one"]'),other=host.querySelector('[data-thermal-room-details="two"]');details.open=true;details.querySelector('[data-thermal-advanced]').open=true;
+ assert(details.querySelector('.thermal-detail-table').textContent.includes('Global history')&&other.querySelector('.thermal-detail-table').textContent.includes('Similar observations'),'each room retains independent selected historical provenance');
+ const scroll=details.querySelector('.scroll');scroll.focus();const balance=details.querySelector('table');one.current_condition={lower:30,upper:35};one.current_profile=null;update();assert(root.activeElement===scroll&&details.open&&balance.isConnected,'live band changes preserve focused historical synthesis');
+ one.observed_summary.metrics.heating_rate.value=.9;update();assert(balance.textContent.includes('0.9'),'new historical values patch the same table');
+ one.condition_profiles.unshift({lower:-5,upper:0,heating_rate:99});update();assert(!details.textContent.includes('99')&&details.querySelectorAll('table').length===1,'hidden case changes never invent or duplicate the selected summary');
+ const catalog=await(await fetch('../frontend/max-locale-fr.json')).json();options.lang='fr';options.t=(m,v={})=>(catalog[m]||m).replace(/\{(\w+)\}/g,(_,k)=>v[k]??'{'+k+'}');update();assert(root.activeElement===scroll&&details.open&&details.textContent.includes(options.t('Global history — different conditions')),'locale refresh preserves focus and translates historical scope');
+ host.style.width='260px';host.dir='rtl';await new Promise(r=>requestAnimationFrame(r));assert(host.scrollWidth<=host.clientWidth+1,'summary remains readable at narrow RTL widths');
+ state.rooms=[two];update();assert(details.isConnected,'focused expanded vanished room retains its historical disclosure');details.open=false;scroll.blur();update();assert(!details.isConnected,'unfocused closed missing room is removed');
+ window.testResult={passed:results.length,failed:0};
+}catch(error){results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};}document.querySelector('#results').textContent=results.join('\n');
 </script>

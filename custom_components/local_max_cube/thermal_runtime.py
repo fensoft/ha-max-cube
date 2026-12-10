@@ -1,5 +1,6 @@
 """Read-only HA/MQTT observations for empirical thermal profiles."""
 from datetime import datetime
+from hashlib import sha256
 from statistics import median
 
 from .runtime_models import finite
@@ -69,6 +70,22 @@ def collect(coordinator, settings):
     for device in coordinator.devices.values():
         key, _ = coordinator._room(device)
         grouped.setdefault(key, []).append(device)
+    # Include every known radiator, including unassigned rooms. Never interpret
+    # missing/retained valve telemetry as closed, or room maxima as total load.
+    network = []
+    for key, devices in grouped.items():
+        for device in devices:
+            if _device_type(device) not in (1, 2):
+                continue
+            opening = finite(device.get('state', {}).get('valve_position'), 0, 100)
+            stamp = finite(device.get('report_at'), max(0, now-stale), now)
+            fresh = bool(coordinator.available and device.get('available') and
+                         device.get('_thermal_state_live') and stamp is not None and opening is not None)
+            network.append((key, device['address'], opening if fresh else None))
+    topology = sha256(repr(sorted((key, address) for key, address, _ in network)).encode()).hexdigest()
+    network_valid = (0 < len(network) <= 256 and all(value is not None for _, _, value in network)
+        and not any(_device_type(device) is None for device in coordinator.devices.values())
+        and sum(room.get('total', 0) for room in coordinator.rooms) <= len(network))
     rooms = []
     for room in coordinator.rooms[:64]:
         key = room['key']
@@ -109,12 +126,19 @@ def collect(coordinator, settings):
         radiators = [d for d in members if _device_type(d) in (1, 2)]
         complete = complete and all(d.get('available') and
             finite(d.get('report_at'), max(0, now-stale), now) is not None for d in radiators)
+        own = [value for member, _, value in network if member == key]
+        other = [value for member, _, value in network if member != key]
+        network_context = (dict(topology=topology, own_total=len(own),
+            own_open=sum(value > 0 for value in own), own_opening=sum(own)/len(own),
+            other_total=len(other), other_open=sum(value > 0 for value in other),
+            other_opening=sum(other)) if network_valid and own else None)
         rooms.append({'key': key, 'name': room['name'], 'temperature': temperature,
             'temperature_at': stamp, 'temperature_source': source,
             'temperature_identity': identity,
             'invalid_reason': 'cube_unavailable' if not coordinator.available else
                               'incomplete_coverage' if not complete else 'unknown_temperature' if temperature is None else None,
             'valve_opening': room.get('valve_opening'), 'window_open': window_open,
+            'network_context': network_context,
             'valid': bool(coordinator.available and complete and temperature is not None)})
     return {'rooms': rooms, 'activity_value': value, 'return_temperature': water,
             'outdoor_temperature': outdoor}

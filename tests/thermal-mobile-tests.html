@@ -21,17 +21,17 @@ try{
  tools.update({user:{id:'synthetic',is_admin:true},states:{},callWS:async message=>{calls.push(message);return state;}},{},'thermal');
  await new Promise(resolve=>setTimeout(resolve,80));tools.stop();
  const root=tools.shadowRoot,host=root.querySelector('.thermal-context'),row=host.querySelector('[data-current-profile]'),details=host.querySelector('[data-thermal-room-details]');
- details.open=true;
+ details.open=true;details.querySelector('[data-thermal-advanced]').open=true;
  if(!params.has('preview')){
   for(const width of [320,360,390,430,700]){
    fixture.style.width=(width-24)+'px';await new Promise(resolve=>requestAnimationFrame(resolve));
    const bounds=host.getBoundingClientRect();
    assert([...host.querySelectorAll('.scroll')].every(e=>e.scrollWidth<=e.clientWidth+1),`all thermal content readable without sideways scrolling at ${width}px`);
    assert([...host.querySelectorAll('td')].filter(e=>e.getBoundingClientRect().height).every(e=>{const b=e.getBoundingClientRect();return b.left>=bounds.left-1&&b.right<=bounds.right+1;}),`every current and historical value stays inside the room at ${width}px`);
-   const cells=[...row.children].slice(2,6),b=cells.map(e=>e.getBoundingClientRect());
-   assert(Math.abs(b[0].top-b[1].top)<2&&b[2].top>b[0].bottom&&Math.abs(b[2].top-b[3].top)<2,`four current metrics form two readable columns at ${width}px`);
+   const cells=[...row.children].slice(2,4),b=cells.map(e=>e.getBoundingClientRect());
+   assert(Math.abs(b[0].top-b[1].top)<2&&Math.abs(b[0].width-b[1].width)<2,`two primary rates form readable equal columns at ${width}px`);
    const valueTops=cells.map(e=>{const n=[...e.childNodes].find(n=>n.nodeType===Node.TEXT_NODE),r=document.createRange();r.setStart(n,0);r.setEnd(n,n.textContent.length);return r.getBoundingClientRect().top;});
-   assert(Math.abs(valueTops[0]-valueTops[1])<2&&Math.abs(valueTops[2]-valueTops[3])<2,`paired metric values stay aligned when their labels wrap at ${width}px`);
+   assert(Math.abs(valueTops[0]-valueTops[1])<2,`paired metric values stay aligned when their labels wrap at ${width}px`);
    assert(cells.every(e=>parseFloat(getComputedStyle(e).fontSize)>=14),`current values retain readable type at ${width}px`);
    assert(cells.every(e=>(getComputedStyle(e,'::before').content||'').includes(e.dataset.label)&&e.dataset.label),`each current value has its localized mobile label at ${width}px`);
    assert(details.querySelector('summary').getBoundingClientRect().height>=44,`room disclosure has a touch-sized target at ${width}px`);
@@ -41,11 +41,12 @@ try{
   fixture.style.width='390px';details.querySelector('summary').focus();const original=details.querySelector('summary');await tools.refresh();
   assert(details.open&&original.isConnected&&root.activeElement===original,'mobile telemetry keeps the expanded room and focused disclosure');
   room.current_profile=empty;room.current_condition={lower:20,upper:25};await tools.refresh();
-  assert([...row.children].slice(2,6).every(e=>e.textContent==='—'),'missing current-condition metrics remain unknown, never historical substitutes');
+  assert(row.children[2].textContent==='—'&&row.children[3].textContent.includes('0,4')&&row.children[3].textContent.includes(t('Global history — different conditions')),'missing current context keeps available history explicitly global while unknown metrics stay dashes');
+  const sparseTops=[...row.children].slice(2,4).map(e=>{const n=[...e.childNodes].find(n=>n.nodeType===Node.TEXT_NODE),r=document.createRange();r.setStart(n,0);r.setEnd(n,n.textContent.length);return r.getBoundingClientRect().top;});assert(Math.abs(sparseTops[0]-sparseTops[1])<4,'unknown and known historical rates align at the top');
   room.temperature_source='sensor.synthetic_temperature_identifier_that_needs_to_wrap_on_a_small_screen';await tools.refresh();
   assert(host.querySelector('.scroll').scrollWidth<=host.querySelector('.scroll').clientWidth+1,'long source identifiers wrap instead of widening mobile cards');
   fixture.style.maxWidth='none';fixture.style.width='1000px';await new Promise(resolve=>requestAnimationFrame(resolve));
-  assert(getComputedStyle(row).display==='table-row','wide screens retain the comparison table');
+  assert(getComputedStyle(row).display==='grid','wide screens retain the same simple room cards');
   fixture.style.maxWidth='100%';fixture.style.width='320px';tools.localizer={language:'ar',direction:'rtl',t,subscribe:()=>()=>{}};await tools.refresh();
   assert(host.querySelector('.scroll').scrollWidth<=host.querySelector('.scroll').clientWidth+1,'narrow right-to-left layout has no sideways overflow');
   assert(calls.every(message=>message.type==='local_max_cube/runtime/state'),'responsive display never saves settings or sends heating commands');

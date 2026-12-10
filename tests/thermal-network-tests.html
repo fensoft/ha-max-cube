@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Thermal network synthesis</title><div id="fixture"></div><pre id="results"></pre>
+<script type="module">
+const results=[],assert=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
+try{
+ const built=new URL(location.href).searchParams.has('built'),{ThermalTable,THERMAL_TABLE_STYLE}=await import(built?'../distribution/max-thermal-table.js':'../frontend/max-thermal-table.js');
+ const root=document.querySelector('#fixture').attachShadow({mode:'open'}),style=document.createElement('style');style.textContent='*{box-sizing:border-box}'+THERMAL_TABLE_STYLE;root.append(style);const host=document.createElement('div');root.append(host);const table=new ThermalTable(host);
+ const network={topology:'a'.repeat(64),own_open:1,own_total:1,own_opening_band:25,other_open:2,other_total:4,other_opening_band:100,return_band:40};
+ const room={key:'one',name:'Room',temperature:20,temperature_delta:12,current_network:network,network_context_required:true,status:'observing',context_profiles:Array.from({length:30},(_,i)=>({lower:10,upper:15,network:{...network,other_open:i}})),observed_summary:{metrics:{heating_rate:{value:.6,count:8,total_count:20,scope:'comparable',confidence:'medium',lower:.4,upper:.8}},influences:[]}};
+ const state={settings:{enabled:true},outdoor_temperature:8,rooms:[room]},options={t:(m,v={})=>m.replace(/\{(\w+)\}/g,(_,k)=>v[k]??'{'+k+'}'),lang:'en',sources:{},statuses:{observing:'Learning'}};const update=()=>table.update(state,options);update();
+ const details=host.querySelector('[data-thermal-room-details]');details.open=true;details.querySelector('[data-thermal-advanced]').open=true;
+ assert(!details.querySelector('[role=tab]')&&details.querySelectorAll('.thermal-influences li').length===4,'network contexts become four bounded possible influences, not thirty cases');
+ assert(host.querySelector('[data-current-profile]').textContent.includes('Similar observations'),'server-selected comparable result is clearly historical');
+ room.current_network=null;room.observed_summary.metrics.heating_rate.scope='global';room.observed_summary.metrics.heating_rate.count=20;update();assert(!host.querySelector('[data-thermal-notice]').hidden,'missing live network context still blocks learning visibly');
+ assert(host.querySelector('[data-current-profile]').textContent.includes('Global history')&&host.querySelector('[data-current-profile]').textContent.includes('0.6'),'valid historical synthesis remains visible with explicit different-conditions label');
+ assert(!details.textContent.includes(network.topology),'opaque topology hashes are not user-facing cases');
+ assert(details.textContent.includes('Influence undetermined')&&!details.textContent.includes('Heating change:'),'absent comparison evidence never invents an influence');
+ state.settings.enabled=false;update();assert(host.querySelector('[data-thermal-notice]').textContent.includes('Learning paused')&&details.textContent.includes('0.6'),'pause retains historical synthesis');
+ host.style.width='280px';await new Promise(r=>requestAnimationFrame(r));assert(host.scrollWidth<=host.clientWidth+1,'network synthesis fits mobile');
+ window.testResult={passed:results.length,failed:0};
+}catch(error){results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};}document.querySelector('#results').textContent=results.join('\n');
+</script>

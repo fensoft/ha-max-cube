@@ -1,8 +1,8 @@
-import {ThermalTable,THERMAL_TABLE_STYLE} from './max-thermal-table.js?v=905a5f4bb274';
-import {RoomDemandTable,DEMAND_TABLE_STYLE} from './max-demand-table.js?v=905a5f4bb274';
-import {DecisionRulesEditor,RoomDemandEditor} from './max-decision.js?v=905a5f4bb274';
-import {english} from './max-localize.js?v=905a5f4bb274';
-import {TEMPERATURES,VALVE} from './max-device-configuration.js?v=905a5f4bb274';
+import {ThermalTable,THERMAL_TABLE_STYLE} from './max-thermal-table.js?v=ebb2210ca524';
+import {RoomDemandTable,DEMAND_TABLE_STYLE} from './max-demand-table.js?v=ebb2210ca524';
+import {DecisionRulesEditor,RoomDemandEditor} from './max-decision.js?v=ebb2210ca524';
+import {english} from './max-localize.js?v=ebb2210ca524';
+import {TEMPERATURES,VALVE} from './max-device-configuration.js?v=ebb2210ca524';
 
 const MAX_FILE_BYTES=512*1024;
 const node=(tag,text,attributes={})=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=String(text);for(const [key,value] of Object.entries(attributes))el.setAttribute(key,value);return el;};
@@ -187,5 +187,5 @@ export class MaxCubeTools extends HTMLElement{
     this._table(this._journal,['Radio address','Command','Value','Status','Sequence','Source','Updated'],(state.journal||[]).map(item=>[item.address,this._command(item),item.requested_value,this._status(item.status),item.sequence,sourceLabels[item.source]?this.t(sourceLabels[item.source]):item.source,typeof (item.updated_at??item.created_at)==='number'?new Date((item.updated_at??item.created_at)*1000).toLocaleString(this.lang):item.updated_at||item.created_at]));this._controls();
   }
 }
-if(!customElements.get('max-cube-tools-v905a5f4bb274'))customElements.define('max-cube-tools-v905a5f4bb274',MaxCubeTools);
+if(!customElements.get('max-cube-tools-vebb2210ca524'))customElements.define('max-cube-tools-vebb2210ca524',MaxCubeTools);
 export const MESSAGES=['Shared with Home Assistant','Current temperature','Target temperature',...Object.values(thermalModes),...Object.values(thermalLabels),...Object.values(thermalSources),...Object.values(thermalStatuses),'Thermal profiles','Passive observations only','Thermal settings','Room temperature overrides','Read-only · Return temperature ≠ power','Check thermal sources and thresholds','Estimated activity','Temperature / source','Heating (°C/h)','Cooling (°C/h)','Reaction (min)','Residual rise (°C)','Evidence / confidence','Heating','Cooling','Reaction','Residual rise','Samples','Cycles',...Object.values(decisionLabels),'Decision','Optional helper output','Enable helper output','Input boolean helper','Rooms','All rooms if none selected','Apply can change the helper state','Demand settings',...Object.values(statusLabels),...Object.values(commandLabels),...Object.values(weekdayLabels),...Object.values(sourceLabels),...Object.values(waitLabels),...roomLabels,...Object.values(settingLabels),'Configuration backup','Backups: manual restore only','Create backup','Refresh backups','Saved backups','Load backup','Download backup','Import configuration backup (JSON)','Preview restore','Confirm configuration restore','Restore configuration','Cancel remaining operations','Room heat demand','Fresh valve data required','Apply','Clock','Command queue','Command journal','ACK confirms delivery only','Operation failed','Backup loaded: preview required','Check thresholds and timeouts','Not reported','Radio address','Command','Before','After','Status','Tools unavailable','Room','Demand','Valve','Coverage','Unavailable','On','Off','Clock source','Last synchronization age','seconds','Sequence','Report age','Attempts','Wait reason','Value','Source','Updated','Clear name override'];
