@@ -1,0 +1,73 @@
+<!doctype html><meta charset="utf-8"><title>Decision rules regression</title><pre id="results">Running…</pre>
+<script type="module">
+const results=[],assert=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
+try{
+ customElements.define('ha-entity-picker',class extends HTMLElement{constructor(){super();this.value='';}});
+ const built=new URL(location.href).searchParams.has('built');
+ const manifest=built?await(await fetch('../custom_components/local_max_cube/frontend/asset-manifest.json')).json():null;
+ await import(built?'../custom_components/local_max_cube/frontend/max-cube-tools.js?decision='+manifest.revision:'../frontend/max-cube-tools.js?decision=20261209');
+ const calls=[],state={rooms:[{key:'a',name:'Room A'}],decision:{generation:1,settings:{mode:'disabled',enabled:false,entity_id:'',rooms:[],strategy:'rules'},rooms:[],status:'disabled'},demand_settings:{}};
+ const hass={user:{id:'admin',is_admin:true},states:{'switch.heating':{state:'off'}},callWS:async message=>{calls.push(message);if(message.type.endsWith('runtime/state'))return state;if(message.type.endsWith('demand/configure')){state.demand_settings=message.settings;return {};}if(message.type.endsWith('decision/configure')){state.decision.settings={...state.decision.settings,...message.settings};state.decision.generation++;return state.decision;}if(message.type.endsWith('decision/activate')){state.decision.settings.mode='active';state.decision.settings.enabled=true;return state.decision;}if(message.type.endsWith('backup/list'))return {backups:[]};throw Error('unexpected');}};
+ const tools=document.createElement(manifest?.elements['max-cube-tools']||'max-cube-tools');document.body.append(tools);tools.update(hass,{},'heating');await new Promise(resolve=>setTimeout(resolve,30));await tools.refresh();
+ const root=tools.shadowRoot,target=root.querySelector('[data-decision-entity]');
+ const native=root.querySelector('[data-rooms]');
+ assert(native&&root.querySelector('[data-heating]').querySelectorAll('[data-rooms]').length===1&&!root.querySelector('[data-decision-results]'),'Heating has one authoritative room table and no second decision table');
+ assert(root.querySelector('[data-demand-rules]')?.closest('section')===native.closest('section'),'room rules belong to Demande');
+ assert(!root.querySelector('[name=strategy]')&&!root.querySelector('[data-decision-field=criterion]'),'Decision has no strategy or room criterion');
+ assert(root.querySelector('[data-demand-field=criterion]').value==='auto'&&root.querySelector('[data-demand-field=delay_seconds]').value==='120','older default demand is automatic wall priority with room stability');
+ assert(target.includeDomains.includes('switch')&&target.includeDomains.includes('input_boolean'),'native picker accepts relay and helper');
+ target.value='switch.heating';target.dispatchEvent(new CustomEvent('value-changed',{detail:{value:target.value}}));
+ assert(!root.querySelector('[data-decision-enabled]'),'simulation needs no enable checkbox');
+ const field=name=>root.querySelector(`[data-demand-field="${name}"], [data-decision-field="${name}"]`);
+ assert(field('valve_on')&&field('gap_on')&&field('sum_on'),'independent valve, temperature and sum thresholds are editable');
+ field('valve_on').value='35';field('valve_on').dispatchEvent(new Event('input'));
+ root.querySelector('[data-demand-rules]').open=true;root.querySelector('[data-demand-room="a"]').open=true;
+ const override=root.querySelector('[data-demand-override="a"]');override.checked=true;override.dispatchEvent(new Event('change'));
+ const roomField=root.querySelector('[data-demand-room="a"] [name="gap_on"]');roomField.value='.8';roomField.dispatchEvent(new Event('input'));roomField.focus();
+ await tools.refresh();
+ assert(field('valve_on').value==='35'&&roomField.value==='.8'&&roomField.isConnected&&root.activeElement===roomField,'telemetry preserves connected rule drafts and focus');
+ assert(!calls.some(call=>call.type.endsWith('decision/configure')),'draft changes never configure or actuate');
+ await tools.configureDemand();
+ const roomSave=calls.find(call=>call.type.endsWith('demand/configure'));
+ assert(roomSave.settings.room_rules.a.gap_on===.8&&roomSave.settings.valve_on===35&&!('sum_on' in roomSave.settings),'room Apply saves only shared room settings');
+ await tools.configureDecision();
+ const save=calls.find(call=>call.type.endsWith('decision/configure'));
+ assert(save.settings.mode==='simulation'&&save.settings.entity_id==='switch.heating','Apply only saves simulation');
+ assert(!('room_rules' in save.settings)&&!('criterion' in save.settings)&&!('strategy' in save.settings),'global Apply excludes all room rules');
+ const activate=root.querySelector('[data-decision-activate]');assert(activate&&!activate.disabled,'saved simulation exposes separate activation');activate.click();await new Promise(resolve=>setTimeout(resolve,30));
+ assert(calls.some(call=>call.type.endsWith('decision/activate')&&call.entity_id==='switch.heating'&&call.generation===2),'activation explicitly pins saved target and generation');
+ const pause=root.querySelector('[data-decision-pause]');assert(pause&&!pause.hidden,'active output can be suspended independently of simulation');await tools.pauseDecision();assert(calls.filter(call=>call.type.endsWith('decision/configure')).at(-1).settings.mode==='simulation','suspension keeps simulation available');
+ const originalWS=hass.callWS;let release;hass.callWS=async message=>{if(message.type.endsWith('decision/configure'))await new Promise(resolve=>{release=resolve;});return originalWS(message);};
+ field('sum_on').value='4.5';field('sum_on').dispatchEvent(new Event('input'));const saving=tools.configureDecision();
+ field('sum_on').value='6';field('sum_on').dispatchEvent(new Event('input'));release();await saving;
+ assert(tools._decisionDraft&&field('sum_on').value==='6','late Apply response never overwrites newer global edits');
+ hass.callWS=originalWS;await tools.configureDecision();
+ hass.callWS=async message=>{if(message.type.endsWith('demand/configure'))await new Promise(resolve=>{release=resolve;});return originalWS(message);};
+ field('valve_on').value='45';field('valve_on').dispatchEvent(new Event('input'));const roomSaving=tools.configureDemand();
+ field('valve_on').value='60';field('valve_on').dispatchEvent(new Event('input'));release();await roomSaving;
+ assert(tools._draft&&field('valve_on').value==='60','late room Apply never overwrites newer shared room edits');
+ hass.callWS=originalWS;await tools.configureDemand();
+ const beforeInvalid=calls.filter(call=>call.type.endsWith('demand/configure')).length;
+ field('stale_seconds').value='-1';field('stale_seconds').dispatchEvent(new Event('input'));await tools.configureDemand();
+ assert(calls.filter(call=>call.type.endsWith('demand/configure')).length===beforeInvalid,'out-of-range room freshness is rejected before saving');
+ field('stale_seconds').value='900';field('stale_seconds').dispatchEvent(new Event('input'));await tools.configureDemand();
+ state.decision={...state.decision,uncertain:true,desired_state:'off',target_state:null,status:'unavailable',reason:'Stop requested, not confirmed',rooms:[{key:'a',name:'Room A',demand:null,valve_opening:12,temperature_deficit:null,rule:{criterion:'both',room_combine:'and'}}]};await tools.refresh();
+ assert(root.querySelector('[data-decision-status]').textContent.includes('Stop requested, not confirmed'),'missing relay never appears confirmed OFF');
+ state.rooms=[{key:'a',name:'A room with a long translated name',demand:true,source:'wall_thermostat',current_temperature:18,target_temperature:20,temperature_deficit:2,rule:{criterion:'auto'},known:1,total:2,reason:'Pending',warnings:['Device unavailable']}];await tools.refresh();assert(native.isConnected,'polling preserves the shared results host');
+ state.rooms[0].source='combined';state.rooms[0].temperature_source='wall:ABCDEF';await tools.refresh();assert(native.querySelector('[data-demand-fact=Criterion]').title.includes('Valves + thermostat'),'combined source identifies valves and the actual temperature source');
+ state.rooms[0].source='radiator_temperature';state.rooms[0].temperature_source='radiators:ABCDEF';await tools.refresh();assert(native.querySelector('[data-demand-fact=Criterion]').title.includes('Temperature'),'radiator temperature fallback is not displayed as unavailable');
+ assert(native.textContent.includes('18')&&native.textContent.includes('20')&&native.querySelector('[data-demand-fact=Criterion]').title.includes('Thermostat / valves')&&native.querySelector('[data-column=Status]').title.includes('Device unavailable'),'one shared table exposes backend temperature, target, criterion and coverage warning');
+ assert(!root.querySelector('[data-decision-status]').parentElement.querySelector('table'),'Decision has no duplicate per-room results');
+ for(const width of [280,360,600,1100]){
+  tools.style.width=width+'px';await new Promise(resolve=>requestAnimationFrame(resolve));
+  assert(root.querySelector('[data-decision-rules]').scrollWidth<=width,'rule editor fits width '+width);
+  for(const selector of ['[data-rooms]']){
+   const host=root.querySelector(selector),table=host.querySelector('table'),row=host.querySelector('tbody tr');
+   assert(host.scrollWidth<=host.clientWidth+1&&table.scrollWidth<=host.clientWidth+1,'heating results do not scroll sideways at '+width+' '+selector);
+   if(width<=600){assert(getComputedStyle(row).display==='grid','mobile rooms become labeled cards at '+width+' '+selector);assert([...row.querySelectorAll('td')].every(cell=>cell.dataset.label),'mobile card values retain translated labels');}
+  }
+ }
+ tools.stop();window.testResult={passed:results.length,failed:0};
+}catch(error){results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};}
+document.querySelector('#results').textContent=results.join('\n');
+</script>

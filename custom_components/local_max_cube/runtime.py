@@ -7,7 +7,8 @@ import re
 from time import time
 
 from .const import DOMAIN
-from .runtime_models import COMMANDS, CommandJournal, Decision, HeatingDemand, finite
+from .runtime_models import COMMANDS, CommandJournal, finite
+from .decision import Decision, RoomDemand, migrate_heating
 from .thermal import ThermalProfiles
 from .thermal_measurements import observe as observe_temperature
 
@@ -52,7 +53,7 @@ class Coordinator:
         self.info = {}
         self.devices = {}
         self.journal = CommandJournal()
-        self.demand = HeatingDemand()
+        self.demand = RoomDemand()
         self.decision = Decision()
         self.thermal = ThermalProfiles()
         self._thermal_sources_unsub = None
@@ -109,7 +110,7 @@ class Coordinator:
             self._store.async_delay_save(self._stored_state, 30)
 
     def _stored_state(self):
-        return {'devices': deepcopy(list(self.devices.values())), 'cube': deepcopy(self.info),
+        return {'heating_schema': 2, 'devices': deepcopy(list(self.devices.values())), 'cube': deepcopy(self.info),
                 'demand_settings': self.demand.settings, 'decision_settings': deepcopy(self.decision.settings),
                 'thermal': self.thermal.dump(),
                 'journal': self.journal.public_entries()}
@@ -152,9 +153,10 @@ class Coordinator:
                             safe['backup'] = normalize_device({'address': record['address'], 'backup': record['backup']})['backup']
                     self.devices[record['address']] = safe
             with suppress(ValueError):
-                self.demand.configure(cached.get('demand_settings', {}))
-            with suppress(ValueError):
-                self.decision.configure(cached.get('decision_settings', {}))
+                shared, output = migrate_heating(cached.get('demand_settings', {}),
+                    cached.get('decision_settings', {}), schema=cached.get('heating_schema', 1))
+                demand, decision = RoomDemand(shared), Decision(output)
+                self.demand, self.decision = demand, decision
             self.thermal.load(cached.get('thermal'))
             for row in cached.get('journal', [])[:200]:
                 if isinstance(row, dict) and _address(row.get('address')):
@@ -232,16 +234,38 @@ class Coordinator:
         self._decision_output_unsub = async_track_state_change_event(
             self.hass, [self.decision.settings['entity_id']], changed)
 
+    def configure_demand(self, settings):
+        candidate = RoomDemand(self.demand.settings)
+        candidate.configure(settings)
+        if candidate.settings == self.demand.settings:
+            return deepcopy(self.demand.settings)
+        self.demand = candidate
+        # A shared rule change affects both HA room values and global output.
+        # Invalidate queued commands and never keep active old-rule control armed.
+        self.decision.configure({'mode': 'simulation'} if self.decision.settings['enabled'] else {})
+        self._decision_generation += 1
+        self._decision_retry_at = 0
+        self._decision_last_attempt = None
+        self._changed()
+        return deepcopy(self.demand.settings)
+
     def configure_decision(self, settings):
-        candidate = Decision({**self.decision.settings, **settings})
-        if candidate.settings['enabled']:
+        if not isinstance(settings, dict):
+            raise ValueError('Invalid decision settings')
+        merged = {**self.decision.settings, **settings}
+        if 'enabled' in settings and 'mode' not in settings:
+            merged['mode'] = 'active' if settings['enabled'] else 'disabled'
+        candidate = Decision(merged)
+        if candidate.settings == self.decision.settings:
+            return self._decision_view()
+        if candidate.settings['entity_id']:
             states = getattr(self.hass, 'states', {})
             target = states.get(candidate.settings['entity_id'])
-            if target is None or target.state not in ('on', 'off'):
-                raise ValueError('Choose an available input_boolean')
-            known = {room['key'] for room in self.rooms}
-            if set(candidate.settings['rooms']) - known:
-                raise ValueError('Unknown decision room')
+            if target is None:
+                raise ValueError('Choose a relay or helper')
+        # Saving never arms output. Active output survives only a genuine no-op save.
+        if candidate.settings != self.decision.settings and candidate.settings['mode'] != 'disabled':
+            candidate.configure({'mode': 'simulation'})
         self.decision = candidate
         self._decision_generation += 1
         self._decision_retry_at = 0
@@ -250,18 +274,39 @@ class Coordinator:
         self._changed()
         return self._decision_view()
 
+    def activate_decision(self, entity_id, generation=None):
+        if (not entity_id or entity_id != self.decision.settings['entity_id']
+                or generation is not None and generation != self._decision_generation):
+            raise ValueError('Decision configuration changed')
+        target = getattr(self.hass, 'states', {}).get(entity_id)
+        if target is None or target.state not in ('on', 'off'):
+            raise ValueError('Choose an available relay or helper')
+        self.decision.configure({'mode': 'active'})
+        self._decision_generation += 1
+        self._decision_retry_at = 0
+        self._decision_last_attempt = None
+        self._changed()
+        return self._decision_view()
+
     def _decision_view(self):
         target = getattr(self.hass, 'states', {}).get(self.decision.settings['entity_id'])
-        result = self.decision.evaluate(self.rooms, getattr(target, 'state', None), available=bool(self.available))
-        if result['action'] and self.clock() < self._decision_retry_at:
-            result.update(status='error', reason='Boolean update failed')
+        result = self.decision.evaluate(self.rooms,
+                                        getattr(target, 'state', None), available=bool(self.available), now=self.clock())
+        result['generation'] = self._decision_generation
+        if result['action'] and self._decision_backoff(result['action']):
+            result.update(status='error', reason='Operation failed')
         return result
+
+    def _decision_backoff(self, action):
+        # A failed ON must never delay a subsequent uncertainty-triggered OFF.
+        return (self.clock() < self._decision_retry_at and self._decision_last_attempt is not None
+                and self._decision_last_attempt[0][2] == action)
 
     def _schedule_decision(self):
         if self._stopped or self._decision_task and not self._decision_task.done():
             return
         result = self._decision_view()
-        if not result['action'] or self.clock() < self._decision_retry_at:
+        if not result['action'] or self._decision_backoff(result['action']):
             return
         key = (self._decision_generation, self.decision.settings['entity_id'], result['action'])
         if self._decision_last_attempt and self._decision_last_attempt[0] == key and self.clock() - self._decision_last_attempt[1] < 15:
@@ -275,7 +320,7 @@ class Coordinator:
                 return
             entity = self.decision.settings['entity_id']
             self._decision_last_attempt = ((generation, entity, result['action']), self.clock())
-            await asyncio.wait_for(self.hass.services.async_call('input_boolean', result['action'],
+            await asyncio.wait_for(self.hass.services.async_call(entity.split('.')[0], result['action'],
                 {'entity_id': entity}, blocking=True), 10)
             self._decision_retry_at = 0
         except asyncio.CancelledError:
@@ -515,7 +560,9 @@ class Coordinator:
                          'target_temperature': state.get('target_temperature'), 'mode': state.get('mode'),
                          'valve_position': state.get('valve_position'), 'report_at': device.get('report_at'),
                          'available': self.available and device.get('available', False)
-                                      and (radiator or device.get('_thermal_state_live') is True)})
+                                      and device.get('_thermal_state_live') is True})
+            if device.get('_thermal_marked'):
+                rows[-1]['temperature_at'] = device.get('_thermal_temperature_at')
         self.rooms = self.demand.update(rows, self.clock())
 
     def backup_state(self):
@@ -667,6 +714,7 @@ def async_register_runtime(hass, runtime):
     commands = {
         'runtime/state': {}, 'demand/configure': {vol.Required('settings'): dict},
         'decision/configure': {vol.Required('settings'): dict},
+        'decision/activate': {vol.Required('entity_id'): str, vol.Required('generation'): int},
         'thermal/configure': {vol.Required('settings'): dict},
         'backup/list': {}, 'backup/create': {}, 'backup/get': {vol.Required('backup_id'): str},
         'backup/preview': {vol.Required('snapshot'): dict},
@@ -685,11 +733,11 @@ def async_register_runtime(hass, runtime):
                 if action == 'runtime/state':
                     result = coordinator.public_state()
                 elif action == 'demand/configure':
-                    coordinator.demand.configure(msg['settings'])
-                    coordinator._changed()
-                    result = dict(coordinator.demand.settings)
+                    result = coordinator.configure_demand(msg['settings'])
                 elif action == 'decision/configure':
                     result = coordinator.configure_decision(msg['settings'])
+                elif action == 'decision/activate':
+                    result = coordinator.activate_decision(msg['entity_id'], msg['generation'])
                 elif action == 'thermal/configure':
                     result = coordinator.configure_thermal(msg['settings'])
                 elif action == 'backup/restore':

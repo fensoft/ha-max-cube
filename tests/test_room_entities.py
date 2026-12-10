@@ -122,6 +122,22 @@ class RoomEntityTests(unittest.IsolatedAsyncioTestCase):
                 self.assertFalse(sensor.available)
                 self.assertIsNone(sensor.native_value)
 
+    async def test_native_entity_and_global_decision_share_room_result_and_rule(self):
+        engine = importlib.import_module(self.package + '.decision')
+        shared = engine.RoomDemand({'criterion': 'both', 'delay_seconds': 0,
+                                    'valve_on': 15, 'valve_off': 5, 'gap_on': .4, 'gap_off': .1})
+        self.coordinator.demand = shared
+        self.coordinator.rooms = shared.update([{'room_id': 'a', 'room_name': 'A', 'address': 'ABCDEF',
+            'role': 'radiator', 'available': True, 'report_at': 1000, 'valve_position': 3,
+            'current_temperature': 19, 'target_temperature': 21}], 1000)
+        entity = (await self.setup_platform('binary_sensor'))[0]
+        result = engine.Decision().evaluate(self.coordinator.rooms, None, now=1000)
+        self.assertIs(entity.is_on, False)
+        self.assertIs(entity.is_on, result['rooms'][0]['demand'])
+        self.assertEqual(entity.extra_state_attributes['rule'], self.coordinator.rooms[0]['rule'])
+        self.assertEqual(entity.extra_state_attributes['temperature_deficit'], 2)
+        self.assertNotIn('room_rules', entity.extra_state_attributes)
+
     async def test_dynamic_rooms_removed_rooms_and_stable_unique_ids(self):
         sensors = await self.setup_platform('sensor')
         initial = sensors[0]

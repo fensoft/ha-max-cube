@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><title>Compact demand rows</title>
+<pre id="results">Running…</pre><div id="fixture"></div>
+<script type="module">
+const results=[],assert=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
+try{
+ const built=new URL(location.href).searchParams.has('built');
+ const {RoomDemandTable,DEMAND_TABLE_STYLE}=await import(built?'../distribution/max-demand-table.js':'../frontend/max-demand-table.js');
+ const fixture=document.querySelector('#fixture'),host=document.createElement('div');host.className='room-table';fixture.style.cssText='container-type:inline-size;width:288px';fixture.innerHTML='<style>*{box-sizing:border-box}'+DEMAND_TABLE_STYLE+'</style>';fixture.append(host);
+ const table=new RoomDemandTable(host),room={key:'a',name:'Bureau très long avec beaucoup de mots',demand:true,current_temperature:19.2,target_temperature:20,temperature_deficit:.8,valve_opening:35,known:1,total:1,source:'combined',rule:{criterion:'both',valve_on:15,valve_off:5,gap_on:.4,gap_off:.1},reason:'Current',warnings:[]},missing={...room,key:'b',name:'Chambre',demand:null,current_temperature:null,target_temperature:null,temperature_deficit:null,valve_opening:null,known:0,reason:'Waiting for data',warnings:['Incomplete radiator coverage']};
+ const ctx={t:m=>m,temperature:v=>v==null?'—':`${v} °C`,sourceLabel:r=>r.source,ruleLabel:r=>r.criterion,criterionLabel:()=> 'Valves AND thermostat',statusLabel:m=>m};
+ const paint=()=>table.update([room,missing],ctx);paint();
+ assert(host.querySelectorAll('tbody tr').length===2,'exactly one row per room, no metadata rows');
+ assert(host.querySelectorAll('table').length===1,'one shared results table');
+ const row=host.querySelector('[data-demand-row="a"]'),other=host.querySelector('[data-demand-row="b"]');
+ assert(row.querySelector('[data-column="Missing degrees"]').textContent.includes('0.8'),'missing degrees visible in primary row');
+ assert(other.querySelector('[data-column="Missing degrees"]').textContent.includes('—'),'unknown deficit is not zero');
+ assert(!row.querySelector('.demand-flame').hidden&&other.querySelector('.demand-flame').hidden,'flame true only');
+ assert(other.querySelector('[data-column=Status]').textContent.includes('⚠'),'unknown has a visible warning');
+ for(const width of [280,288,320,390,600,1000]){
+  fixture.style.width=width+'px';await new Promise(r=>requestAnimationFrame(r));
+  assert(host.scrollWidth<=host.clientWidth+1,'no overflow at '+width);
+  assert(Math.abs(row.getBoundingClientRect().height-other.getBoundingClientRect().height)<1,'same row height with missing data at '+width);
+  assert(row.querySelector('[data-column="Missing degrees"]').checkVisibility(),'deficit visible at '+width);
+ }
+ fixture.style.width='288px';const button=row.querySelector('button');assert(button,'keyboard accessible details button');button.focus();button.click();
+ const dialog=host.querySelector('dialog');assert(dialog.open,'details open outside table');assert(host.querySelectorAll('tbody tr').length===2,'opening details does not insert a row');
+ assert(dialog.textContent.includes(room.name)&&dialog.textContent.includes('Valves AND thermostat')&&dialog.textContent.includes('15'),'detail includes name, criterion and threshold');
+ const focused=document.activeElement;room.current_temperature=19.5;paint();assert(dialog.open&&dialog.isConnected&&document.activeElement===focused,'polling keeps open dialog and focus');assert(dialog.textContent.includes('19.5'),'details refresh with telemetry');
+ dialog.querySelector('button').click();assert(!dialog.open&&document.activeElement===button,'close returns focus to opener');
+ button.click();dialog.dispatchEvent(new Event('cancel',{cancelable:true}));assert(!dialog.open&&document.activeElement===button,'Escape handler closes and returns focus');
+ button.click();const bounds=dialog.getBoundingClientRect();dialog.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:bounds.left+8,clientY:bounds.top+8}));assert(dialog.open,'clicking dialog padding stays open');
+ dialog.querySelector('dd').click();assert(dialog.open,'clicking detail content stays open');
+ dialog.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:bounds.left-5,clientY:bounds.top-5}));assert(!dialog.open&&document.activeElement===button,'outside click closes dialog and restores focus');
+ row.querySelector('[data-column="Missing degrees"]').click();assert(dialog.open,'whole row is a comfortable touch target');table.update([missing],ctx);assert(!dialog.open&&!row.isConnected,'removed room closes stale details');
+ table.reset();assert(!host.querySelector('[data-demand-row]'),'reset removes room results');
+ window.testResult={passed:results.length,failed:0};
+}catch(error){results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};}
+document.querySelector('#results').textContent=results.join('\n');
+</script>

@@ -1,4 +1,4 @@
-import {MaxDevicePanel,groupAreas} from './max-device-panel.js?v=f6041bb343e8';
+import {MaxDevicePanel,groupAreas} from './max-device-panel.js?v=905a5f4bb274';
 
 const number=value=>value===null||value===undefined||value===''||!Number.isFinite(Number(value))?null:Number(value);
 const node=(tag,className='',text)=>{const el=document.createElement(tag);el.className=className;if(text!==undefined)el.textContent=text;return el;};
@@ -92,4 +92,4 @@ export class MaxRoomsPanel extends MaxDevicePanel {
     row.title=[d.name,reading,this.t(d.status),...alerts.map(([,label])=>label)].join(' · ');
   }
 }
-if(!customElements.get('max-rooms-panel-vf6041bb343e8'))customElements.define('max-rooms-panel-vf6041bb343e8',MaxRoomsPanel);
+if(!customElements.get('max-rooms-panel-v905a5f4bb274'))customElements.define('max-rooms-panel-v905a5f4bb274',MaxRoomsPanel);

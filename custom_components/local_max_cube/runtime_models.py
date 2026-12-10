@@ -6,66 +6,7 @@ import re
 DEMAND_DEFAULTS = {'on_threshold': 10, 'off_threshold': 5,
                    'delay_seconds': 120, 'stale_seconds': 900,
                    'temperature_on_delta': .2, 'temperature_off_delta': 0}
-DECISION_DEFAULTS = {'enabled': False, 'entity_id': '', 'rooms': []}
 
-
-def decision_settings(value=None):
-    if value is not None and (not isinstance(value, dict) or set(value) - set(DECISION_DEFAULTS)):
-        raise ValueError('Invalid decision settings')
-    result = {**DECISION_DEFAULTS, **(value or {})}
-    if type(result['enabled']) is not bool:
-        raise ValueError('Invalid decision setting')
-    entity = result['entity_id']
-    if not isinstance(entity, str) or entity and not re.fullmatch(r'input_boolean\.[a-z0-9_]{1,120}', entity):
-        raise ValueError('Choose an input_boolean entity')
-    if result['enabled'] and not entity:
-        raise ValueError('Choose an input_boolean entity')
-    rooms = result['rooms']
-    if (not isinstance(rooms, list) or len(rooms) > 64
-            or any(not isinstance(key, str) or not key or len(key) > 128
-                   or any(ord(char) < 32 for char in key) for key in rooms)
-            or len(set(rooms)) != len(rooms)):
-        raise ValueError('Invalid decision rooms')
-    result['rooms'] = list(rooms)
-    return result
-
-
-class Decision:
-    """Three-valued OR over selected rooms; unknown never implies OFF."""
-
-    def __init__(self, settings=None):
-        self.settings = decision_settings(settings)
-
-    def configure(self, value):
-        if not isinstance(value, dict):
-            raise ValueError('Invalid decision settings')
-        self.settings = decision_settings({**self.settings, **value})
-
-    def evaluate(self, rooms, target_state, *, available=True):
-        selected = self.settings['rooms']
-        current = {room['key']: room for room in rooms}
-        rows = [current.get(key, {'demand': None}) for key in selected] if selected else list(rooms)
-        values = [room.get('demand') if type(room.get('demand')) is bool else None for room in rows]
-        demand = True if True in values else False if values and all(value is False for value in values) else None
-        if not available:
-            demand = None
-        action = None
-        if not self.settings['enabled']:
-            status, reason = 'disabled', 'Output disabled'
-        elif not available:
-            status, reason = 'unknown', 'Cube unavailable'
-        elif target_state not in ('on', 'off'):
-            status, reason = 'unavailable', 'Boolean unavailable'
-        elif demand is None:
-            status, reason = 'unknown', 'Waiting for data' if rows else 'No rooms'
-        else:
-            desired = 'on' if demand else 'off'
-            action = 'turn_' + desired if desired != target_state else None
-            status = 'pending' if action else desired
-            reason = 'Heat requested' if demand else 'Rooms idle'
-        return {'settings': deepcopy(self.settings), 'demand': demand, 'status': status,
-                'reason': reason, 'target_state': target_state if target_state in ('on', 'off') else None,
-                'known': sum(value is not None for value in values), 'total': len(values), 'action': action}
 COMMANDS = {
     'set_temperature', 'rename', 'set_group', 'remove_group', 'add_link', 'remove_link',
     'config_temperatures', 'config_valve', 'display_mode', 'week_profile', 'vacation',

@@ -1,13 +1,13 @@
-import {Localizer} from './max-localize.js?v=f6041bb343e8';
+import {Localizer} from './max-localize.js?v=905a5f4bb274';
 /* MAX! Cube native panel. No dependencies, tokens, or direct MQTT connections. */
-import "./max-device-panel.js?v=f6041bb343e8";
-import "./max-rooms-panel.js?v=f6041bb343e8";
-import "./max-name-import.js?v=f6041bb343e8";
-import "./max-cube-firmware.js?v=f6041bb343e8";
-import "./max-cube-tools.js?v=f6041bb343e8";
-import { buildDiagnostics } from "./max-diagnostics.js?v=f6041bb343e8";
-import {renderDiagnostics} from "./max-diagnostics-view.js?v=f6041bb343e8";
-import {readBackupSettings} from './max-backup-settings.js?v=f6041bb343e8';
+import "./max-device-panel.js?v=905a5f4bb274";
+import "./max-rooms-panel.js?v=905a5f4bb274";
+import "./max-name-import.js?v=905a5f4bb274";
+import "./max-cube-firmware.js?v=905a5f4bb274";
+import "./max-cube-tools.js?v=905a5f4bb274";
+import { buildDiagnostics } from "./max-diagnostics.js?v=905a5f4bb274";
+import {renderDiagnostics} from "./max-diagnostics-view.js?v=905a5f4bb274";
+import {readBackupSettings} from './max-backup-settings.js?v=905a5f4bb274';
 export const CARD_VERSION = "1.0.0";
 const UNKNOWN = new Set(["unknown", "unavailable", "", undefined, null]);
 const ROOT = "max_bridge_";
@@ -287,25 +287,25 @@ export class MaxCubeCard extends HTMLElement {
     if(!unchanged){shell.markup=markup;shell.targets=targets;root.innerHTML=markup;}
     this._cubeTools=this._toolsByView.get(view);
     const toolsSlot=root.querySelector('[data-cube-tools]');
-    if(toolsSlot){if(!this._cubeTools){this._cubeTools=document.createElement('max-cube-tools-vf6041bb343e8');this._toolsByView.set(view,this._cubeTools);}this._cubeTools.localizer=this.localizer;if(this._cubeTools.parentNode!==toolsSlot)toolsSlot.append(this._cubeTools);this._cubeTools.update(this._hass,m,this._config.view);}else this._cubeTools?.stop();
+    if(toolsSlot){if(!this._cubeTools){this._cubeTools=document.createElement('max-cube-tools-v905a5f4bb274');this._toolsByView.set(view,this._cubeTools);}this._cubeTools.localizer=this.localizer;if(this._cubeTools.parentNode!==toolsSlot)toolsSlot.append(this._cubeTools);this._cubeTools.update(this._hass,m,this._config.view);}else this._cubeTools?.stop();
     const firmwareSlot=root.querySelector('[data-firmware]');
-    if(firmwareSlot){this._firmwarePanel ||= document.createElement('max-cube-firmware-vf6041bb343e8');this._firmwarePanel.localizer=this.localizer;this._firmwarePanel.update(this._hass,m);if(this._firmwarePanel.parentNode!==firmwareSlot)firmwareSlot.append(this._firmwarePanel);}else this._firmwarePanel?.stop();
+    if(firmwareSlot){this._firmwarePanel ||= document.createElement('max-cube-firmware-v905a5f4bb274');this._firmwarePanel.localizer=this.localizer;this._firmwarePanel.update(this._hass,m);if(this._firmwarePanel.parentNode!==firmwareSlot)firmwareSlot.append(this._firmwarePanel);}else this._firmwarePanel?.stop();
     const nameSlot = root.querySelector('[data-name-import]');
     if (nameSlot) {
-      this._nameImporter ||= document.createElement('max-name-import-vf6041bb343e8');
+      this._nameImporter ||= document.createElement('max-name-import-v905a5f4bb274');
       this._nameImporter.localizer=this.localizer;this._nameImporter.update(this._hass, m); if(this._nameImporter.parentNode!==nameSlot)nameSlot.append(this._nameImporter);
     }
     const deviceSlot = root.querySelector('[data-device-panel]');
     if (deviceSlot) {
       if (!this._devicePanel) {
-        this._devicePanel = document.createElement('max-device-panel-vf6041bb343e8');
+        this._devicePanel = document.createElement('max-device-panel-v905a5f4bb274');
         this._devicePanel.addEventListener('max-cube-action', e => { e.stopPropagation(); e.detail.confirm ? this._confirm(e.detail.action) : this._perform(e.detail.action); });
       }
       this._devicePanel.localizer=this.localizer;this._devicePanel.update(this._hass, m); if(this._devicePanel.parentNode!==deviceSlot)deviceSlot.append(this._devicePanel);
     }
     const roomsSlot=root.querySelector('[data-rooms-panel]');
     if(roomsSlot){
-      if(!this._roomsPanel){this._roomsPanel=document.createElement('max-rooms-panel-vf6041bb343e8');this._roomsPanel.addEventListener('max-cube-action',e=>{e.stopPropagation();e.detail.confirm?this._confirm(e.detail.action):this._perform(e.detail.action);});}
+      if(!this._roomsPanel){this._roomsPanel=document.createElement('max-rooms-panel-v905a5f4bb274');this._roomsPanel.addEventListener('max-cube-action',e=>{e.stopPropagation();e.detail.confirm?this._confirm(e.detail.action):this._perform(e.detail.action);});}
       this._roomsPanel.localizer=this.localizer;this._roomsPanel.update(this._hass,m);if(this._roomsPanel.parentNode!==roomsSlot)roomsSlot.append(this._roomsPanel);
     }
     if(unchanged)return; // Existing shell listeners already own these nodes.
@@ -389,7 +389,7 @@ export class MaxCubeCard extends HTMLElement {
   }
 }
 
-if (!customElements.get("max-cube-card-vf6041bb343e8")) customElements.define("max-cube-card-vf6041bb343e8", MaxCubeCard);
+if (!customElements.get("max-cube-card-v905a5f4bb274")) customElements.define("max-cube-card-v905a5f4bb274", MaxCubeCard);
 
 export const MESSAGES = [
   "Add a device",

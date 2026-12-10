@@ -57,7 +57,7 @@ try {
  panel.route={path:'/heating'};await settle();
  assert(card._cubeTools===cubeTools&&draft.value==='input_boolean.unsaved'&&draft.isConnected,'returning to Heating preserves the connected helper draft');
  assert(data.calls.length===callsBefore,'tab changes never actuate or save settings');
- const demandField=cubeTools.shadowRoot.querySelector('[name=on_threshold]');demandField.closest('details').open=true;demandField.focus();
+ const demandField=cubeTools.shadowRoot.querySelector('[name=valve_on]');demandField.closest('details').open=true;demandField.focus();
  panel.route={path:'/thermal'};await settle();
  assert(card._viewRoot.dataset.page==='thermal','navigation works while a text editor was focused');
  panel.route={path:'/heating'};await settle();

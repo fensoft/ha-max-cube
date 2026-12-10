@@ -1,8 +1,8 @@
-import {createUiLocalizer,localizedError,translateError} from './localize-ui.js?v=f6041bb343e8';
-import {mountRecovery} from './app.js?v=f6041bb343e8';
-import {mountEthernetMqtt} from './max-mqtt-setup.js?v=f6041bb343e8';
-import {recoveryTemplate,mqttTemplate} from './firmware-templates.js?v=f6041bb343e8';
-import {configurationBackupGuide} from './backup-guide.js?v=f6041bb343e8';
+import {createUiLocalizer,localizedError,translateError} from './localize-ui.js?v=905a5f4bb274';
+import {mountRecovery} from './app.js?v=905a5f4bb274';
+import {mountEthernetMqtt} from './max-mqtt-setup.js?v=905a5f4bb274';
+import {recoveryTemplate,mqttTemplate} from './firmware-templates.js?v=905a5f4bb274';
+import {configurationBackupGuide} from './backup-guide.js?v=905a5f4bb274';
 
 const MAC=/^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/;
 const LABELS=['Prepare','Flash','MQTT','Verify'];

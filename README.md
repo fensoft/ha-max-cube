@@ -265,17 +265,77 @@ and passive thermal learning still require complete fresh radiator coverage.
 
 ### Heating decision
 
-**Heating → Decision** can optionally mirror room demand to an existing HA
-`input_boolean` helper. Choose the helper and rooms, enable the output, then click
-**Apply**. With no rooms selected, all current rooms are included. This is disabled
-by default and never chooses a helper automatically.
+**Heating → Decision** can optionally control an explicitly selected HA `switch`
+relay, or an `input_boolean` helper for an external automation. It starts disabled
+without a target. Simulation is always available, without an enable checkbox.
+Choose the target and rules, then **Apply**. Saving does not actuate anything: check the calculated results before
+pressing **Activate saved output** for that saved target. Editing the target or
+rules returns the output to simulation. **Suspend output control** pauses real
+control while keeping simulation available. Disabled and simulation modes send no
+relay command, including no implicit OFF to the previously active target.
 
-The helper turns **on** when any selected room requests heat, and **off** only
-when every selected room reports no demand. If data is unknown or the Cube is
-unavailable, its current state is kept. Disabling the output also leaves the
-helper unchanged. Settings survive integration restarts; output resumes only
-with fresh demand data. Use your own HA automation to connect this helper to your
-heating system: the integration never calls a boiler or switch directly.
+**Heating → Room heat demand** is the single source of room demand, shared by
+the panel, native HA heating-demand entities and Decision. Configure common
+thresholds and per-room overrides here; there is only one room results table.
+Each room occupies one compact, fixed-height row, including on mobile: measured
+and target temperature, missing degrees and valve opening stay visible. A flame
+indicates active demand; otherwise that cell stays empty. Unknown readings stay
+as dashes with a warning icon, never mistaken for OFF or zero missing degrees.
+The row's details button opens a separate read-only panel with full room name,
+source, criterion, coverage, thresholds and status explanation. Opening details
+never inserts extra table rows. Values continue refreshing while details are open.
+Choose automatic fresh-wall priority (radiator valves as fallback), valves,
+missing degrees, or both with AND/OR. Room freshness and optional room stability
+are also configured here, not duplicated in Decision.
+
+**Shared room rules** provide common defaults and independent per-room overrides:
+
+- Maximum fresh radiator valve opening, with separate ON/OFF thresholds.
+- Missing degrees `max(0, target − measured)`, with separate ON/OFF thresholds.
+  A fresh wall thermostat has priority. Otherwise all radiators must have fresh
+  temperature/setpoint pairs; use the greatest individual deficit (not an average
+  that could conceal a cold radiator). The source is independent of passive learning.
+- Combine those criteria with AND or OR to obtain the authoritative room demand.
+
+**Decision** only aggregates those shared results and manages the selected output:
+
+- Require any room, at least N rooms, or all selected rooms. No room selection
+  means all current rooms. Excluded rooms still keep their own HA demand entities.
+- Alternatively, or additionally, use the sum of shared positive room deficits: default
+  ON ≥1.2°C cumulative, OFF ≤0.3°C cumulative. Warm rooms never cancel cold rooms.
+  This is an index, not an average temperature or heating power. Combine the room
+  rule and sum rule with AND or OR.
+
+Between ON/OFF thresholds, each criterion retains its previous known result.
+Without valid history it remains unknown. Optional **Room demand stability** filters
+each shared room result, so the panel and native entities still agree. Global
+ON/OFF stability in Decision filters the final aggregate (also useful for the sum
+rule), independently of minimum relay ON/OFF durations. Global defaults are 120
+seconds each way and 180 seconds minimum ON/OFF. Global stability and the minimum
+duration overlap; both must have elapsed. Adapt these values to
+the equipment manufacturer's requirements.
+
+**Uncertain means OFF.** Unknown or stale evidence, no selected room remaining, or
+an unavailable Cube requests OFF immediately, bypassing OFF stability and minimum
+ON duration. Known evidence may still prove the configured result: a partial valve
+coverage can prove ON above its ON threshold, never OFF; an incomplete deficit sum
+can prove ON when its known subtotal already reaches the ON threshold, never OFF.
+An unavailable target is shown as **Stop requested, not confirmed**, never as OFF.
+The integration cannot physically stop an unreachable relay. After data returns,
+normal ON stability and minimum OFF duration apply again.
+
+Settings survive restarts, but live evidence, hysteresis and timers do not. New
+fresh evidence is required before ON; an active output requests OFF while waiting.
+Migration removes the previous dual calculation. Saved custom Decision room rules
+become the shared room rules, with zero room debounce and their existing global
+timers. Otherwise the prior native wall-first thresholds and room debounce are
+preserved, with zero additional global delays as before. On a new installation,
+the shared automatic defaults are valve10/5%, temperature gap0.2/0°C and room
+stability120s. A previously active output pauses to simulation during this rule
+unification and requires explicit reactivation; no command is sent to its old
+target. Subsequent restarts retain the saved mode, not live latches. Editing shared
+room rules also pauses active output. Existing room entity identities remain stable;
+their states now match the shared rules. Passive thermal learning is unchanged.
 
 ### Passive thermal profiles
 

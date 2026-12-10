@@ -59,8 +59,11 @@ class RoomEntity:
                 'source': room.get('source'), 'source_address': room.get('source_address'),
                 'current_temperature': room.get('current_temperature'),
                 'target_temperature': room.get('target_temperature'),
+                'temperature_deficit': room.get('temperature_deficit'),
+                'temperature_source': room.get('temperature_source'),
+                'rule': room.get('rule'),
                 'warnings': room.get('warnings', []),
-                **self.coordinator.demand.settings}
+                **{key: value for key, value in self.coordinator.demand.settings.items() if key != 'room_rules'}}
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()

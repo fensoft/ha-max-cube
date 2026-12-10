@@ -56,14 +56,29 @@ names and private installations.
 - Restore operations require a fresh exact next command sequence and their own
   MQTT command echo; stop on concurrent commands or ambiguous outcomes. Cancellation
   prevents unpublished queued work and never retries or undoes a sent command.
-- Room demand prioritizes a fresh live wall thermostat (temperature vs setpoint,
-  degree hysteresis/debounce), with radiator demand fallback. Partial fresh radiator
-  coverage may prove ON at the ON threshold, never OFF. Missing valves remain
-  separate warnings/coverage; full fresh coverage is still required by thermal
-  learning and the maximum-valve sensor. Preserve unknown; never control a boiler directly.
-  The optional Decision output controls only an explicitly selected input_boolean,
-  disabled by default. Any selected room ON means ON; all OFF means OFF. Unknown
-  without an ON demand, unavailable Cube and disabling preserve helper state.
+- RoomDemand is the single authoritative room calculation for runtime.rooms,
+  panel results and native HA demand entities. Shared settings/overrides belong
+  to demand/configure only: automatic live-wall priority/valves/temperature/both,
+  thresholds, room stability and freshness. Decision consumes those exact room
+  values without recalculation and has global selection/aggregation/sum/relay
+  timing only; reject duplicate room-rule fields in decision/configure. There is
+  one room results table, never another hidden or parallel demand calculation.
+  Partial fresh radiator coverage may prove ON at the ON threshold, never OFF.
+  Missing valves remain separate warnings/coverage; full fresh coverage is still
+  required by thermal learning and the maximum-valve sensor. Native entities are
+  read-only. Decision is an optional controller for an explicitly selected switch or
+  input_boolean, disabled by default. Apply saves simulation; separate activation
+  pins the saved target and generation. Material edits require reactivation.
+  Shared per-room valve/degree rules and global positive-deficit sums preserve
+  three-valued evidence. Indeterminate final decision or unavailable Cube requests
+  OFF immediately, bypassing OFF debounce and minimum ON. Never claim an unavailable
+  relay is confirmed OFF. Disabled/simulation never call services or turn an old
+  target off. Fresh evidence is required after restart; do not persist live latches.
+  heating_schema2 migration picks prior custom Decision room rules if present,
+  otherwise prior native automatic thresholds/debounce. Never keep two rule sets.
+  Preserve old total timing and pause old active outputs to simulation; no service
+  call during migration. Material shared-room edits also invalidate queued output
+  and require reactivation. Subsequent schema2 restarts keep explicit saved mode.
 - Thermal profiles are strictly passive. thermal.py is a bounded empirical model;
   thermal_runtime.py collects read-only HA/MQTT observations. Never add control
   calls or silently switch activity sources. Relay state and return-temperature

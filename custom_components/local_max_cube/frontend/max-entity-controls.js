@@ -1,4 +1,4 @@
-import {english} from './max-localize.js?v=f6041bb343e8';
+import {english} from './max-localize.js?v=905a5f4bb274';
 /* Standalone entity editors: no dependency on Lovelace having been loaded. */
 export function backupIndicator(t=english){
   const note=document.createElement('span');note.dataset.backupIndicator='';note.title=t('Imported backup · not radio-confirmed');note.setAttribute('aria-label',note.title);note.setAttribute('role','img');note.tabIndex=0;

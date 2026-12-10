@@ -1,5 +1,5 @@
-import {createUiLocalizer} from './localize-ui.js?v=f6041bb343e8';
-import {validateMqtt} from './mqtt.js?v=f6041bb343e8';
+import {createUiLocalizer} from './localize-ui.js?v=905a5f4bb274';
+import {validateMqtt} from './mqtt.js?v=905a5f4bb274';
 
 const MAC=/^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/;
 

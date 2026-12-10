@@ -253,7 +253,7 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         room = self.coordinator.rooms[0]
         self.assertEqual((room['known'], room['total']), (1, 2))
         self.assertTrue(room['demand'])
-        self.assertIn('Unknown valve', room['warnings'])
+        self.assertIn('Device unavailable', room['warnings'])  # No live radiator state yet.
 
     async def test_state_echo_does_not_refresh_a_stale_radio_timestamp(self):
         await self.connect()
@@ -366,7 +366,8 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
                 'homeassistant.helpers.event': SimpleNamespace(async_track_time_interval=interval,
                     async_track_state_change_event=track)}):
             await coordinator.async_setup()
-            self.assertTrue(coordinator.decision.settings['enabled'])
+            self.assertFalse(coordinator.decision.settings['enabled'])
+            self.assertEqual(coordinator.decision.settings['mode'], 'simulation')
             self.assertEqual([call.args[1] for call in track.call_args_list],
                              [['input_boolean.heating'], ['switch.heating']])
             for registration in track.call_args_list:
@@ -388,7 +389,8 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
             unsubscribe.assert_called_once()
             untimer.assert_called_once()
             self.assertEqual(untrack.call_count, 2)
-            self.assertTrue(values['local_max_cube.runtime']['decision_settings']['enabled'])
+            self.assertFalse(values['local_max_cube.runtime']['decision_settings']['enabled'])
+            self.assertEqual(values['local_max_cube.runtime']['heating_schema'], 2)
             self.assertTrue(values['local_max_cube.runtime']['thermal']['settings']['enabled'])
             self.assertEqual(hass.data['local_max_cube']['backup_managers'], [])
 

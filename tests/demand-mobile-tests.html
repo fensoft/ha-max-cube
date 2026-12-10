@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><title>Compact shared heating demand</title><style>body{margin:0;background:#111b26;color:#edf3fa;font:14px system-ui}#fixture{padding:10px}#results{white-space:pre-wrap}</style><pre id="results">Running…</pre><div id="fixture"></div>
+<script type="module">
+const results=[],assert=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
+try{
+ if(!customElements.get('ha-entity-picker'))customElements.define('ha-entity-picker',class extends HTMLElement{constructor(){super();this.value='';}});
+ const built=new URL(location.href).searchParams.has('built'),manifest=built?await(await fetch('../distribution/asset-manifest.json')).json():null;
+ await import(built?'../distribution/max-cube-tools.js?compact='+manifest.revision:'../frontend/max-cube-tools.js?compact=1');
+ const room={key:'a',name:'Pièce principale avec un nom très long',demand:true,current_temperature:18.5,target_temperature:20,temperature_deficit:1.5,valve_opening:45,known:1,total:1,source:'combined',temperature_source:'wall:ABCDEF',rule:{criterion:'both',room_combine:'and',valve_on:15,valve_off:5,gap_on:.4,gap_off:.1},reason:'Current',warnings:[]};
+ const missing={...room,key:'b',name:'Une autre pièce au nom interminable',demand:null,current_temperature:null,target_temperature:null,temperature_deficit:null,valve_opening:null,known:0,reason:'Waiting for data',warnings:['Incomplete radiator coverage']};
+ const state={rooms:[room,missing],demand_settings:{...room.rule,delay_seconds:0,stale_seconds:900,room_rules:{}},decision:{settings:{mode:'simulation',entity_id:'',rooms:[]},status:'simulation'},cube:{},queue:[],journal:[]},calls=[];
+ const hass={user:{id:'admin',is_admin:true},states:{},callWS:async message=>{calls.push(message);if(message.type.endsWith('runtime/state'))return state;throw Error('unexpected write');}};
+ const tools=document.createElement(manifest?.elements['max-cube-tools']||'max-cube-tools');tools.localizer={t:m=>m,language:'en',direction:'ltr',subscribe:()=>()=>{}};document.querySelector('#fixture').append(tools);tools.update(hass,{},'heating');await new Promise(r=>setTimeout(r,30));await tools.refresh();
+ const host=tools.shadowRoot.querySelector('[data-rooms]'),row=host.querySelector('[data-demand-row="a"]'),other=host.querySelector('[data-demand-row="b"]');
+ assert(host.querySelectorAll('table').length===1&&host.querySelectorAll('tbody tr').length===2,'one table with exactly one row per room');
+ assert(row.querySelector('[data-column="Missing degrees"]').textContent.includes('1.5'),'deficit in the primary row');
+ assert(row.querySelector('.demand-flame').checkVisibility(),'ON displays flame');
+ assert(!other.querySelector('.demand-flame').checkVisibility()&&other.querySelector('[data-column=Status]').title.includes('No data'),'unknown shows warning, never flame');
+ for(const width of [280,320,360,600]){tools.style.width=width+'px';await new Promise(r=>requestAnimationFrame(r));assert(host.scrollWidth<=host.clientWidth+1,'no overflow at '+width);assert(Math.abs(row.getBoundingClientRect().height-other.getBoundingClientRect().height)<1,'regular row heights at '+width);assert(row.getBoundingClientRect().height<=54,'one visual line at '+width);assert(host.querySelector('thead').getBoundingClientRect().right<=host.getBoundingClientRect().right+1,'header stays inside table at '+width);}
+ const button=row.querySelector('button');button.click();const dialog=host.querySelector('dialog');assert(dialog.open&&dialog.textContent.includes('Valves AND thermostat')&&dialog.textContent.includes('15'),'tap shows actual source/rule/threshold details');
+ room.temperature_source='radiators:ABCDEF';room.rule.room_combine='or';room.current_temperature=19;await tools.refresh();assert(dialog.open&&dialog.textContent.includes('Valves OR temperature')&&dialog.textContent.includes('19'),'open panel follows backend changes without reconnecting');
+ const focus=tools.shadowRoot.activeElement;await tools.refresh();assert(tools.shadowRoot.activeElement===focus,'telemetry preserves dialog focus');
+ dialog.querySelector('button').click();assert(!dialog.open&&tools.shadowRoot.activeElement===button,'close restores row button focus');
+ room.demand=false;await tools.refresh();assert(!row.querySelector('.demand-flame').checkVisibility(),'OFF has no flame');
+ room.reason='Stale data';room.warnings=['Stale data'];await tools.refresh();assert(row.querySelector('[data-column=Status]').title.includes('Data stale'),'stale warning retains concise label');
+ state.rooms=[missing];await tools.refresh();assert(!row.isConnected,'removed room leaves no stale result');
+ assert(calls.every(call=>call.type.endsWith('runtime/state')),'render and detail actions never write settings or services');
+ tools.stop();window.testResult={passed:results.length,failed:0};
+}catch(error){results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};}
+document.querySelector('#results').textContent=results.join('\n');
+</script>
