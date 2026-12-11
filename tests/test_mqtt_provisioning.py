@@ -27,45 +27,6 @@ def hass_for(data=None, options=None, state='loaded', adapters=None, states=()):
                            states=SimpleNamespace(async_all=Mock(return_value=list(states))))
     return hass, entry, [adapter()] if adapters is None else adapters
 
-class DefaultsTests(unittest.IsolatedAsyncioTestCase):
-    async def defaults(self, data=None, options=None, **kw):
-        hass, entry, adapters = hass_for(data, options, **kw)
-        with patch.object(backend, 'lan_interfaces', AsyncMock(return_value=backend.interfaces_from_adapters(adapters))):
-            return await backend.mqtt_defaults(hass)
-
-    async def test_defaults_merge_options_and_expose_only_credential_flags(self):
-        result = await self.defaults({'broker':'192.168.10.3','username':'secret-name','password':'secret-pass'}, {'port':1884})
-        self.assertEqual(result['broker'], '192.168.10.3')
-        self.assertEqual(result['port'],1884)
-        self.assertTrue(result['usernameSet']); self.assertTrue(result['passwordSet'])
-        self.assertNotIn('secret', str(result))
-
-    async def test_local_broker_uses_enabled_lan_interfaces_and_requires_review(self):
-        result = await self.defaults({'broker':'core-mosquitto'}, adapters=[adapter(), dict(adapter('10.0.0.2'),name='eth1'), dict(adapter('172.17.0.1'),name='docker0'), dict(adapter('10.1.1.2'),enabled=False)])
-        self.assertEqual(result['broker'], '')
-        self.assertEqual(result['broker_candidates'], ['192.168.10.2','10.0.0.2'])
-        self.assertTrue(result['requires_review'])
-
-    async def test_unsupported_transport_tls_unloaded_and_invalid_credentials_fail(self):
-        for data in ({'broker':'192.168.10.3','transport':'websockets'}, {'broker':'192.168.10.3','certificate':'auto'}, {'broker':'192.168.10.3','client_cert':'pem'}, {'broker':'192.168.10.3','username':'bad\nname'}):
-            with self.assertRaises(ValueError): await self.defaults(data)
-        with self.assertRaises(ValueError): await self.defaults(state='setup_error')
-
-    async def test_hostname_resolves_only_valid_ipv4_candidates(self):
-        with patch.object(backend, 'resolve_ipv4', AsyncMock(return_value=['192.168.10.3','192.168.10.4'])):
-            result = await self.defaults({'broker':'mqtt.example.test'})
-        self.assertEqual(result['broker_candidates'], ['192.168.10.3','192.168.10.4'])
-        self.assertEqual(result['broker'],'')
-
-    async def test_save_uses_fresh_credentials_and_binds_broker_and_port(self):
-        hass, entry, adapters = hass_for({'broker':'192.168.10.3','username':'fresh-user','password':'fresh-pass'})
-        result = await backend.ha_mqtt_settings(hass, {'broker':'192.168.10.3','port':1883})
-        self.assertEqual(result, {'broker':'192.168.10.3','port':1883,'username':'fresh-user','password':'fresh-pass'})
-        for settings in ({'broker':'192.168.10.4','port':1883},{'broker':'192.168.10.3','port':1884},{'broker':'192.168.10.3','port':1883,'password':'injected'}):
-            with self.assertRaises(ValueError): await backend.ha_mqtt_settings(hass, settings)
-        entry.data = {'broker':'192.168.10.3','username':'rotated','password':'rotated-password'}
-        self.assertEqual((await backend.ha_mqtt_settings(hass, {'broker':'192.168.10.3','port':1883}))['password'],'rotated-password')
-
 class DiscoveryTests(unittest.IsolatedAsyncioTestCase):
     async def test_candidates_are_bounded_known_first_and_exclude_non_lan(self):
         state = SimpleNamespace(attributes={'max_radio_address_source':'Cube DataFlash','mac_address':MAC,'ip_address':'192.168.10.88','tcp_port':2444})

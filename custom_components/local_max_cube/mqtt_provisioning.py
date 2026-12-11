@@ -1,15 +1,13 @@
-"""Server-side HA MQTT reuse and bounded, read-only LAN Cube identification."""
+"""Bounded, read-only LAN Cube identification."""
 import asyncio
-from ipaddress import IPv4Address, IPv4Interface
+from ipaddress import IPv4Interface
 import re
-import socket
 from time import monotonic
 
-from .mqtt_setup import MAC, configure_tcp, ipv4, port_number, validate_settings
+from .mqtt_setup import MAC, configure_tcp, ipv4, port_number
 
 # HA's network adapter model does not mark virtual interfaces explicitly.
 _VIRTUAL = re.compile(r'^(?:lo\d*$|docker|veth|br-|hassio|virbr|cni|flannel|tailscale|tun|tap|wg|zt)', re.I)
-_LOCAL_BROKERS = {'core-mosquitto', 'localhost', 'localhost.localdomain', '127.0.0.1', '::1'}
 MAX_CANDIDATES = 256
 CONCURRENCY = 24
 PROBE_TIMEOUT = 1
@@ -37,81 +35,6 @@ def interfaces_from_adapters(adapters):
 async def lan_interfaces(hass):
     from homeassistant.components import network
     return interfaces_from_adapters(await network.async_get_adapters(hass))
-
-
-def _mqtt_config(hass):
-    entries = [entry for entry in hass.config_entries.async_entries('mqtt')
-               if getattr(entry.state, 'value', entry.state) == 'loaded']
-    if len(entries) != 1:
-        raise ValueError('One loaded MQTT integration is required')
-    # This is the same merge used by HA MQTT async_setup_entry.
-    config = dict(entries[0].data) | dict(entries[0].options)
-    if config.get('transport', 'tcp') != 'tcp' or any(config.get(key) is not None
-            for key in ('certificate', 'certificate_file', 'client_cert', 'client_cert_file', 'client_key', 'client_key_file')):
-        raise ValueError('Cube requires plain TCP MQTT without TLS or client certificates')
-    return config
-
-
-def _broker_ip(value):
-    address = IPv4Address(value)
-    if address.is_loopback or address.is_link_local or address.is_unspecified or address.is_multicast or address.is_reserved or int(address) == 0xffffffff:
-        raise ValueError('Broker needs a reachable IPv4 address')
-    return str(address)
-
-
-async def resolve_ipv4(host):
-    records = await asyncio.wait_for(asyncio.get_running_loop().getaddrinfo(host, None, family=socket.AF_INET, type=socket.SOCK_STREAM), 5)
-    addresses = []
-    for record in records:
-        try:
-            address = _broker_ip(record[4][0])
-        except ValueError:
-            continue
-        if address not in addresses:
-            addresses.append(address)
-    return sorted(addresses)
-
-
-async def _defaults_and_config(hass):
-    config = _mqtt_config(hass)
-    host = config.get('broker', '')
-    if not isinstance(host, str) or not host or len(host) > 253:
-        raise ValueError('Invalid MQTT host')
-    local = host.lower().rstrip('.') in _LOCAL_BROKERS
-    if local:
-        addresses = list(dict.fromkeys(str(interface.ip) for interface in await lan_interfaces(hass)))
-    else:
-        try:
-            addresses = [_broker_ip(host)]
-        except ValueError:
-            # Numeric IPv4s must never fall back to DNS after validation fails.
-            if re.fullmatch(r'[\d.]+', host):
-                raise
-            addresses = await resolve_ipv4(host)
-    if not addresses:
-        raise ValueError('No usable broker LAN IPv4 address')
-    port = port_number(config.get('port', 1883))
-    username, password = config.get('username') or '', config.get('password') or ''
-    validate_settings({'broker':addresses[0], 'port':port, 'username':username, 'password':password})
-    defaults = {'broker':addresses[0] if len(addresses) == 1 else '', 'broker_candidates':addresses,
-                'port':port, 'usernameSet':bool(username), 'passwordSet':bool(password),
-                'source':'home_assistant', 'requires_review':local or len(addresses) > 1}
-    return defaults, {'username':username, 'password':password}
-
-
-async def mqtt_defaults(hass):
-    defaults, _ = await _defaults_and_config(hass)
-    return defaults
-
-
-async def ha_mqtt_settings(hass, settings):
-    """Bind secret reuse to fresh broker candidates; never accept browser secrets."""
-    if not isinstance(settings, dict) or set(settings) != {'broker', 'port'}:
-        raise ValueError('Select the reviewed Home Assistant broker and port')
-    defaults, credentials = await _defaults_and_config(hass)
-    if settings['broker'] not in defaults['broker_candidates'] or port_number(settings['port']) != defaults['port']:
-        raise ValueError('Home Assistant MQTT settings changed; review them again')
-    return {'broker':settings['broker'], 'port':defaults['port'], **credentials}
 
 
 def discovery_candidates(hass, interfaces):

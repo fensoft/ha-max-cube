@@ -70,19 +70,21 @@ To enter or change the Cube's broker settings:
 1. Open **Cube → Install firmware**.
 2. Select **MQTT setup only**, then **Continue**.
 3. The panel searches Home Assistant's local subnet for compatible Cubes. Choose the Cube from the list; its MAC address is checked before settings are sent. Several results require an explicit choice.
-4. Choose **Use Home Assistant MQTT settings** to reuse the broker and credentials already configured in HA. The password stays in the backend and goes directly to the identified Cube; it is never filled into the browser form.
-5. Review the broker IPv4 address and port. If HA has several LAN addresses, choose the one reachable from the Cube. The Cube needs plain TCP MQTT: TLS and WebSocket configurations cannot be copied automatically.
+4. Create a **dedicated MQTT account for this Cube** on the same broker used by Home Assistant. For the official Mosquitto broker app, create a non-administrator user under **Settings → People → Users** (enable Advanced mode in your profile if Users is hidden). For an external broker, create the account in that broker's administration tools and allow the topics used by the Cube, including `max/#` and `homeassistant/#`. See the [Mosquitto app documentation](https://github.com/home-assistant/addons/blob/master/mosquitto/DOCS.md) for its authentication options.
+5. Enter the broker's reachable **LAN IPv4 address**, port (normally **1883**), and the dedicated account's username and password. When Mosquitto runs on the HA machine, use that machine's LAN address, not `localhost` or `core-mosquitto`. The Cube supports plain TCP MQTT, not TLS, WebSockets or broker hostnames. The integration does not read or copy Home Assistant's stored MQTT credentials.
 6. Choose **Save MQTT settings to Cube**, then continue to **Verify**. Wait for a fresh MQTT report from the same Cube before finishing.
 
 MQTT setup uses **Ethernet only** and works through Home Assistant from any browser. There is no serial-port chooser. USB firmware installation and signed UF2 downloads remain available separately.
 
 **If discovery finds nothing:** open **Enter address manually**, enter the Cube's LAN IPv4 address and console port (normally **2323**), then choose **Load settings**. Search checks known Cube reports and up to 256 addresses on HA's enabled local IPv4 networks. It does not discover across every VLAN or scan an entire large network.
 
-**For a separate Cube MQTT account:** choose **Enter settings manually** and supply the broker, port and dedicated credentials. Manual empty username/password fields clear previously saved credentials. Loading the Cube's settings cannot recover their values. If HA credentials rotate later, run setup again to update the Cube.
+**Before saving:** enter the Cube account's credentials, even when replacing only the broker address or port. Empty username/password fields clear previously saved credentials; they do not preserve them. Loading the Cube's settings cannot recover their values and leaves entered credentials unchanged. If the Cube account's password changes, run setup again with its new credentials.
+
+Existing connected Cubes continue working without reconfiguration. If you previously copied Home Assistant's MQTT credentials to a Cube, we recommend creating a dedicated Cube account and applying it through this setup flow. No migration or credential change runs automatically.
 
 Saving confirms the Cube stored the settings. The final verification confirms its live MQTT connection. No settings are sent during discovery or identification.
 
-![Discovered Cube and Home Assistant MQTT settings, with server-only credentials](docs/images/mqtt-setup.png)
+![Discovered Cube and manual MQTT setup for a dedicated Cube account](docs/images/mqtt-setup.png)
 
 ## Devices
 

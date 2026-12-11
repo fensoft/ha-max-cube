@@ -43,7 +43,7 @@ export class MaxCubeFirmware extends HTMLElement {
     if(authorized)this.updateRecovery();
   }
   get wizardOpen(){return !!this.wizard?.dialog.open||!!this.downloading;}
-  networkOptions(){return {getHass:()=>this.hass,prepareFirmware:()=>this.prepareEthernetUpdate(),updateFirmware:review=>this.installOverEthernet(review),firmwareState:()=>this.updateEntity()?.[1],networkSetup:request=>this.hass.callWS({type:'local_max_cube/mqtt_setup',...request}),networkDefaults:()=>this.hass.callWS({type:'local_max_cube/mqtt_defaults'}),discoverCubes:request=>this.hass.callWS({type:'local_max_cube/discover_cubes',...request}),networkHost:this.model?.info?.ip_address||'',networkPort:Number(this.model?.info?.tcp_port)||2323,expectedMac:this.mac||''};}
+  networkOptions(){return {getHass:()=>this.hass,prepareFirmware:()=>this.prepareEthernetUpdate(),updateFirmware:review=>this.installOverEthernet(review),firmwareState:()=>this.updateEntity()?.[1],networkSetup:request=>this.hass.callWS({type:'local_max_cube/mqtt_setup',...request}),discoverCubes:request=>this.hass.callWS({type:'local_max_cube/discover_cubes',...request}),networkHost:this.model?.info?.ip_address||'',networkPort:Number(this.model?.info?.tcp_port)||2323,expectedMac:this.mac||''};}
   async firmwareSnapshot(mac){
     if(!this.authorized||!this.isConnected)throw localizedError('Administrator access is required');
     const context=await this.hass.callWS({type:'local_max_cube/firmware_context',...(mac?{mac}:{})});

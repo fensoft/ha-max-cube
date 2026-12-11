@@ -65,7 +65,7 @@ try{
     }
     if(scene.wizard){
       await evaluate(`previewCard._firmwarePanel.shadowRoot.querySelector('[data-install]').click()`);
-      await evaluate(`(async()=>{const d=previewCard._firmwarePanel.wizard.dialog;const route=d.querySelector('[value=mqtt]');route.checked=true;route.dispatchEvent(new Event('change'));d.querySelector('[data-next]').click();for(let i=0;i<100&&d.querySelector('#mqtt-save').disabled;i++)await new Promise(r=>setTimeout(r,10));d.querySelector('#mqtt-use-ha').click();for(let i=0;i<100&&!d.querySelector('#mqtt-broker').readOnly;i++)await new Promise(r=>setTimeout(r,10));})()`);
+      await evaluate(`(async()=>{const d=previewCard._firmwarePanel.wizard.dialog;const route=d.querySelector('[value=mqtt]');route.checked=true;route.dispatchEvent(new Event('change'));d.querySelector('[data-next]').click();for(let i=0;i<100&&d.querySelector('#mqtt-save').disabled;i++)await new Promise(r=>setTimeout(r,10));d.querySelector('#mqtt-user').value='cube-demo';})()`);
     }
     if(!scene.tab&&!scene.wizard&&!scene.width){const fit=await evaluate(`Math.ceil(previewCard.getBoundingClientRect().bottom+24)`);await send('Emulation.setDeviceMetricsOverride',{width,height:Math.max(650,Math.min(1900,fit)),deviceScaleFactor:1,mobile:false});}
     await delay(250);

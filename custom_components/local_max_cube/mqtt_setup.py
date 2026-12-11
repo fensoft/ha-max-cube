@@ -93,14 +93,14 @@ def async_register_mqtt_setup(hass, runtime):
     import voluptuous as vol
     if runtime.get('mqtt_setup_registered'):
         return
-    from .mqtt_provisioning import cached_discovery, ha_mqtt_settings, mqtt_defaults
+    from .mqtt_provisioning import cached_discovery
     locks = runtime.setdefault('mqtt_console_hosts', {})
 
     async def allowed(connection):
         user = await hass.auth.async_get_user(connection.user.id)
         return bool(user and user.is_active and user.is_admin)
 
-    @websocket_api.websocket_command({vol.Required('type'): 'local_max_cube/mqtt_setup', vol.Required('host'): str, vol.Required('port'): int, vol.Required('action'): vol.In(['load', 'save']), vol.Optional('expected_mac'): str, vol.Optional('settings'): dict, vol.Optional('use_ha_mqtt'): bool})
+    @websocket_api.websocket_command({vol.Required('type'): 'local_max_cube/mqtt_setup', vol.Required('host'): str, vol.Required('port'): int, vol.Required('action'): vol.In(['load', 'save']), vol.Optional('expected_mac'): str, vol.Optional('settings'): dict})
     @websocket_api.async_response
     async def setup(hass, connection, msg):
         async def still_allowed():
@@ -110,10 +110,9 @@ def async_register_mqtt_setup(hass, runtime):
             return
         try:
             settings = msg.get('settings')
-            if msg.get('use_ha_mqtt'):
-                if msg['action'] != 'save':
-                    raise ValueError('HA settings are only used when saving')
-                settings = await ha_mqtt_settings(hass, settings)
+            # Reject stale browser requests rather than silently clearing credentials.
+            if 'use_ha_mqtt' in msg:
+                raise ValueError('Enter dedicated Cube credentials manually')
             host = ipv4(msg['host'], target=True)
             # One console connection per host, shared with read-only discovery.
             if host in locks:
@@ -128,21 +127,6 @@ def async_register_mqtt_setup(hass, runtime):
             # Never include arbitrary TCP replies or credentials in logs/errors.
             connection.send_error(msg['id'], 'mqtt_setup_failed', 'Ethernet setup could not be confirmed. Check the Cube IP, TCP port and reviewed MAC. A save may have completed; load settings to inspect it.')
     websocket_api.async_register_command(hass, setup)
-
-    @websocket_api.websocket_command({vol.Required('type'): 'local_max_cube/mqtt_defaults'})
-    @websocket_api.async_response
-    async def defaults(hass, connection, msg):
-        if not await allowed(connection):
-            connection.send_error(msg['id'], 'unauthorized', 'Administrator access required')
-            return
-        try:
-            result = await asyncio.wait_for(mqtt_defaults(hass), 8)
-            if not await allowed(connection):
-                connection.send_error(msg['id'], 'unauthorized', 'Administrator access required')
-                return
-            connection.send_result(msg['id'], result)
-        except Exception:
-            connection.send_error(msg['id'], 'mqtt_defaults_failed', 'Home Assistant MQTT settings cannot be used automatically. Configure a loaded plain TCP MQTT connection with a reachable LAN IPv4 broker, or enter settings manually.')
 
     @websocket_api.websocket_command({vol.Required('type'): 'local_max_cube/discover_cubes', vol.Optional('expected_mac'): str})
     @websocket_api.async_response
@@ -161,6 +145,5 @@ def async_register_mqtt_setup(hass, runtime):
         except Exception:
             connection.send_result(msg['id'], {'devices':[], 'manual_fallback':True, 'limited':True})
 
-    websocket_api.async_register_command(hass, defaults)
     websocket_api.async_register_command(hass, discover)
     runtime['mqtt_setup_registered'] = True

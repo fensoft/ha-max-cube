@@ -36,7 +36,7 @@ For a Cube already running **Recovery**, open **Cube > Install firmware > Update
 
 **Download signed UF2 for USB** remains an optional manual fallback. A download alone does not confirm installation.
 
-**Cube > Install firmware > MQTT setup only** configures an existing MQTT firmware installation over Ethernet through HA. It offers bounded local Cube discovery, manual addressing when needed, server-only reuse of compatible HA MQTT credentials, and explicit manual settings. The console uses plain TCP on the trusted LAN. The MAC is checked before credentials are sent; Save verifies settings readback, followed by live MQTT verification. USB remains available for initial firmware tools, not MQTT configuration.
+**Cube > Install firmware > MQTT setup only** configures an existing MQTT firmware installation over Ethernet through HA. It offers bounded local Cube discovery, manual addressing when needed, and administrator-entered broker settings with a dedicated Cube MQTT account. It never reads or copies the MQTT integration's stored credentials. The console uses plain TCP on the trusted LAN. The MAC is checked before credentials are sent; Save verifies settings readback, followed by live MQTT verification. USB remains available for initial firmware tools, not MQTT configuration. Existing connected Cubes are not automatically reconfigured.
 
 The raw-image first-installation route is not a supported installer for current signed Recovery releases. For original-firmware migration, use the separate firmware project's [migration and hardware status instructions](https://github.com/fensoft/a-culfw/blob/v12.0.1/culfw/Devices/CUBe/RECOVERY.md#migration-and-hardware-status).
 

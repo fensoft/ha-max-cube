@@ -1,6 +1,6 @@
-import {localizedError} from './localize-ui.js?v=ebb2210ca524';
-import {readMqtt} from './mqtt.js?v=ebb2210ca524';
-import {validateImage} from './samba.js?v=ebb2210ca524';
+import {localizedError} from './localize-ui.js?v=cd38c78ae888';
+import {readMqtt} from './mqtt.js?v=cd38c78ae888';
+import {validateImage} from './samba.js?v=cd38c78ae888';
 const MAC=/^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/;
 async function matchingLine(io,match){
   const deadline=Date.now()+10000;let line='';

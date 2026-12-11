@@ -69,7 +69,6 @@ if(options.get('sample')==='1'){
     if(request.type==='local_max_cube/backup/preview')return {token:'documentation-preview-only',count:2,operations:[{address:'A10001',command:'name',label:'name',before:'Radiator',after:names.rad},{address:'A10001',command:'room',label:'room',before:null,after:'Living room'}],warnings:['Documentation sample: no live Cube connection.']};
     if(request.type==='local_max_cube/backup/restore'||request.type==='local_max_cube/backup/cancel'||request.type==='local_max_cube/demand/configure'||request.type==='local_max_cube/decision/configure')throw Error('Documentation preview is read-only');
     if(request.type==='local_max_cube/discover_cubes')return {devices:[{host:data.info.ip_address,port:2323,mac:data.info.mac_address}]};
-    if(request.type==='local_max_cube/mqtt_defaults')return {broker,broker_candidates:[broker],port:1883,usernameSet:true,passwordSet:true};
     if(request.type==='local_max_cube/mqtt_setup')return {mac:data.info.mac_address,broker,port:1883,stored:true,usernameSet:true,passwordSet:true,summary:'MQTT settings read from the sample Cube'};
     return baseWS(request);
   };

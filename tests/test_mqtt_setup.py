@@ -66,7 +66,7 @@ class SetupTests(unittest.IsolatedAsyncioTestCase):
             runtime = {}
             mqtt.async_register_mqtt_setup(hass, runtime)
             mqtt.async_register_mqtt_setup(hass, runtime)
-            self.assertEqual(ws.async_register_command.call_count, 3)
+            self.assertEqual(ws.async_register_command.call_count, 2)
             handler = ws.async_register_command.call_args_list[0].args[1]
             msg = {'id': 1, 'host': '192.168.1.20', 'port': 2323, 'action': 'load'}
             await handler(hass, connection, msg)
@@ -77,7 +77,7 @@ class SetupTests(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn('never-echo-password', str(connection.send_error.call_args))
             self.assertEqual(connection.send_error.call_args.args[1], 'mqtt_setup_failed')
 
-    async def test_defaults_and_discovery_require_live_admin_and_mask_backend_errors(self):
+    async def test_only_setup_and_discovery_are_registered_and_require_live_admin(self):
         ws = SimpleNamespace(websocket_command=lambda schema: lambda fn: fn, async_response=lambda fn: fn, async_register_command=Mock())
         components = ModuleType('homeassistant.components'); components.websocket_api = ws
         vol = ModuleType('voluptuous'); vol.Required = vol.Optional = lambda value: value; vol.In = lambda values: values
@@ -85,21 +85,18 @@ class SetupTests(unittest.IsolatedAsyncioTestCase):
         hass = SimpleNamespace(auth=SimpleNamespace(async_get_user=AsyncMock(return_value=user)))
         connection = SimpleNamespace(user=SimpleNamespace(id='admin'), send_result=Mock(), send_error=Mock())
         from cube_setup_tests import mqtt_provisioning as backend
-        with patch.dict(sys.modules, {'homeassistant.components':components, 'voluptuous':vol}), patch.object(backend,'mqtt_defaults',AsyncMock(side_effect=ValueError('credential-secret'))), patch.object(backend,'cached_discovery',AsyncMock(side_effect=ValueError('console-secret'))):
+        with patch.dict(sys.modules, {'homeassistant.components':components, 'voluptuous':vol}), patch.object(backend,'cached_discovery',AsyncMock(side_effect=ValueError('console-secret'))):
             mqtt.async_register_mqtt_setup(hass,{})
-            defaults, discover = [call.args[1] for call in ws.async_register_command.call_args_list[1:]]
-            for handler in (defaults,discover):
-                await handler(hass,connection,{'id':1})
-                self.assertEqual(connection.send_error.call_args.args[1],'unauthorized')
+            self.assertEqual(ws.async_register_command.call_count, 2)
+            setup, discover = [call.args[1] for call in ws.async_register_command.call_args_list]
+            await discover(hass,connection,{'id':1})
+            self.assertEqual(connection.send_error.call_args.args[1],'unauthorized')
             user.is_admin = True
-            await defaults(hass,connection,{'id':1})
-            self.assertEqual(connection.send_error.call_args.args[1],'mqtt_defaults_failed')
-            self.assertNotIn('secret',str(connection.send_error.call_args))
             await discover(hass,connection,{'id':1})
             self.assertEqual(connection.send_result.call_args.args[1]['devices'],[])
             self.assertNotIn('secret',str(connection.send_result.call_args))
 
-    async def test_ha_source_save_resolves_secrets_only_on_server_and_rechecks_admin(self):
+    async def test_manual_save_never_reads_ha_mqtt_configuration_and_rejects_legacy_reuse(self):
         ws = SimpleNamespace(websocket_command=lambda schema: lambda fn: fn, async_response=lambda fn: fn, async_register_command=Mock())
         components = ModuleType('homeassistant.components'); components.websocket_api = ws
         vol = ModuleType('voluptuous'); vol.Required = vol.Optional = lambda value: value; vol.In = lambda values: values
@@ -115,10 +112,19 @@ class SetupTests(unittest.IsolatedAsyncioTestCase):
             handler = ws.async_register_command.call_args_list[0].args[1]
             msg = {'id':1,'host':'192.168.1.20','port':2323,'action':'save','expected_mac':MAC,'use_ha_mqtt':True,'settings':{'broker':'192.168.1.5','port':1883}}
             await handler(hass,connection,msg)
-            self.assertIn('qmpassserver-secret',cube.commands)
+            self.assertEqual(cube.commands, [], 'Old clients must not write or clear credentials')
+            connection.send_error.assert_called_once()
+            hass.config_entries.async_entries.assert_not_called()
+            del msg['use_ha_mqtt']
+            msg['settings'].update(username='cube-user', password='cube-secret')
+            await handler(hass,connection,msg)
+            self.assertIn('qmusercube-user',cube.commands)
+            self.assertIn('qmpasscube-secret',cube.commands)
             self.assertTrue(cube.saved)
-            self.assertNotIn('server-secret',str(connection.send_result.call_args))
-            self.assertNotIn('server-user',str(connection.send_result.call_args))
+            hass.config_entries.async_entries.assert_not_called()
+            for secret in ('cube-secret','cube-user','server-secret','server-user'):
+                self.assertNotIn(secret,str(connection.send_result.call_args))
+                self.assertNotIn(secret,str(connection.send_error.call_args))
 
     async def test_discovery_and_save_share_host_exclusion_and_release_it(self):
         from cube_setup_tests import mqtt_provisioning as backend
@@ -143,7 +149,7 @@ class SetupTests(unittest.IsolatedAsyncioTestCase):
                 with patch.dict(sys.modules,{'homeassistant.components':components,'voluptuous':vol}), patch.object(mqtt,'configure_tcp',local_console), patch.object(backend,'configure_tcp',local_console), patch.object(backend,'lan_interfaces',AsyncMock(return_value=[])):
                     runtime = {}
                     mqtt.async_register_mqtt_setup(hass,runtime)
-                    setup, _, discover = [call.args[1] for call in ws.async_register_command.call_args_list]
+                    setup, discover = [call.args[1] for call in ws.async_register_command.call_args_list]
                     save_msg = {'id':2,'host':'192.168.1.20','port':2323,'action':'save','expected_mac':MAC,'settings':{'broker':'192.168.1.5','port':1883}}
                     discovery_msg = {'id':1}
                     first = asyncio.create_task((discover(hass,connection,discovery_msg) if first_action == 'discover' else setup(hass,connection,save_msg)))

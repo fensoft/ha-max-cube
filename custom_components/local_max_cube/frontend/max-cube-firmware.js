@@ -1,7 +1,7 @@
-import {Localizer} from './max-localize.js?v=ebb2210ca524';
-import {createUiLocalizer,translateError,localizedError} from './localize-ui.js?v=ebb2210ca524';
-import {FirmwareWizard} from './max-firmware-wizard.js?v=ebb2210ca524';
-import {loadGithubRelease,loadSignedRecovery} from './release.js?v=ebb2210ca524';
+import {Localizer} from './max-localize.js?v=cd38c78ae888';
+import {createUiLocalizer,translateError,localizedError} from './localize-ui.js?v=cd38c78ae888';
+import {FirmwareWizard} from './max-firmware-wizard.js?v=cd38c78ae888';
+import {loadGithubRelease,loadSignedRecovery} from './release.js?v=cd38c78ae888';
 
 const style=`
 :host{display:block;margin:0;height:100%;color:var(--primary-text-color,#e5edf5);font:inherit}
@@ -43,7 +43,7 @@ export class MaxCubeFirmware extends HTMLElement {
     if(authorized)this.updateRecovery();
   }
   get wizardOpen(){return !!this.wizard?.dialog.open||!!this.downloading;}
-  networkOptions(){return {getHass:()=>this.hass,prepareFirmware:()=>this.prepareEthernetUpdate(),updateFirmware:review=>this.installOverEthernet(review),firmwareState:()=>this.updateEntity()?.[1],networkSetup:request=>this.hass.callWS({type:'local_max_cube/mqtt_setup',...request}),networkDefaults:()=>this.hass.callWS({type:'local_max_cube/mqtt_defaults'}),discoverCubes:request=>this.hass.callWS({type:'local_max_cube/discover_cubes',...request}),networkHost:this.model?.info?.ip_address||'',networkPort:Number(this.model?.info?.tcp_port)||2323,expectedMac:this.mac||''};}
+  networkOptions(){return {getHass:()=>this.hass,prepareFirmware:()=>this.prepareEthernetUpdate(),updateFirmware:review=>this.installOverEthernet(review),firmwareState:()=>this.updateEntity()?.[1],networkSetup:request=>this.hass.callWS({type:'local_max_cube/mqtt_setup',...request}),discoverCubes:request=>this.hass.callWS({type:'local_max_cube/discover_cubes',...request}),networkHost:this.model?.info?.ip_address||'',networkPort:Number(this.model?.info?.tcp_port)||2323,expectedMac:this.mac||''};}
   async firmwareSnapshot(mac){
     if(!this.authorized||!this.isConnected)throw localizedError('Administrator access is required');
     const context=await this.hass.callWS({type:'local_max_cube/firmware_context',...(mac?{mac}:{})});
@@ -130,4 +130,4 @@ export class MaxCubeFirmware extends HTMLElement {
     };
   }
 }
-if(!customElements.get('max-cube-firmware-vebb2210ca524'))customElements.define('max-cube-firmware-vebb2210ca524',MaxCubeFirmware);
+if(!customElements.get('max-cube-firmware-vcd38c78ae888'))customElements.define('max-cube-firmware-vcd38c78ae888',MaxCubeFirmware);

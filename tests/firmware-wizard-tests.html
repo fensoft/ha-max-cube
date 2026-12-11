@@ -42,7 +42,7 @@ try{
  const reply={mac:'00:00:00:00:00:01',broker:'192.168.1.2',port:1883,stored:true,usernameSet:true,passwordSet:true,summary:'Stored settings'};
  const originalWS=empty.hass.callWS;empty.hass.callWS=async request=>{
    if(request.type==='local_max_cube/discover_cubes')return {devices:[]};
-   if(request.type==='local_max_cube/mqtt_defaults')return {broker:'192.168.1.2',broker_candidates:['192.168.1.2'],port:1883,usernameSet:true,passwordSet:true};
+   if(request.type==='local_max_cube/mqtt_defaults')throw Error('HA MQTT configuration must not be requested');
    if(request.type!=='local_max_cube/mqtt_setup')return originalWS(request);
    networkRequests.push(request);if(request.action==='load')return {...reply};return new Promise(resolve=>pending=resolve);
  };
@@ -51,12 +51,13 @@ try{
  dialog.querySelector('[value=mqtt]').checked=true;dialog.querySelector('[value=mqtt]').dispatchEvent(new Event('change'));dialog.querySelector('[data-next]').click();await settle();
  const $=id=>dialog.querySelector('#'+id);$('mqtt-host').value='192.168.1.20';$('mqtt-load').click();await until(()=>!$('mqtt-save').disabled);
  assert(networkRequests[0].action==='load'&&requests===0,'Ethernet identification never opens a USB port');
- $('mqtt-use-ha').click();await until(()=>$('mqtt-broker').readOnly);
+ assert(!$('mqtt-use-ha'),'wizard has no HA credential reuse option');
+ $('mqtt-user').value='cube-account';$('mqtt-password').value='cube-password';
  $('mqtt-form').dispatchEvent(new Event('submit',{cancelable:true}));await until(()=>pending);
  assert(dialog.querySelector('[data-back]').disabled&&dialog.querySelector('[data-wizard-close]').disabled,'pending Ethernet save locks wizard navigation');
- const discovered=fixture();card.hass=discovered.hass;await settle();assert(dialog.open&&$('mqtt-password').disabled,'MQTT discovery preserves the active setup and server-only credentials');
+ const discovered=fixture();card.hass=discovered.hass;await settle();assert(dialog.open&&$('mqtt-password').disabled&&$('mqtt-password').value==='cube-password','MQTT discovery preserves the active setup and credential draft');
  pending(reply);await until(()=>!dialog.querySelector('[data-next]').disabled);
- assert(networkRequests.at(-1).use_ha_mqtt&&!networkRequests.at(-1).settings.password,'wizard reuses HA credentials without receiving the password');
+ assert(!('use_ha_mqtt'in networkRequests.at(-1))&&networkRequests.at(-1).settings.password==='cube-password','wizard provisions only the explicitly entered Cube account');
  dialog.querySelector('[data-next]').click();await settle();
  assert(dialog.querySelector('[data-next]').disabled&&!dialog.querySelector('#mqtt-password'),'saved settings alone cannot complete live MQTT verification and credentials leave the DOM');
  const anchor=discovered.hass.states['sensor.cube_metrics_renamed'];
