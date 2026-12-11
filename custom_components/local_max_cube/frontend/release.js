@@ -1,4 +1,4 @@
-import {localizedError} from './localize-ui.js?v=8c43bcb06fa8';
+import {localizedError} from './localize-ui.js?v=25c0988f1954';
 const NAMES = ['bootloader_CUBE.bin', 'CUBE_BL.bin', 'CUBEx4_BL.bin'];
 
 // HA authenticates the UF2 signature with its pinned public release key.

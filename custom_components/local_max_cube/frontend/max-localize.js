@@ -1,5 +1,5 @@
 /* Local, per-panel translations. Catalogs contain text, never executable code. */
-import {LANGUAGES} from './max-languages.js?v=8c43bcb06fa8';
+import {LANGUAGES} from './max-languages.js?v=25c0988f1954';
 
 export const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const placeholders=value=>[...String(value).matchAll(/\{([A-Za-z]\w*)\}/g)].map(match=>match[1]).sort();

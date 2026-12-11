@@ -1,4 +1,4 @@
-import {localizedError} from './localize-ui.js?v=8c43bcb06fa8';
+import {localizedError} from './localize-ui.js?v=25c0988f1954';
 // Board-specific SAM-BA ROM client. No firmware, applets or third-party scripts
 // are downloaded. All flash accesses use aligned 32-bit monitor commands.
 export const FLASH = 0x100000;

@@ -1,4 +1,4 @@
-import {localizedError} from './localize-ui.js?v=8c43bcb06fa8';
+import {localizedError} from './localize-ui.js?v=25c0988f1954';
 export function validateMqtt({ broker, port, username = '', password = '' }) {
   broker = broker.trim();
   const octets = broker.split('.');
