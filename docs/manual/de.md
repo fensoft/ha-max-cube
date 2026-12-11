@@ -2,9 +2,34 @@
 
 [English](../../README.md) | [Français](fr.md) | [Español](es.md) | [Italiano](it.md) | [Deutsch](de.md)
 
-**Ihre MAX! Heizung, direkt in Home Assistant.**
+<a id="who-am-i"></a>
+## Wer bin ich?
 
-Geben Sie Ihrem eQ-3 MAX! Cube eine native Home-Assistant-Seitenleiste: Temperaturen steuern, Wochenprogramme bearbeiten, den Gerätezustand prüfen und die Heizung an einem Ort verwalten. Das Panel übernimmt Ihre Home-Assistant-Sprache und unterstützt 65 Gebietsschemata.
+Ich nutze MAX! seit 14 Jahren zum Heizen. Angefangen hat alles mit einer selbst entwickelten Node.js-Anwendung, die den Cube mit **Jeedom** verband. Danach folgte eine **Node-RED-Lösung mit MQTT und automatischer Erkennung in Home Assistant**, bevor ich mehrere Jahre lang **a-culfw** nutzte.
+
+<a id="the-project"></a>
+## Das Projekt
+
+**MAX! Cube - Direct MQTT** führt diesen Weg weiter: alltägliche Bedienung, Wärmebedarf der Räume und thermische Beobachtungen in Home Assistant vereinen, während der Cube direkt über lokales MQTT kommuniziert.
+
+**Ihre MAX! Heizung, vernetzt und zentral in Home Assistant.**
+
+Behalten Sie Ihre Räume im Blick, stellen Sie Temperaturen ein, bearbeiten Sie Wochenprogramme und prüfen Sie den Gerätezustand – am Computer oder auf dem Smartphone. Das Panel übernimmt Ihre Home-Assistant-Sprache und unterstützt 65 Sprachen.
+
+<a id="what-you-can-do"></a>
+### Was Sie damit tun können
+
+Über die alltägliche Bedienung hinaus können Sie:
+
+- **Den Wärmebedarf jedes Raums verfolgen**, anhand verfügbarer Temperaturen und Ventilstellungen.
+- **Optional einen Heizungsausgang steuern**, mit Simulation zum Prüfen Ihrer Regeln vor der ausdrücklichen Aktivierung des gespeicherten Ausgangs.
+- **Das thermische Verhalten der Räume beobachten**: Erwärmung, Abkühlung und Restwärmeanstieg anhand historischer Messungen. Dieses Lernen bleibt passiv und steuert niemals die Heizung.
+- **Ihre Konfiguration sichern und wiederherstellen**, eine kompatible MAX!-Sicherung importieren und die Cube-Diagnose einsehen.
+
+<a id="how-it-works"></a>
+### So funktioniert es
+
+Die auf den Cube geflashte Firmware basiert auf **a-culfw**. Die Anpassungen dieses Projekts für die direkte MQTT-Kommunikation werden in [fensoft/a-culfw](https://github.com/fensoft/a-culfw) gepflegt. Sie ersetzt die ursprüngliche eQ-3-Firmware des Cubes und ist keine Herstellerfirmware. Die Installation der Home-Assistant-Integration über HACS flasht den Cube nicht automatisch.
 
 Der Cube kommuniziert direkt mit Ihrem **lokalen MQTT-Broker**. Im Steuerungspfad gibt es weder einen zwischengeschalteten MAX!-Gateway-Dienst noch eine Cloud-Verbindung. Ohne diesen zusätzlichen Dienst bleiben Befehle lokal; Softwareaufwand und zu pflegende Verbindungen werden reduziert. Funkbedingungen, schlafende Geräte und Sendebeschränkungen bestimmen weiterhin, wie schnell ein Thermostat reagiert.
 
@@ -23,6 +48,8 @@ MAX! Thermostate, Fensterkontakte und Eco-Taster
 *Die Bildschirmfotos in diesem Handbuch zeigen das aktuelle Panel mit fiktiven Geräten und Beispieladressen. Die Beschriftungen in den Beispielbildern sind auf Englisch.*
 
 [Installieren](#install-in-home-assistant) · [Verbinden](#connect-your-cube) · [Tägliche Bedienung](#devices) · [Zeitpläne](#weekly-schedules) · [Einstellungen](#device-settings) · [Cube](#cube) · [Hilfe](#troubleshooting)
+
+[Räume](#rooms) · [Geräte](#devices) · [Heizung](#room-heating-demand) · [Thermik](#passive-thermal-profiles) · [Sicherungen](#configuration-backups-and-manual-restoration)
 
 <a id="before-you-start"></a>
 ## Bevor Sie beginnen
@@ -92,10 +119,19 @@ Das Speichern bestätigt, dass der Cube die Einstellungen gespeichert hat. Die a
 
 ![Erkannter Cube und manuelle MQTT-Einrichtung mit eigenem Cube-Konto](../images/mqtt-setup.png)
 
+<a id="rooms"></a>
+## Räume
+
+Das Panel öffnet mit **Räume**: ein kompaktes Widget je Raum und eine anklickbare Zeile je Gerät. Raumüberschriften zeigen bekannte Temperaturen/Sollwerte und den nativen Raumbedarf (Unbekanntes bleibt nicht verfügbar). Ein Geräteklick öffnet die üblichen Bedienelemente und Einstellungen. Nicht zugewiesene Geräte bleiben zusammen gruppiert; **Geräte** behält die detaillierten Gerätekarten.
+
+![Kompakte Raum-Widgets mit einer Zeile pro Gerät](../images/native-rooms.png)
+
+Das Panel hat sieben Registerkarten: **Räume**, **Geräte**, **Heizung**, **Thermik**, **Sicherungen**, **Cube** und **Diagnose**. Heizung vereint Raumbedarf und Entscheidung; Thermik enthält passive Profile; Sicherungen enthält JSON-Schnappschüsse/Wiederherstellung und den alten `.max`-Import. Die feststehende Navigation lässt sich auf Mobilgeräten horizontal scrollen. Beim Registerwechsel bleiben ungespeicherte Formulare und die jeweilige Scrollposition erhalten. Alte `/overview`-Links führen zu Diagnose, alte `/maintenance`-Links zu Cube.
+
 <a id="devices"></a>
 ## Geräte
 
-**Geräte** ist die Ansicht für den Heizungsalltag. Karten zeigen gemeldete Temperatur und Sollwert, Betriebsart, Batteriestatus, Signalstärke, gegebenenfalls Ventilöffnung und die Zeit seit der letzten Meldung.
+**Geräte** zeigt die detaillierten Gerätekarten. Karten zeigen gemeldete Temperatur und Sollwert, Betriebsart, Batteriestatus, Signalstärke, gegebenenfalls Ventilöffnung und die Zeit seit der letzten Meldung.
 
 - Suchen Sie nach Name, Raum, Seriennummer oder Funkadresse.
 - Wählen Sie **Aufmerksamkeit erforderlich**, um schwache Batterien, nicht verfügbare Geräte oder gemeldete Fehler zu sehen.
@@ -170,12 +206,6 @@ Beide Aktionen erfordern eine Bestätigung. Verwaltungsfunktionen stehen Home-As
 
 **Cube** vereint Firmware- und MQTT-Einrichtung, Anlernen, Anzeigeeinstellungen und erweiterte Funkeinstellungen (standardmäßig eingeklappt). Die gerätespezifische Konfiguration bleibt im jeweiligen Gerätebereich.
 
-Das Panel öffnet mit **Räume**: ein kompaktes Widget je Raum und eine anklickbare Zeile je Gerät. Raumüberschriften zeigen bekannte Temperaturen/Sollwerte und den nativen Raumbedarf (Unbekanntes bleibt nicht verfügbar). Ein Geräteklick öffnet die üblichen Bedienelemente und Einstellungen. Nicht zugewiesene Geräte bleiben zusammen gruppiert; **Geräte** behält die detaillierten Gerätekarten.
-
-![Kompakte Raum-Widgets mit einer Zeile pro Gerät](../images/native-rooms.png)
-
-Das Panel hat sieben Registerkarten: **Räume**, **Geräte**, **Heizung**, **Thermik**, **Sicherungen**, **Cube** und **Diagnose**. Heizung vereint Raumbedarf und Entscheidung; Thermik enthält passive Profile; Sicherungen enthält JSON-Schnappschüsse/Wiederherstellung und den alten `.max`-Import. Die feststehende Navigation lässt sich auf Mobilgeräten horizontal scrollen. Beim Registerwechsel bleiben ungespeicherte Formulare und die jeweilige Scrollposition erhalten. Alte `/overview`-Links führen zu Diagnose, alte `/maintenance`-Links zu Cube.
-
 ![Cube-Firmwareaktualisierung und Anzeigeeinstellungen](../images/native-cube.png)
 
 <a id="add-a-device"></a>
@@ -197,7 +227,7 @@ Bei einer ersten Firmwareinstallation stehen alle drei Ausblendschalter standard
 Diese Einstellungen speichert der Cube; sie gelten im gesamten Panel. Das Ausschalten eines Ausblendschalters zeigt Bedienelemente, ändert aber keine Thermostateinstellungen.
 
 <a id="restore-a-max-backup"></a>
-### Eine `.max`-Sicherung wiederherstellen
+## Eine `.max`-Sicherung wiederherstellen
 
 Öffnen Sie **Sicherungen → Sicherung importieren (.max)** und wählen Sie einen unterstützten binären Export aus [MAX! home automation](https://www.dmitry-kazakov.de/ada/max_home_automation.htm).
 
@@ -217,7 +247,7 @@ Nicht jede `.max`-Datei enthält jede Option. In Wandthermostat-Datensätzen kö
 Bestätigte Geräteeinstellungen, Zeitpläne und Verzeichnisdaten werden auf dem **MQTT-Broker** gespeichert und nach einem Neustart vom Cube erneut geladen. Aktivieren Sie die Festplattenpersistenz des Brokers und sichern Sie neben Home Assistant auch die Broker-Daten. Eine `.max`-Datei ist keine vollständige Sicherung des laufenden Systems.
 
 <a id="configuration-backups-and-manual-restoration"></a>
-### Konfigurationssicherungen und manuelle Wiederherstellung
+## Konfigurationssicherungen und manuelle Wiederherstellung
 
 Öffnen Sie **Sicherungen → Konfigurationssicherung**, um einen JSON-Schnappschuss zu erstellen oder herunterzuladen, einen der fünf gespeicherten Schnappschüsse zu laden oder eine zuvor exportierte JSON-Datei zu importieren. Der Schnappschuss enthält bekannte Geräteidentitäten, Firmware-Namen, Home-Assistant-Namensüberschreibungen, Räume, Gruppen, konfigurierte Partner, Temperatur-/Ventileinstellungen, Anzeigeeinstellungen und Wochenprogramme. Auch das gespeicherte Firmware-Verzeichnis wird dekodiert; das Ausblenden erweiterter Funktionen oder Zeitpläne entfernt daher keine bekannten Werte aus der Sicherung. Unbekannte Werte und die Herkunft importierter/gespeicherter Daten bleiben erhalten.
 
@@ -227,20 +257,26 @@ Laden Sie zur Wiederherstellung einen Schnappschuss, wählen Sie **Wiederherstel
 
 Der Vorgang wartet auf Platz in der Funkwarteschlange und auf Befehlsergebnisse. **Quittiert** bedeutet Paketannahme; **Vom Gerät bestätigt** erfordert einen ausdrücklich übereinstimmenden Funkwert. Gleichzeitige andere Befehle können den Vorgang stoppen, statt als dessen Ergebnis verwechselt zu werden. **Verbleibende Aktionen abbrechen** stoppt noch nicht veröffentlichte Arbeit; eine bereits gesendete Aktion kann noch abgeschlossen werden. Fehlgeschlagene oder ungewisse Befehle werden nie automatisch wiederholt. Aktuelle Betriebsarten/Sollwerte werden als Kontext erfasst, nicht als Heizbefehle wieder abgespielt.
 
-![Vorschau der Konfigurationswiederherstellung mit ausdrücklicher Bestätigung und Raumbedarfseinstellungen](../images/configuration-restore-preview.png)
+![Gespeicherte Konfigurationsschnappschüsse unter Sicherungen](../images/native-backups.png)
+
+![Wiederherstellungsvorschau mit Unterschieden und ausdrücklicher Bestätigung](../images/configuration-restore-preview.png)
 
 Das Wiederherstellen einer HA-Sicherung, ein Neustart der Integration oder eine neue MQTT-Verbindung **wendet diese JSON-Schnappschüsse niemals automatisch an**. Verwenden Sie für die ausdrückliche Wiederherstellung die Sicherungs-/Wiederherstellungsseite. Das normale Verhalten des gespeicherten Cube-Verzeichnisses bleibt davon unabhängig bestehen.
 
 <a id="room-heating-demand"></a>
-### Heizbedarf der Räume
+## Heizbedarf der Räume
 
-**Heizung → Raumheizbedarf** konfiguriert Bedarfsschwellen und Zeitverhalten. Jeder Raum erhält außerdem native HA-Entitäten für maximale Heizkörperventilöffnung und Heizbedarf, die Sie in eigenen Automationen verwenden können. HA-Bereiche haben Vorrang vor gespeicherten Raummetadaten.
+**Heizung → Raumwärmebedarf** ist die zentrale Stelle für Raumregeln, die Panel, native HA-Bedarfsentitäten und Entscheidung gemeinsam nutzen. Home-Assistant-Bereiche haben Vorrang vor gespeicherten Raummetadaten. Jeder Raum erhält außerdem einen nativen Sensor für die maximale Ventilöffnung für eigene Automatisierungen.
 
-Ein aktueller, live meldender **Wandthermostat hat Vorrang**: Der Bedarf wird EIN, wenn die gemessene Temperatur mindestens **0,2 °C unter dem Sollwert** liegt, und AUS am Sollwert. Beide Temperaturdifferenzschwellen sind konfigurierbar. Auch seine Betriebsart AUS bedeutet keinen Bedarf. Ein fehlender Heizkörper macht diesen thermostatbasierten Bedarf nicht ungültig.
+Wählen Sie automatischen Wandthermostat-Vorrang, Ventilöffnung, fehlende Grade oder eine Kombination aus Ventil- und Temperaturkriterium. Gemeinsame Vorgaben und raumbezogene Abweichungen werden hier eingestellt; **Entscheidung** verwendet dieselben Ergebnisse ohne einen zweiten Satz Raumregeln.
 
-Ohne verwendbaren Wandthermostat nutzt der Bedarf Heizkörperöffnungen: standardmäßig **EIN bei 10 %** und **AUS bei 5 %**. Bei unvollständiger Abdeckung kann eine aktuelle Öffnung an oder über der EIN-Schwelle Bedarf belegen; andernfalls bleibt das Ergebnis unbekannt, niemals AUS. AUS erfordert einen aktuellen bekannten Wert jedes bekannten Heizkörpers.
+Standardmäßig hat ein **Wandthermostat mit aktuellen Live-Daten Vorrang**: Bedarf EIN ab **0,2 °C unter dem Sollwert**, AUS beim Sollwert; sein AUS-Modus bedeutet keinen Bedarf. Ohne nutzbaren Wandthermostat gelten für Ventile **EIN bei 10 % / AUS bei 5 %**. Standardwerte sind **120 Sekunden** Raumstabilität und **900 Sekunden** Funkdatenfrische. Ein Quellenwechsel setzt ausstehenden Bedarf zurück.
 
-Beide Quellen verwenden standardmäßig **120 Sekunden** stabilen Bedarf vor dem Umschalten und **900 Sekunden** Funkaktualität. Ein Quellenwechsel startet die Entprellung neu. Tabelle und native Entitätsattribute nennen die gewählte Quelle. Fehlende Heizkörper bleiben als eigene Warnungen und Abdeckungszahlen sichtbar. Wandthermostate, Kontakte und Taster zählen nie zur Heizkörperabdeckung. Der Maximalventilsensor und passives thermisches Lernen erfordern weiterhin vollständige aktuelle Heizkörperabdeckung.
+Bei unvollständiger Heizkörperabdeckung kann eine aktuelle Öffnung am EIN-Schwellenwert Bedarf belegen; andernfalls bleibt das Ergebnis unbekannt, niemals AUS. Warnungen zu fehlenden Heizkörpern bleiben vom wandthermostatbasierten Bedarf getrennt. Maximalöffnungssensor und passives thermisches Lernen erfordern weiterhin vollständige aktuelle Heizkörperdaten.
+
+Die kompakte Tabelle zeigt Ist-/Solltemperatur, fehlende Grade, Ventilöffnung und Status. Eine Flamme markiert aktiven Bedarf; unbekannte Werte bleiben Striche statt Null. Die Zeilendetails zeigen Quelle, Regel, Schwellenwerte, Abdeckung und Erklärung, ohne Einstellungen zu ändern.
+
+![Raumwärmebedarf und optionaler Entscheidungsausgang in der Simulation](../images/native-heating.png)
 
 <a id="heating-decision"></a>
 ### Heizungsentscheidung
@@ -267,7 +303,7 @@ Zwischen EIN-/AUS-Schwellen behält jedes Kriterium sein vorheriges bekanntes Er
 Einstellungen überdauern Neustarts, Live-Daten, Hysterese und Timer nicht. Vor EIN sind neue aktuelle Daten nötig; ein aktiver Ausgang fordert während des Wartens AUS an. Die Migration entfernt die frühere doppelte Berechnung. Gespeicherte benutzerdefinierte Entscheidungs-Raumregeln werden gemeinsame Raumregeln, mit null Raum-Entprellung und ihren bestehenden globalen Timern. Andernfalls bleiben die vorherigen nativen Wandthermostat-Vorrangschwellen und die Raum-Entprellung erhalten, wie zuvor ohne zusätzliche globale Verzögerungen. Bei Neuinstallation gelten gemeinsam automatisch Ventil 10/5 %, Temperaturdifferenz 0,2/0 °C und Raumstabilität 120 s. Ein zuvor aktiver Ausgang pausiert während dieser Vereinheitlichung in Simulation und erfordert ausdrückliche Reaktivierung; kein Befehl geht an das alte Ziel. Spätere Neustarts erhalten den gespeicherten Modus, nicht Live-Schaltzustände. Auch das Bearbeiten gemeinsamer Raumregeln pausiert aktive Ausgabe. Bestehende Raumentitätsidentitäten bleiben stabil; ihre Zustände entsprechen nun den gemeinsamen Regeln. Passives thermisches Lernen bleibt unverändert.
 
 <a id="passive-thermal-profiles"></a>
-### Passive thermische Profile
+## Passive thermische Profile
 
 **Thermik → Thermische Profile → Thermische Einstellungen** aktiviert optionales, rein lesendes Lernen. Wählen Sie eine Quelle für Heizaktivität:
 
@@ -288,6 +324,8 @@ Die erweiterte Einflusszusammenfassung vergleicht Erwärmung mit Raumöffnung, a
 Rücklaufwasser bleibt optional. Es kann ein kaltes von einem bereits warmen Netz und beobachtete Betriebszustände unterscheiden, verrät aber nicht die Vorlauftemperatur: Eine geänderte Kessel-Vorlaufeinstellung kann Ergebnisse weiterhin verzerren. Weder Rücklauftemperatur allein noch Summen der Ventilöffnungen messen Zirkulation, Brennerleistung oder Raumleistung. Für die wasserseitige Wärmeübertragung wären ein Vorlaufsensor und eine echte Durchflussmessung nötig; diese werden hier nicht abgeleitet. Nur abgeschlossene Segmente mit genügend unterschiedlichen Messungen tragen bei; wiederholte zwischengespeicherte MQTT-Temperaturen erzeugen keine neuen unabhängigen Belege. Firmware mit temperaturspezifischen Funkmarkierungen lässt wiederholt gleiche Temperaturen als unterschiedliche Messungen zählen: Ein abgeschlossenes stabiles Segment kann **0 °C/h** ergeben. Die Reaktionsverzögerung bleibt unbekannt, wenn kein Anstieg beobachtet wird. Ältere Firmware behält konservative Erfassung bei Wertänderung bei; wiederholte MQTT-Veröffentlichungen allein erneuern die Messaktualität niemals. Große Rücklauf-/Außentemperaturänderungen unterbrechen ein Segment; die Profile beanspruchen keine Wetterbereinigung. Fenster, veraltete/fehlende Werte, unvollständige Heizkörperabdeckung und unbekannte Aktivität unterbrechen Lernen. Fehlende Kontakte werden nicht als geschlossen angenommen. Räume ohne konfigurierte Kontakte können offene Fenster nicht erkennen.
 
 Lernen ist standardmäßig deaktiviert und wählt keine Entität automatisch. Gespeicherte Einstellungen und begrenzte Zusammenfassungen überdauern Neustarts, aktive Beobachtungen werden nach Neustart oder Datenlücke jedoch nie fortgesetzt. Pausieren erhält Ergebnisse; Änderungen an Quellen, Schwellen oder Sensorzuordnungen löschen gelernte Profile, damit inkompatible Daten nicht vermischt werden. Diese Funktion ändert weder Entscheidungsausgang, Kesselzustand, Ventilbefehle, Sollwerte noch Zeitpläne. Vorausschauende Steuerung wird dadurch weder aktiviert noch implementiert.
+
+![Passive thermische Profile mit historischen Beobachtungen und deren Anzahl](../images/native-thermal.png)
 
 <a id="firmware-updates"></a>
 ## Firmwareaktualisierungen
@@ -354,6 +392,10 @@ Beschreiben Sie in einem [Issue](https://github.com/fensoft/ha-max-cube/issues) 
 Dasselbe Panel passt sich schmalen Bildschirmen an; Raumkarten und Geräte-Registerkarten sind über die Seitenleiste verfügbar.
 
 ![MAX! Cube-Geräteansicht auf einem schmalen Smartphone-Bildschirm](../images/native-mobile.png)
+
+![Kompakte Raumansicht auf dem Smartphone](../images/native-rooms-mobile.png)
+
+![Raumbedarf und Entscheidungssimulation auf dem Smartphone](../images/native-heating-mobile.png)
 
 ---
 

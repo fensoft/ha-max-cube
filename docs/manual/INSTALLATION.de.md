@@ -20,6 +20,8 @@ Das [MAX! Cube-Benutzerhandbuch](de.md) beschreibt Installation und tägliche Be
 <a id="which-firmware-procedure-should-i-use"></a>
 ## Welches Firmwareverfahren soll ich verwenden?
 
+Auf dem Cube wird die **auf a-culfw basierende Firmware dieses Projekts** mit direkter MQTT-Unterstützung installiert. Sie wird in [fensoft/a-culfw](https://github.com/fensoft/a-culfw) gepflegt und ersetzt die ursprüngliche eQ-3-Firmware. Die Installation der Integration über HACS flasht den Cube nicht automatisch.
+
 Für automatische Ethernet-Aktualisierungen öffnen Sie **Cube → Firmware installieren → Installierte Firmware aktualisieren → Aktualisierung prüfen**. Das Installationsprogramm wählt die vorhandene Variante Normal / No credit automatisch, lädt sie von GitHub herunter und prüft den Cube nach der Installation. Weder USB-Verbindung noch neue MQTT-Einrichtung sind nötig. Dies setzt Recovery voraus.
 
 Für einen Cube, der bereits Recovery verwendet, nutzen Sie die Firmware-Aktualisierungsentität von Home Assistant oder **Cube → Recovery-Firmwareaktualisierungen**. USB-Aktualisierungen verwenden eine signierte UF2 auf dem Recovery-Laufwerk. Der Assistent **Firmware installieren** im Panel kann MQTT über Ethernet mit Cube-Suche und manuell eingegebenen Zugangsdaten eines eigenen Cube-Kontos einrichten; er kopiert niemals die MQTT-Zugangsdaten von Home Assistant. Siehe [Ihren Cube verbinden](de.md#connect-your-cube) für die Broker-Einrichtung. Dieser Assistentenpfad ist nicht das Erstinstallationsverfahren für aktuelle signierte Versionen.

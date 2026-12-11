@@ -2,9 +2,34 @@
 
 [English](../../README.md) | [Français](fr.md) | [Español](es.md) | [Italiano](it.md) | [Deutsch](de.md)
 
-**Votre chauffage MAX!, directement dans Home Assistant.**
+<a id="who-am-i"></a>
+## Qui suis-je ?
 
-Offrez à votre eQ-3 MAX! Cube un panneau natif dans la barre latérale de Home Assistant : réglez les températures, modifiez les programmes hebdomadaires, consultez l'état des appareils et gérez votre chauffage au même endroit. Le panneau suit la langue de Home Assistant, avec 65 langues prises en charge.
+J'utilise le chauffage MAX! depuis 14 ans. Tout a commencé par une application Node.js que j'avais développée pour relier le Cube à **Jeedom**. J'ai ensuite fait évoluer mon installation vers **Node-RED, avec MQTT et la découverte automatique dans Home Assistant**, avant d'utiliser **a-culfw** pendant plusieurs années.
+
+<a id="the-project"></a>
+## Le projet
+
+**MAX! Cube - Direct MQTT** s'inscrit dans la continuité de ce parcours : réunir les commandes du quotidien, la demande de chauffage des pièces et les observations thermiques dans Home Assistant, avec un Cube qui communique directement en MQTT sur le réseau local.
+
+**Votre chauffage MAX!, connecté et centralisé dans Home Assistant.**
+
+Retrouvez vos pièces, ajustez les températures, modifiez les programmes hebdomadaires et consultez l'état des appareils depuis une même interface, sur ordinateur comme sur mobile. Le panneau suit la langue de Home Assistant, avec 65 langues prises en charge.
+
+<a id="what-you-can-do"></a>
+### Ce que vous pouvez faire
+
+Au-delà des commandes quotidiennes, vous pouvez :
+
+- **Suivre la demande de chauffage de chaque pièce**, à partir des températures et des ouvertures de vannes disponibles.
+- **Piloter une sortie de chauffage en option**, avec une simulation pour vérifier vos règles avant toute activation explicite de la sortie enregistrée.
+- **Observer le comportement thermique des pièces** : réchauffement, refroidissement et hausse résiduelle de température, à partir de mesures historiques. Cet apprentissage reste passif et ne commande jamais le chauffage.
+- **Sauvegarder et restaurer votre configuration**, importer une sauvegarde MAX! compatible et consulter les diagnostics du Cube.
+
+<a id="how-it-works"></a>
+### Comment ça fonctionne
+
+Le micrologiciel flashé sur le Cube est basé sur **a-culfw**, avec les adaptations de ce projet pour la communication MQTT directe, maintenues dans [fensoft/a-culfw](https://github.com/fensoft/a-culfw). Il remplace le micrologiciel eQ-3 d'origine du Cube : ce n'est pas le firmware du fabricant. L'installation de l'intégration Home Assistant via HACS ne flashe pas elle-même le Cube.
 
 Le Cube communique directement avec votre **courtier MQTT local**. Aucun service de passerelle MAX! intermédiaire ni connexion au cloud ne se trouve dans le chemin de commande. Supprimer ce service supplémentaire conserve les commandes en local et réduit la charge logicielle et les connexions à entretenir. Les conditions radio, les appareils en veille et les limites de transmission déterminent toujours le délai de réponse d'un thermostat.
 
@@ -23,6 +48,8 @@ Thermostats, contacts et boutons Eco MAX!
 *Les captures de ce guide présentent le panneau actuel en anglais, avec des appareils fictifs et des adresses d'exemple.*
 
 [Installer](#install-in-home-assistant) · [Connecter](#connect-your-cube) · [Commandes quotidiennes](#devices) · [Programmes](#weekly-schedules) · [Paramètres](#device-settings) · [Cube](#cube) · [Aide](#troubleshooting)
+
+[Pièces](#rooms) · [Appareils](#devices) · [Chauffage](#room-heating-demand) · [Thermique](#passive-thermal-profiles) · [Sauvegardes](#configuration-backups-and-manual-restoration)
 
 <a id="before-you-start"></a>
 ## Avant de commencer
@@ -92,10 +119,19 @@ L'enregistrement confirme que le Cube a stocké les paramètres. La vérificatio
 
 ![Cube découvert et configuration MQTT manuelle pour un compte Cube dédié](../images/mqtt-setup.png)
 
+<a id="rooms"></a>
+## Pièces
+
+Le panneau s'ouvre sur **Pièces** : un widget compact par pièce et une ligne cliquable par appareil. L'en-tête indique les températures/consignes connues et la demande native de la pièce (une demande inconnue reste indisponible). Cliquez sur un appareil pour ouvrir ses commandes et paramètres habituels. Les appareils non affectés restent regroupés ; **Appareils** conserve les cartes détaillées.
+
+![Widgets compacts des pièces avec une ligne par appareil](../images/native-rooms.png)
+
+Le panneau comporte sept onglets : **Pièces**, **Appareils**, **Chauffage**, **Thermique**, **Sauvegardes**, **Cube** et **Diagnostics**. Chauffage regroupe la demande des pièces et Décision ; Thermique contient les profils passifs ; Sauvegardes contient les instantanés JSON, leur restauration et l'import historique `.max`. La navigation fixe défile horizontalement sur mobile. Les changements d'onglet conservent les brouillons non enregistrés et la position de défilement propre à chaque onglet. Les anciens liens `/overview` redirigent vers Diagnostics ; `/maintenance` vers Cube.
+
 <a id="devices"></a>
 ## Appareils
 
-**Appareils** est la vue quotidienne du chauffage. Les cartes indiquent température mesurée et consigne, mode, état de la pile, signal, ouverture de vanne si disponible et temps écoulé depuis le dernier rapport.
+**Appareils** présente les cartes détaillées des équipements. Les cartes indiquent température mesurée et consigne, mode, état de la pile, signal, ouverture de vanne si disponible et temps écoulé depuis le dernier rapport.
 
 - Recherchez par nom, pièce, numéro de série ou adresse radio.
 - Sélectionnez **Nécessite une attention** pour les piles faibles, appareils indisponibles ou erreurs signalées.
@@ -170,12 +206,6 @@ Les deux exigent une confirmation. Les commandes d'administration sont réservé
 
 L'onglet **Cube** regroupe micrologiciel et configuration MQTT, appairage, préférences d'affichage et réglages radio avancés (repliés par défaut). La configuration propre à un appareil reste dans son volet.
 
-Le panneau s'ouvre sur **Pièces** : un widget compact par pièce et une ligne cliquable par appareil. L'en-tête indique les températures/consignes connues et la demande native de la pièce (une demande inconnue reste indisponible). Cliquez sur un appareil pour ouvrir ses commandes et paramètres habituels. Les appareils non affectés restent regroupés ; **Appareils** conserve les cartes détaillées.
-
-![Widgets compacts des pièces avec une ligne par appareil](../images/native-rooms.png)
-
-Le panneau comporte sept onglets : **Pièces**, **Appareils**, **Chauffage**, **Thermique**, **Sauvegardes**, **Cube** et **Diagnostics**. Chauffage regroupe la demande des pièces et Décision ; Thermique contient les profils passifs ; Sauvegardes contient les instantanés JSON, leur restauration et l'import historique `.max`. La navigation fixe défile horizontalement sur mobile. Les changements d'onglet conservent les brouillons non enregistrés et la position de défilement propre à chaque onglet. Les anciens liens `/overview` redirigent vers Diagnostics ; `/maintenance` vers Cube.
-
 ![Mises à jour du micrologiciel Cube et préférences d'affichage](../images/native-cube.png)
 
 <a id="add-a-device"></a>
@@ -197,7 +227,7 @@ Choisissez **Appairer un appareil · 60 secondes**, puis mettez le thermostat, l
 Ces préférences sont enregistrées par le Cube et s'appliquent dans tout le panneau. Désactiver un masquage révèle les commandes ; cela ne change pas les réglages du thermostat.
 
 <a id="restore-a-max-backup"></a>
-### Restaurer une sauvegarde `.max`
+## Restaurer une sauvegarde `.max`
 
 Ouvrez **Sauvegardes → Importer une sauvegarde (.max)** et choisissez un export binaire compatible de [MAX! home automation](https://www.dmitry-kazakov.de/ada/max_home_automation.htm).
 
@@ -217,7 +247,7 @@ Tous les fichiers `.max` ne contiennent pas toutes les options. Les enregistreme
 Les paramètres confirmés, programmes et données du registre sont conservés sur le **courtier MQTT**, puis rechargés par le Cube au redémarrage. Activez la persistance sur disque du courtier et sauvegardez ses données ainsi que Home Assistant. Un fichier `.max` n'est pas une sauvegarde complète du système en fonctionnement.
 
 <a id="configuration-backups-and-manual-restoration"></a>
-### Sauvegardes de configuration et restauration manuelle
+## Sauvegardes de configuration et restauration manuelle
 
 Ouvrez **Sauvegardes → Sauvegarde de configuration** pour créer ou télécharger un instantané JSON, charger l'un des cinq instantanés enregistrés ou importer un JSON exporté précédemment. Il inclut les identités connues, noms du micrologiciel, noms personnalisés Home Assistant, pièces, groupes, partenaires configurés, paramètres de température/vanne, d'affichage et programmes hebdomadaires. Le registre conservé du micrologiciel est aussi décodé : masquer les réglages avancés ou les programmes ne supprime pas leurs valeurs connues de la sauvegarde. Les valeurs inconnues et la provenance importée/conservée sont préservées.
 
@@ -227,20 +257,26 @@ Pour restaurer, chargez un instantané, choisissez **Aperçu de la restauration*
 
 L'opération attend de la place dans la file radio et les résultats des commandes. **Acquitté** signifie que le paquet a été accepté ; **Confirmé par l'appareil** exige une valeur radio explicitement correspondante. D'autres commandes concurrentes peuvent interrompre l'opération plutôt que d'être prises pour son résultat. **Annuler les opérations restantes** arrête le travail non publié ; une opération déjà envoyée peut encore aboutir. Les commandes échouées ou incertaines ne sont jamais réessayées automatiquement. Les modes et consignes actuels sont capturés pour le contexte, pas rejoués comme commandes de chauffage.
 
-![Aperçu de restauration avec confirmation explicite et paramètres de demande des pièces](../images/configuration-restore-preview.png)
+![Instantanés de configuration enregistrés dans l'onglet Sauvegardes](../images/native-backups.png)
+
+![Aperçu de restauration avec différences et confirmation explicite](../images/configuration-restore-preview.png)
 
 Restaurer une sauvegarde HA, redémarrer l'intégration ou reconnecter MQTT **n'applique jamais automatiquement ces instantanés JSON**. Utilisez la page de sauvegarde/restauration pour une restauration explicite. Le fonctionnement normal existant du registre conservé du Cube se poursuit indépendamment.
 
 <a id="room-heating-demand"></a>
-### Demande de chauffage des pièces
+## Demande de chauffage des pièces
 
-**Chauffage → Demande de chauffe par pièce** configure seuils et temporisations. Chaque pièce reçoit aussi des entités HA natives d'ouverture maximale des vannes et de demande de chauffage, utilisables dans vos automatisations. Les zones HA sont prioritaires sur les métadonnées de pièce conservées.
+**Chauffage → Demande de chauffe par pièce** centralise les règles des pièces, partagées par le panneau, les entités natives HA et Décision. Les zones Home Assistant sont prioritaires sur les métadonnées de pièce conservées. Chaque pièce dispose aussi d'un capteur natif d'ouverture maximale des vannes, utilisable dans vos automatisations.
 
-Un **thermostat mural avec données récentes en direct est prioritaire** : la demande s'active quand la température mesurée est au moins **0,2 °C sous la consigne** et se désactive à la consigne. Les deux seuils d'écart sont configurables. Son mode OFF signifie aussi absence de demande. Un radiateur manquant n'invalide pas cette demande fondée sur le thermostat.
+Choisissez la priorité murale automatique, l'ouverture des vannes, les degrés manquants ou une combinaison des critères vanne et température. Configurez ici les valeurs communes et les dérogations par pièce ; **Décision** utilise ces résultats sans recalculer un second jeu de règles.
 
-Sans thermostat mural utilisable, la demande utilise l'ouverture des radiateurs : par défaut, **activation à 10 %** et **désactivation à 5 %**. Si la couverture est incomplète, une ouverture récente au moins égale au seuil d'activation peut établir la demande ; sinon le résultat reste inconnu, jamais OFF. OFF exige une valeur récente et connue pour chaque radiateur connu.
+Par défaut, un **thermostat mural avec des données récentes en direct est prioritaire** : demande ON à **0,2 °C sous la consigne**, OFF à la consigne ; son mode OFF signifie aucune demande. Sans thermostat mural exploitable, les vannes utilisent **ON à 10 % / OFF à 5 %**. La stabilité par pièce est de **120 secondes**, avec une fraîcheur RF de **900 secondes**. Un changement de source réinitialise la demande en attente.
 
-Par défaut, les deux sources exigent **120 secondes** de demande stable avant commutation et une fraîcheur radio de **900 secondes**. Changer de source relance la temporisation. Le tableau et les attributs des entités natives identifient la source sélectionnée. Les radiateurs manquants restent visibles dans les alertes et compteurs de couverture séparés. Thermostats muraux, contacts et boutons ne comptent jamais comme radiateurs pour la couverture. Le capteur d'ouverture maximale et l'apprentissage thermique passif exigent toujours une couverture complète et récente des radiateurs.
+Avec une couverture incomplète des radiateurs, une ouverture récente au seuil ON peut établir une demande ; sinon le résultat reste inconnu, jamais OFF. Les alertes de radiateurs manquants restent distinctes de la demande calculée à partir du mural. Le capteur d'ouverture maximale et l'apprentissage thermique passif exigent toujours une couverture complète et récente des radiateurs.
+
+Le tableau compact affiche températures mesurée/cible, degrés manquants, ouverture et état. Une flamme indique une demande active ; les valeurs inconnues restent des tirets, jamais zéro. Ouvrez les détails d'une ligne pour consulter source, règle, seuils, couverture et explication sans modifier les réglages.
+
+![Demande des pièces et sortie Décision facultative en simulation](../images/native-heating.png)
 
 <a id="heating-decision"></a>
 ### Décision de chauffage
@@ -267,7 +303,7 @@ Entre les seuils ON/OFF, chaque critère conserve son résultat connu précéden
 Les paramètres survivent au redémarrage, pas les données en direct, l'hystérésis ni les temporisations. Des données nouvelles et récentes sont exigées avant ON ; une sortie active demande OFF dans l'attente. La migration supprime l'ancien double calcul. Les règles personnalisées enregistrées de Décision deviennent les règles partagées, avec temporisation par pièce nulle et leurs temporisations globales existantes. Sinon, les anciens seuils natifs à priorité murale et la temporisation par pièce sont conservés, sans délai global supplémentaire comme auparavant. Pour une nouvelle installation, les valeurs automatiques partagées sont vannes 10/5 %, écart 0,2/0 °C et stabilité par pièce 120 s. Une sortie auparavant active passe en simulation pendant cette unification et exige une réactivation explicite ; aucune commande n'est envoyée à l'ancienne cible. Les redémarrages suivants conservent le mode enregistré, pas les états mémorisés en direct. Modifier les règles partagées suspend aussi la sortie active. Les identités des entités de pièce restent stables ; leurs états suivent désormais les règles partagées. L'apprentissage thermique passif ne change pas.
 
 <a id="passive-thermal-profiles"></a>
-### Profils thermiques passifs
+## Profils thermiques passifs
 
 **Thermique → Profils thermiques → Réglages thermiques** active un apprentissage facultatif en lecture seule. Sélectionnez une source d'activité du chauffage :
 
@@ -290,6 +326,8 @@ Le retour d'eau reste facultatif. Il peut distinguer un réseau froid d'un rése
 Seuls les segments terminés comportant assez de mesures distinctes contribuent ; les températures MQTT répétées depuis le cache ne créent pas de nouvelles observations indépendantes. Un micrologiciel avec marqueurs radio spécifiques aux températures permet de compter des températures égales répétées comme mesures distinctes : un segment stable terminé peut indiquer **0 °C/h**. Le délai de réaction reste inconnu si aucune hausse n'est observée. L'ancien micrologiciel conserve l'échantillonnage prudent par changement de valeur ; les publications MQTT répétées seules ne renouvellent jamais la fraîcheur d'une mesure. De fortes variations du retour/de l'extérieur interrompent un segment ; les profils ne prétendent pas normaliser la météo. Fenêtres ouvertes, mesures périmées/manquantes, couverture incomplète et activité inconnue interrompent l'apprentissage. Les contacts manquants ne sont pas supposés fermés. Une pièce sans contacts configurés ne peut pas détecter une fenêtre ouverte.
 
 L'apprentissage est désactivé par défaut et ne sélectionne automatiquement aucune entité. Paramètres enregistrés et synthèses bornées survivent au redémarrage, mais les observations actives ne reprennent jamais après un redémarrage ou une interruption de données. Mettre en pause conserve les résultats ; changer sources, seuils ou affectations des capteurs efface les profils pour ne pas mélanger des données incompatibles. Cette fonction ne modifie jamais la sortie Décision, l'état de la chaudière, les commandes de vannes, consignes ou programmes. Elle n'active ni n'implémente de commande prédictive.
+
+![Profils thermiques passifs avec observations historiques et effectifs](../images/native-thermal.png)
 
 <a id="firmware-updates"></a>
 ## Mises à jour du micrologiciel
@@ -356,6 +394,10 @@ Pour ouvrir un [signalement](https://github.com/fensoft/ha-max-cube/issues), dé
 Le même panneau s'adapte aux écrans étroits, avec cartes de pièces et onglets des appareils accessibles depuis la barre latérale.
 
 ![Vue Appareils MAX! Cube sur un écran de téléphone étroit](../images/native-mobile.png)
+
+![Vue Pièces compacte sur téléphone](../images/native-rooms-mobile.png)
+
+![Demande des pièces et simulation Décision sur téléphone](../images/native-heating-mobile.png)
 
 ---
 

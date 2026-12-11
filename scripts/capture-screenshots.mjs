@@ -38,6 +38,7 @@ try{
     {name:'native-heating',view:'heating',height:1000},
     {name:'native-thermal',view:'thermal',height:1000},
     {name:'native-backups',view:'backups',height:1050},
+    {name:'configuration-restore-preview',view:'backups',restorePreview:true,height:1200},
     {name:'native-diagnostics',view:'diagnostics',height:1050},
     {name:'device-control',view:'devices',tab:'control',height:980},
     {name:'device-schedule',view:'devices',tab:'schedule',height:1360},
@@ -45,7 +46,7 @@ try{
     {name:'device-partners',view:'devices',tab:'links',height:850},
     {name:'mqtt-setup',view:'cube',wizard:true,height:1700},
     {name:'native-mobile',view:'devices',width:430,height:1000},
-    {name:'native-heating-mobile',view:'heating',width:430,height:1000},
+    {name:'native-heating-mobile',view:'heating',width:430,height:1250},
   ];
   const requested=new Set(process.argv.slice(2));
   for(const scene of scenarios.filter(scene=>!requested.size||requested.has(scene.name))){
@@ -66,6 +67,9 @@ try{
     if(scene.wizard){
       await evaluate(`previewCard._firmwarePanel.shadowRoot.querySelector('[data-install]').click()`);
       await evaluate(`(async()=>{const d=previewCard._firmwarePanel.wizard.dialog;const route=d.querySelector('[value=mqtt]');route.checked=true;route.dispatchEvent(new Event('change'));d.querySelector('[data-next]').click();for(let i=0;i<100&&d.querySelector('#mqtt-save').disabled;i++)await new Promise(r=>setTimeout(r,10));d.querySelector('#mqtt-user').value='cube-demo';})()`);
+    }
+    if(scene.restorePreview){
+      await evaluate(`(async()=>{const tools=previewCard._cubeTools;await tools.listBackups();await tools.loadSaved();await tools.preview();if(!tools._preview?.token)throw Error('Synthetic restore preview missing');})()`);
     }
     if(!scene.tab&&!scene.wizard&&!scene.width){const fit=await evaluate(`Math.ceil(previewCard.getBoundingClientRect().bottom+24)`);await send('Emulation.setDeviceMetricsOverride',{width,height:Math.max(650,Math.min(1900,fit)),deviceScaleFactor:1,mobile:false});}
     await delay(250);

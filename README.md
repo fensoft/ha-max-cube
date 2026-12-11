@@ -2,9 +2,30 @@
 
 [English](README.md) | [Français](docs/manual/fr.md) | [Español](docs/manual/es.md) | [Italiano](docs/manual/it.md) | [Deutsch](docs/manual/de.md)
 
-**Your MAX! heating, directly in Home Assistant.**
+## Who am I?
 
-Give your eQ-3 MAX! Cube a native Home Assistant sidebar: control temperatures, edit weekly schedules, see device health and manage your heating from one place. The panel follows your Home Assistant language, with 65 supported locales.
+I've been using MAX! heating for 14 years. It started with a Node.js application I wrote to connect the Cube to **Jeedom**, followed by a **Node-RED setup with MQTT and Home Assistant discovery**, and several years running **a-culfw**.
+
+## The project
+
+**MAX! Cube - Direct MQTT** is the next step in that journey: bringing everyday controls, room heating demand and thermal observations together in Home Assistant, with the Cube communicating directly over local MQTT.
+
+**Your MAX! heating, connected and centralised in Home Assistant.**
+
+See your rooms, adjust temperatures, edit weekly schedules and check device health from one interface, on desktop or mobile. The panel follows your Home Assistant language, with 65 supported locales.
+
+### What you can do
+
+Beyond everyday controls, you can:
+
+- **Track heating demand in each room**, using available temperatures and valve positions.
+- **Optionally control a heating output**, with simulation to check your rules before explicitly activating the saved output.
+- **Observe room thermal behaviour**: warming, cooling and residual temperature rise, based on historical measurements. This learning is passive and never controls heating.
+- **Back up and restore your configuration**, import a compatible MAX! backup and inspect Cube diagnostics.
+
+### How it works
+
+The firmware flashed onto the Cube is based on **a-culfw**, with this project's adaptations for direct MQTT communication maintained in [fensoft/a-culfw](https://github.com/fensoft/a-culfw). It replaces the Cube's original eQ-3 firmware; it is not the manufacturer's firmware. Installing the Home Assistant integration through HACS does not itself flash the Cube.
 
 The Cube communicates directly with your **local MQTT broker**. There is no intermediate MAX! gateway service or cloud connection in the control path. Removing that extra service keeps commands local and reduces software overhead and connections to maintain. Radio conditions, sleeping devices and transmission limits still determine how quickly a thermostat responds.
 
@@ -23,6 +44,8 @@ MAX! thermostats, contacts and Eco buttons
 *Screenshots throughout this guide show the current panel with fictional devices and example addresses.*
 
 [Install](#install-in-home-assistant) · [Connect](#connect-your-cube) · [Daily controls](#devices) · [Schedules](#weekly-schedules) · [Settings](#device-settings) · [Cube](#cube) · [Help](#troubleshooting)
+
+[Rooms](#rooms) · [Devices](#devices) · [Heating](#room-heating-demand) · [Thermal](#passive-thermal-profiles) · [Backups](#configuration-backups-and-manual-restoration)
 
 ## Before you start
 
@@ -88,9 +111,17 @@ Saving confirms the Cube stored the settings. The final verification confirms it
 
 ![Discovered Cube and manual MQTT setup for a dedicated Cube account](docs/images/mqtt-setup.png)
 
+## Rooms
+
+The panel opens on **Rooms**: one compact widget per room, with each device on a single clickable line. Room headers show known temperatures/setpoints and native room demand (unknown stays unavailable). Click a device to open its usual controls and settings. Unassigned devices remain grouped together; **Devices** retains the detailed equipment cards.
+
+![Compact room widgets with one line per device](docs/images/native-rooms.png)
+
+The panel has seven tabs: **Rooms**, **Devices**, **Heating**, **Thermal**, **Backups**, **Cube** and **Diagnostics**. Heating groups room demand and Decision; Thermal contains passive profiles; Backups contains JSON snapshots/restoration and legacy `.max` import. The sticky navigation scrolls horizontally on mobile. Tab switches retain unsaved form drafts and per-tab scroll positions. Old `/overview` links redirect to Diagnostics; old `/maintenance` links redirect to Cube.
+
 ## Devices
 
-**Devices** is the everyday heating view. Cards show the reported temperature and target, mode, battery state, signal strength, valve opening where available, and time since the last report.
+**Devices** shows the detailed equipment cards, with reported temperature and target, mode, battery state, signal strength, valve opening where available, and time since the last report.
 
 - Search by name, room, serial number or radio address.
 - Select **Needs attention** for low batteries, unavailable devices or reported errors.
@@ -160,12 +191,6 @@ Both require confirmation. Administration controls are available to Home Assista
 
 The **Cube** tab brings together firmware and MQTT setup, pairing, display preferences and advanced radio settings (collapsed by default). Per-device configuration stays in each device drawer.
 
-The panel opens on **Rooms**: one compact widget per room, with each device on a single clickable line. Room headers show known temperatures/setpoints and native room demand (unknown stays unavailable). Click a device to open its usual controls and settings. Unassigned devices remain grouped together; **Devices** retains the detailed equipment cards.
-
-![Compact room widgets with one line per device](docs/images/native-rooms.png)
-
-The panel has seven tabs: **Rooms**, **Devices**, **Heating**, **Thermal**, **Backups**, **Cube** and **Diagnostics**. Heating groups room demand and Decision; Thermal contains passive profiles; Backups contains JSON snapshots/restoration and legacy `.max` import. The sticky navigation scrolls horizontally on mobile. Tab switches retain unsaved form drafts and per-tab scroll positions. Old `/overview` links redirect to Diagnostics; old `/maintenance` links redirect to Cube.
-
 ![Cube firmware updates and display preferences](docs/images/native-cube.png)
 
 ### Add a device
@@ -184,7 +209,7 @@ On a first firmware installation, all three hide switches default to **ON**:
 
 These preferences are saved by the Cube and apply throughout the panel. Turning a hide switch off reveals controls; it does not change thermostat settings.
 
-### Restore a `.max` backup
+## Restore a `.max` backup
 
 Open **Backups → Import backup (.max)** and choose a supported binary export from [MAX! home automation](https://www.dmitry-kazakov.de/ada/max_home_automation.htm).
 
@@ -203,7 +228,7 @@ Not every `.max` file contains every option. Wall thermostat records can omit fi
 
 Confirmed device settings, schedules and registry data are retained on the **MQTT broker**, then reloaded by the Cube after restart. Enable broker disk persistence and back up broker data as well as Home Assistant. A `.max` file is not a complete backup of the running system.
 
-### Configuration backups and manual restoration
+## Configuration backups and manual restoration
 
 Open **Backups → Configuration backup** to create or download a JSON snapshot,
 load one of the five saved snapshots, or import a previously exported JSON file.
@@ -236,36 +261,28 @@ already sent can still complete. Failed or uncertain commands are never retried
 automatically. Current operating modes/setpoints are captured for context rather
 than replayed as heating commands.
 
-![Configuration restore preview with explicit confirmation and room demand settings](docs/images/configuration-restore-preview.png)
+![Saved configuration snapshots in the Backups tab](docs/images/native-backups.png)
+
+![Configuration restore preview with differences and explicit confirmation](docs/images/configuration-restore-preview.png)
 
 Restoring an HA backup, restarting the integration or reconnecting MQTT **never
 automatically applies these JSON snapshots**. Use the backup/restore page for
 explicit restoration. The Cube's existing normal retained-registry behavior
 continues independently.
 
-### Room heating demand
+## Room heating demand
 
-**Heating → Room heat demand** configures the demand thresholds and timing. Each
-room also gets native HA entities for maximum radiator valve opening and heating
-demand, suitable for use in your own automations. HA areas take precedence over
-retained room metadata.
+**Heating → Room heat demand** is the single place to configure room rules, shared by the panel, native HA demand entities and Decision. Home Assistant areas take precedence over retained room metadata. Each room also has a native maximum-valve-opening sensor for your own automations.
 
-A fresh live **wall thermostat takes priority**: demand turns ON when measured
-temperature is at least **0.2°C below its setpoint**, and OFF at the setpoint.
-Both temperature-gap thresholds are configurable. Its OFF mode also means no
-demand. A missing radiator does not invalidate this thermostat-based demand.
+Choose automatic wall priority, valve opening, missing degrees, or a combination of valve and temperature criteria. Configure shared defaults and per-room overrides here; **Decision** consumes these results without calculating a second set of room rules.
 
-Without a usable wall thermostat, demand uses radiator openings: defaults are
-**ON at 10%** and **OFF at 5%**. With incomplete coverage, a fresh opening at or
-above the ON threshold can establish demand; otherwise the result remains unknown,
-never OFF. OFF requires every known radiator to have a fresh, known reading.
+By default, a fresh live **wall thermostat takes priority**: demand turns ON at **0.2 °C below its setpoint** and OFF at the setpoint; its OFF mode means no demand. Without a usable wall thermostat, radiator openings use **ON at 10% / OFF at 5%**. Room stability defaults to **120 seconds**, with **900 seconds** of RF freshness. Source changes reset pending demand.
 
-Both sources use **120 seconds** of stable demand before switching and **900
-seconds** of radio freshness by default. Switching sources restarts debounce.
-The table and native entity attributes identify the selected source. Missing
-radiators remain visible as separate warnings and coverage counts. Wall thermostats,
-contacts and buttons never count as radiator coverage. The maximum-valve sensor
-and passive thermal learning still require complete fresh radiator coverage.
+With incomplete radiator coverage, a fresh opening at the ON threshold can establish demand; otherwise the result remains unknown, never OFF. Missing-radiator warnings remain separate from wall-based demand. The maximum-valve sensor and passive thermal learning still require complete fresh radiator coverage.
+
+The compact table shows measured/target temperatures, missing degrees, valve opening and status. A flame marks active demand; unknown values remain dashes, not zero. Open a row's details to inspect the source, rule, thresholds, coverage and explanation without changing settings.
+
+![Room demand and optional Decision output in simulation](docs/images/native-heating.png)
 
 ### Heating decision
 
@@ -341,7 +358,7 @@ target. Subsequent restarts retain the saved mode, not live latches. Editing sha
 room rules also pauses active output. Existing room entity identities remain stable;
 their states now match the shared rules. Passive thermal learning is unchanged.
 
-### Passive thermal profiles
+## Passive thermal profiles
 
 **Thermal → Thermal profiles → Thermal settings** enables optional read-only
 learning. Select one heating activity source:
@@ -444,6 +461,8 @@ sensor assignments clears the learned profiles to avoid mixing incompatible data
 This feature never changes the Decision output, boiler state, valve commands,
 setpoints or schedules. Predictive control is not enabled or implemented by it.
 
+![Passive thermal profiles with historical observations and evidence counts](docs/images/native-thermal.png)
+
 ## Firmware updates
 
 These instructions apply to a Cube already using **Recovery**.
@@ -516,6 +535,10 @@ When opening an [issue](https://github.com/fensoft/ha-max-cube/issues), describe
 The same panel adapts to a narrow screen, with room cards and device tabs available from the sidebar.
 
 ![MAX! Cube Devices view on a narrow phone screen](docs/images/native-mobile.png)
+
+![Compact Rooms view on a phone](docs/images/native-rooms-mobile.png)
+
+![Room demand and Decision simulation on a phone](docs/images/native-heating-mobile.png)
 
 ---
 

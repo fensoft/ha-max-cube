@@ -7,6 +7,13 @@ import {fixture} from './dashboard-fixtures.js';
 const options=new URLSearchParams(location.search),data=fixture(),panel=document.querySelector('local-max-cube-panel');
 // Documentation captures use a fictional installation, never a live HA session.
 if(options.get('sample')==='1'){
+  // Static stand-in for HA's separately loaded native picker, for local images only.
+  // It cannot select entities, save configuration or call services.
+  if(!customElements.get('ha-entity-picker'))customElements.define('ha-entity-picker',class extends HTMLElement{
+    constructor(){super();this.attachShadow({mode:'open'});this.shadowRoot.innerHTML='<style>:host{display:block}input{box-sizing:border-box;width:100%;padding:14px 12px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color);font:inherit;font-size:14px}</style><input readonly aria-label="Entity" placeholder="Select an entity">';}
+    set value(value){this.shadowRoot.querySelector('input').value=value||'';}
+    get value(){return this.shadowRoot.querySelector('input').value;}
+  });
   Object.assign(data.info,{mac_address:'02:00:00:00:00:01',ip_address:'192.0.2.20',mqtt_broker:'192.0.2.5:1883',max_radio_address:'A1B2C3',serial_number:'SAMPLE0000',identity_record_offset:0,firmware:'12.0.1',firmware_protocol:'maxcube2ha-mqtt-13',build:'Documentation sample',radio_credit_checks:'enabled'});
   data.hass.devices.cube.name_by_user='Home heating';
   const names={rad:'Living room radiator',wall:'Living room thermostat',window:'Bedroom window'};
@@ -50,15 +57,16 @@ if(options.get('sample')==='1'){
     {id:'sample-12',address:'A10002',command:'week_profile',label:'Week profile',requested_value:null,status:'requested',sequence:12,source:'mqtt',created_at:Date.now()/1000-3,updated_at:Date.now()/1000-3},
     {id:'sample-40',address:'A10001',command:'set_temperature',label:'Set temperature',requested_value:20.5,status:'confirmed',sequence:40,source:'device',created_at:Date.now()/1000-180,updated_at:Date.now()/1000-150},
     {id:'sample-11',address:'A10002',command:'config_temperatures',label:'Temperature settings',requested_value:null,status:'acknowledged',sequence:11,source:'device',created_at:Date.now()/1000-300,updated_at:Date.now()/1000-290},
-  ],rooms:[{key:'living-room',name:'Living room',demand:true,valve_opening:39,known:1,total:1,reason:'Current',pending:false}],demand_settings:{on_threshold:10,off_threshold:5,delay_seconds:120,stale_seconds:900},restore:{status:'idle',total:0,completed:0,current:null,results:[]}};
-  sampleRuntime.rooms.push({key:'bedroom',name:'Bedroom',demand:false,valve_opening:2,known:1,total:1,reason:'Current',pending:false});
-  sampleRuntime.decision={settings:{enabled:false,entity_id:'',rooms:[]},demand:null,status:'disabled',reason:'disabled',target_state:null,known:2,total:2};
-  for(const room of sampleRuntime.rooms)room.source='valves';
+  ],rooms:[{key:'office',name:'Living room',demand:true,current_temperature:20.3,target_temperature:21,temperature_deficit:0.7,valve_opening:39,known:1,total:1,reason:'Current',pending:false,source:'wall_thermostat',source_address:'A10002',warnings:[]}],demand_settings:{criterion:'auto',room_combine:'and',valve_on:10,valve_off:5,gap_on:0.2,gap_off:0,delay_seconds:120,stale_seconds:900,room_rules:{}},restore:{status:'idle',total:0,completed:0,current:null,results:[]}};
+  for(const room of sampleRuntime.rooms)room.rule={criterion:'auto',room_combine:'and',valve_on:10,valve_off:5,gap_on:0.2,gap_off:0};
+  // Bedroom has only a contact in this fixture: do not invent radiator evidence.
+  sampleRuntime.rooms.push({key:'living',name:'Bedroom',demand:null,current_temperature:null,target_temperature:null,temperature_deficit:null,valve_opening:null,known:0,total:0,reason:'Waiting for data',pending:false,source:'unavailable',warnings:[]});
+  sampleRuntime.decision={settings:{enabled:false,mode:'simulation',entity_id:'input_boolean.heating_request',rooms:[]},demand:true,desired_state:'on',uncertain:false,status:'simulation',reason:'Heat requested',target_state:'off',deficit_sum:0.7,sum_complete:false,known:1,total:2,generation:1};
   data.registry.push({entity_id:'binary_sensor.sample_living_demand',unique_id:'sample_room_living_heating_demand',platform:'local_max_cube'});
   data.hass.states['binary_sensor.sample_living_demand']={state:'on',attributes:{room_key:'office',source:'wall_thermostat',source_address:'A10002',current_temperature:20.3,target_temperature:21,stale_seconds:900}};
   sampleRuntime.thermal={settings:{enabled:true,activity_mode:'switch',activity_entity:'switch.sample_heating',temperature_entities:{}},activity:false,activity_estimated:false,rooms:[
-    {key:'living-room',name:'Living room',temperature:20.3,temperature_source:'wall_thermostat',heating_rate:1.2,cooling_rate:-0.35,reaction_minutes:8,residual_rise:0.3,cycles:4,confidence:'medium',status:'observing',sample_counts:{heating_rate:4,cooling_rate:4,reaction_minutes:3,residual_rise:2}},
-    {key:'bedroom',name:'Bedroom',temperature:19.1,temperature_source:'radiator_median',heating_rate:null,cooling_rate:null,reaction_minutes:null,residual_rise:null,cycles:0,confidence:'insufficient',status:'waiting',sample_counts:{heating_rate:0,cooling_rate:0,reaction_minutes:0,residual_rise:0}}
+    {key:'office',name:'Living room',temperature:20.3,temperature_source:'wall_thermostat',heating_rate:1.2,cooling_rate:-0.35,reaction_minutes:8,residual_rise:0.3,cycles:4,confidence:'medium',status:'observing',sample_counts:{heating_rate:4,cooling_rate:4,reaction_minutes:3,residual_rise:2}},
+    {key:'living',name:'Bedroom',temperature:null,temperature_source:null,heating_rate:null,cooling_rate:null,reaction_minutes:null,residual_rise:null,cycles:0,confidence:'insufficient',status:'unknown_temperature',sample_counts:{heating_rate:0,cooling_rate:0,reaction_minutes:0,residual_rise:0}}
   ]};
   data.hass.callWS=async request=>{
     const broker=data.info.mqtt_broker.split(':')[0];
@@ -67,7 +75,7 @@ if(options.get('sample')==='1'){
     if(request.type==='local_max_cube/backup/create')return {id:sampleSnapshot.id,snapshot:structuredClone(sampleSnapshot)};
     if(request.type==='local_max_cube/backup/get')return {snapshot:structuredClone(sampleSnapshot)};
     if(request.type==='local_max_cube/backup/preview')return {token:'documentation-preview-only',count:2,operations:[{address:'A10001',command:'name',label:'name',before:'Radiator',after:names.rad},{address:'A10001',command:'room',label:'room',before:null,after:'Living room'}],warnings:['Documentation sample: no live Cube connection.']};
-    if(request.type==='local_max_cube/backup/restore'||request.type==='local_max_cube/backup/cancel'||request.type==='local_max_cube/demand/configure'||request.type==='local_max_cube/decision/configure')throw Error('Documentation preview is read-only');
+    if(['backup/restore','backup/cancel','demand/configure','decision/configure','decision/activate','thermal/configure'].some(suffix=>request.type==='local_max_cube/'+suffix))throw Error('Documentation preview is read-only');
     if(request.type==='local_max_cube/discover_cubes')return {devices:[{host:data.info.ip_address,port:2323,mac:data.info.mac_address}]};
     if(request.type==='local_max_cube/mqtt_setup')return {mac:data.info.mac_address,broker,port:1883,stored:true,usernameSet:true,passwordSet:true,summary:'MQTT settings read from the sample Cube'};
     return baseWS(request);

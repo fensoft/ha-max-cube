@@ -21,6 +21,8 @@ La [guida utente MAX! Cube](it.md) è il manuale di installazione e uso quotidia
 <a id="which-firmware-procedure-should-i-use"></a>
 ## Quale procedura firmware usare?
 
+Il firmware installato sul Cube è quello di questo progetto, **basato su a-culfw** e mantenuto in [fensoft/a-culfw](https://github.com/fensoft/a-culfw), con supporto MQTT diretto. Sostituisce il firmware eQ-3 originale. L'installazione dell'integrazione tramite HACS non esegue da sola il flash del Cube.
+
 Per aggiornamenti automatici Ethernet, apra **Cube → Installa firmware → Aggiorna firmware installato → Esamina aggiornamento**. L'installatore seleziona automaticamente la variante Normal / No credit esistente, la scarica da GitHub e verifica il Cube dopo l'installazione. Non servono connessione USB né riconfigurazione MQTT. È richiesto Recovery.
 
 Per un Cube che usa già Recovery, utilizzi l'entità di aggiornamento firmware di Home Assistant o **Cube → Aggiornamenti firmware Recovery**. Gli aggiornamenti USB usano un UF2 firmato sull'unità Recovery. L'assistente **Installa firmware** del pannello può configurare MQTT via Ethernet con rilevamento del Cube e credenziali dell'account dedicato al Cube inserite manualmente; non copia mai le credenziali MQTT di Home Assistant. Consulti [Collegare il Cube](it.md#connect-your-cube) per la configurazione del broker. Questo percorso dell'assistente non è la procedura di prima installazione per gli attuali rilasci firmati.

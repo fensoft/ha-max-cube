@@ -2,9 +2,34 @@
 
 [English](../../README.md) | [Français](fr.md) | [Español](es.md) | [Italiano](it.md) | [Deutsch](de.md)
 
-**Il riscaldamento MAX!, direttamente in Home Assistant.**
+<a id="who-am-i"></a>
+## Chi sono?
 
-Offra al suo eQ-3 MAX! Cube un pannello nativo nella barra laterale di Home Assistant: controlli le temperature, modifichi i programmi settimanali, consulti lo stato dei dispositivi e gestisca il riscaldamento da un unico punto. Il pannello segue la lingua di Home Assistant, con 65 lingue supportate.
+Uso il riscaldamento MAX! da 14 anni. Tutto è iniziato con un'applicazione Node.js che avevo sviluppato per collegare il Cube a **Jeedom**. Sono poi passato a una **configurazione Node-RED con MQTT e rilevamento automatico in Home Assistant**, prima di utilizzare **a-culfw** per diversi anni.
+
+<a id="the-project"></a>
+## Il progetto
+
+**MAX! Cube - Direct MQTT** prosegue questo percorso: riunire i comandi quotidiani, la richiesta di riscaldamento delle stanze e le osservazioni termiche in Home Assistant, con un Cube che comunica direttamente tramite MQTT sulla rete locale.
+
+**Il riscaldamento MAX!, connesso e centralizzato in Home Assistant.**
+
+Consulti le stanze, regoli le temperature, modifichi i programmi settimanali e verifichi lo stato dei dispositivi da un'unica interfaccia, su computer o dispositivo mobile. Il pannello segue la lingua di Home Assistant, con 65 lingue supportate.
+
+<a id="what-you-can-do"></a>
+### Cosa può fare
+
+Oltre ai comandi quotidiani, può:
+
+- **Seguire la richiesta di riscaldamento di ogni stanza**, in base alle temperature e alle posizioni delle valvole disponibili.
+- **Controllare un'uscita di riscaldamento facoltativa**, con una simulazione per verificare le regole prima di attivare esplicitamente l'uscita salvata.
+- **Osservare il comportamento termico delle stanze**: riscaldamento, raffreddamento e aumento residuo della temperatura, sulla base di misurazioni storiche. Questo apprendimento resta passivo e non controlla mai il riscaldamento.
+- **Salvare e ripristinare la configurazione**, importare un backup MAX! compatibile e consultare la diagnostica del Cube.
+
+<a id="how-it-works"></a>
+### Come funziona
+
+Il firmware installato sul Cube è basato su **a-culfw**, con gli adattamenti di questo progetto per la comunicazione MQTT diretta mantenuti in [fensoft/a-culfw](https://github.com/fensoft/a-culfw). Sostituisce il firmware eQ-3 originale del Cube: non è il firmware del produttore. L'installazione dell'integrazione Home Assistant tramite HACS non esegue da sola il flash del Cube.
 
 Il Cube comunica direttamente con il **broker MQTT locale**. Nel percorso di controllo non ci sono servizi gateway MAX! intermedi né connessioni cloud. Eliminare quel servizio aggiuntivo mantiene i comandi locali e riduce il carico software e le connessioni da gestire. Le condizioni radio, i dispositivi in sospensione e i limiti di trasmissione determinano comunque la velocità di risposta di un termostato.
 
@@ -23,6 +48,8 @@ Termostati, contatti e pulsanti Eco MAX!
 *Le schermate di questa guida mostrano il pannello attuale con dispositivi fittizi e indirizzi di esempio; il testo nelle schermate è in inglese.*
 
 [Installare](#install-in-home-assistant) · [Collegare](#connect-your-cube) · [Comandi quotidiani](#devices) · [Programmi](#weekly-schedules) · [Impostazioni](#device-settings) · [Cube](#cube) · [Aiuto](#troubleshooting)
+
+[Stanze](#rooms) · [Dispositivi](#devices) · [Riscaldamento](#room-heating-demand) · [Termica](#passive-thermal-profiles) · [Backup](#configuration-backups-and-manual-restoration)
 
 <a id="before-you-start"></a>
 ## Prima di iniziare
@@ -92,10 +119,19 @@ Il salvataggio conferma che il Cube ha memorizzato le impostazioni. La verifica 
 
 ![Cube rilevato e configurazione MQTT manuale con account dedicato al Cube](../images/mqtt-setup.png)
 
+<a id="rooms"></a>
+## Stanze
+
+Il pannello si apre su **Stanze**: un widget compatto per stanza, con ogni dispositivo su una singola riga cliccabile. Le intestazioni mostrano temperature/obiettivi conosciuti e domanda nativa della stanza (lo sconosciuto resta non disponibile). Prema un dispositivo per aprire i comandi e le impostazioni abituali. I dispositivi non assegnati restano raggruppati; **Dispositivi** mantiene le schede dettagliate dell'apparecchiatura.
+
+![Widget compatti delle stanze con una riga per dispositivo](../images/native-rooms.png)
+
+Il pannello ha sette schede: **Stanze**, **Dispositivi**, **Riscaldamento**, **Termico**, **Backup**, **Cube** e **Diagnostica**. Riscaldamento raggruppa domanda delle stanze e Decisione; Termico contiene profili passivi; Backup contiene istantanee JSON/ripristino e importazione `.max` legacy. La navigazione fissa scorre orizzontalmente sui telefoni. Cambiare scheda conserva le bozze non salvate e la posizione di scorrimento di ciascuna scheda. I vecchi collegamenti `/overview` reindirizzano a Diagnostica e `/maintenance` a Cube.
+
 <a id="devices"></a>
 ## Dispositivi
 
-**Dispositivi** è la vista quotidiana del riscaldamento. Le schede mostrano temperatura rilevata e obiettivo, modalità, batteria, segnale, apertura valvola ove disponibile e tempo dall'ultimo rapporto.
+**Dispositivi** mostra le schede dettagliate degli apparecchi. Le schede mostrano temperatura rilevata e obiettivo, modalità, batteria, segnale, apertura valvola ove disponibile e tempo dall'ultimo rapporto.
 
 - Cerchi per nome, stanza, numero di serie o indirizzo radio.
 - Selezioni **Richiede attenzione** per batterie scariche, dispositivi non disponibili o errori segnalati.
@@ -170,12 +206,6 @@ Entrambi richiedono conferma. I comandi amministrativi sono disponibili agli amm
 
 La scheda **Cube** riunisce firmware e configurazione MQTT, abbinamento, preferenze di visualizzazione e impostazioni radio avanzate (inizialmente compresse). La configurazione dei singoli dispositivi rimane nei rispettivi pannelli laterali.
 
-Il pannello si apre su **Stanze**: un widget compatto per stanza, con ogni dispositivo su una singola riga cliccabile. Le intestazioni mostrano temperature/obiettivi conosciuti e domanda nativa della stanza (lo sconosciuto resta non disponibile). Prema un dispositivo per aprire i comandi e le impostazioni abituali. I dispositivi non assegnati restano raggruppati; **Dispositivi** mantiene le schede dettagliate dell'apparecchiatura.
-
-![Widget compatti delle stanze con una riga per dispositivo](../images/native-rooms.png)
-
-Il pannello ha sette schede: **Stanze**, **Dispositivi**, **Riscaldamento**, **Termico**, **Backup**, **Cube** e **Diagnostica**. Riscaldamento raggruppa domanda delle stanze e Decisione; Termico contiene profili passivi; Backup contiene istantanee JSON/ripristino e importazione `.max` legacy. La navigazione fissa scorre orizzontalmente sui telefoni. Cambiare scheda conserva le bozze non salvate e la posizione di scorrimento di ciascuna scheda. I vecchi collegamenti `/overview` reindirizzano a Diagnostica e `/maintenance` a Cube.
-
 ![Aggiornamenti firmware del Cube e preferenze di visualizzazione](../images/native-cube.png)
 
 <a id="add-a-device"></a>
@@ -197,7 +227,7 @@ Alla prima installazione firmware, tutti e tre gli interruttori di occultamento 
 Queste preferenze sono salvate dal Cube e si applicano a tutto il pannello. Disattivare un interruttore di occultamento rivela i comandi; non cambia le impostazioni dei termostati.
 
 <a id="restore-a-max-backup"></a>
-### Ripristinare un backup `.max`
+## Ripristinare un backup `.max`
 
 Apra **Backup → Importa backup (.max)** e scelga un'esportazione binaria supportata da [MAX! home automation](https://www.dmitry-kazakov.de/ada/max_home_automation.htm).
 
@@ -217,7 +247,7 @@ Non ogni file `.max` contiene tutte le opzioni. I record dei termostati a parete
 Impostazioni confermate, programmi e registro dei dispositivi sono conservati nel **broker MQTT**, poi ricaricati dal Cube dopo il riavvio. Abiliti la persistenza su disco del broker ed esegua il backup dei suoi dati oltre a Home Assistant. Un file `.max` non è un backup completo del sistema in funzione.
 
 <a id="configuration-backups-and-manual-restoration"></a>
-### Backup della configurazione e ripristino manuale
+## Backup della configurazione e ripristino manuale
 
 Apra **Backup → Backup configurazione** per creare o scaricare un'istantanea JSON, caricarne una delle cinque salvate o importare un JSON esportato in precedenza. L'istantanea include identità conosciute dei dispositivi, nomi firmware, nomi personalizzati Home Assistant, stanze, gruppi, collegamenti configurati, impostazioni temperatura/valvola, display e programmi settimanali. Viene decodificato anche il registro firmware retained: nascondere comandi avanzati o programmi non rimuove dal backup i valori conosciuti. Sono preservati valori sconosciuti e provenienza importata/retained.
 
@@ -227,20 +257,26 @@ Per ripristinare, carichi un'istantanea, scelga **Anteprima ripristino**, esamin
 
 Il lavoro attende spazio nella coda radio e gli esiti dei comandi. **Riscontro ricevuto** significa accettazione del pacchetto; **Confermato dal dispositivo** richiede un valore radio esplicito corrispondente. Altri comandi simultanei possono interrompere il lavoro anziché essere scambiati per il suo esito. **Annulla operazioni rimanenti** arresta il lavoro non pubblicato; un'operazione già inviata può ancora completarsi. Comandi falliti o incerti non sono mai ritentati automaticamente. Modalità e obiettivi correnti sono acquisiti come contesto, non riprodotti come comandi di riscaldamento.
 
-![Anteprima ripristino con conferma esplicita e impostazioni domanda delle stanze](../images/configuration-restore-preview.png)
+![Istantanee di configurazione salvate nella scheda Backup](../images/native-backups.png)
+
+![Anteprima di ripristino con differenze e conferma esplicita](../images/configuration-restore-preview.png)
 
 Ripristinare un backup HA, riavviare l'integrazione o riconnettere MQTT **non applica mai automaticamente queste istantanee JSON**. Usi la pagina backup/ripristino per un ripristino esplicito. Il normale comportamento esistente del registro retained del Cube prosegue indipendentemente.
 
 <a id="room-heating-demand"></a>
-### Domanda di riscaldamento delle stanze
+## Domanda di riscaldamento delle stanze
 
-**Riscaldamento → Domanda di calore della stanza** configura soglie e tempi. Ogni stanza riceve anche entità native HA per apertura massima delle valvole dei radiatori e domanda di riscaldamento, utilizzabili nelle proprie automazioni. Le aree HA hanno precedenza sui metadati retained delle stanze.
+**Riscaldamento → Richiesta di calore per stanza** centralizza le regole condivise dal pannello, dalle entità native HA e da Decisione. Le aree Home Assistant hanno priorità sui metadati di stanza conservati. Ogni stanza dispone anche di un sensore nativo di apertura massima delle valvole per le proprie automazioni.
 
-Un **termostato a parete con dati recenti in diretta ha priorità**: la domanda passa a ON quando la temperatura misurata è almeno **0,2 °C sotto l'obiettivo**, e a OFF all'obiettivo. Entrambe le soglie di differenza sono configurabili. Anche la sua modalità OFF significa nessuna domanda. Un radiatore mancante non invalida questa domanda basata sul termostato.
+Scelga la priorità automatica del termostato a parete, l'apertura delle valvole, i gradi mancanti o una combinazione dei criteri valvola e temperatura. Configuri qui valori comuni ed eccezioni per stanza; **Decisione** usa gli stessi risultati senza un secondo insieme di regole.
 
-Senza un termostato a parete utilizzabile, si usano le aperture dei radiatori: predefiniti **ON al 10 %** e **OFF al 5 %**. Con copertura incompleta, un'apertura recente pari o superiore alla soglia ON può stabilire domanda; altrimenti il risultato resta sconosciuto, mai OFF. OFF richiede una lettura recente e conosciuta per tutti i radiatori noti.
+Per impostazione predefinita ha priorità un **termostato a parete con dati recenti in diretta**: richiesta ON a **0,2 °C sotto la temperatura impostata**, OFF al raggiungimento della stessa; la modalità OFF indica nessuna richiesta. Senza un termostato a parete utilizzabile, le valvole usano **ON al 10% / OFF al 5%**. I valori predefiniti sono **120 secondi** di stabilità per stanza e **900 secondi** di validità dei dati radio. Cambiare sorgente azzera la richiesta in attesa.
 
-Entrambe le fonti usano per impostazione predefinita **120 secondi** di domanda stabile prima del cambio e **900 secondi** di validità radio. Cambiare fonte riavvia la stabilizzazione. Tabella e attributi dell'entità nativa identificano la fonte scelta. I radiatori mancanti restano visibili come avvertenze e conteggi di copertura separati. Termostati a parete, contatti e pulsanti non contano mai come copertura radiatori. Il sensore di valvola massima e l'apprendimento termico passivo richiedono ancora copertura completa e recente dei radiatori.
+Con copertura incompleta dei radiatori, un'apertura recente alla soglia ON può dimostrare una richiesta; altrimenti il risultato resta sconosciuto, mai OFF. Gli avvisi sui radiatori mancanti restano separati dalla richiesta basata sul termostato a parete. Il sensore di apertura massima e l'apprendimento termico passivo richiedono comunque copertura completa e recente.
+
+La tabella compatta mostra temperature misurata/obiettivo, gradi mancanti, apertura e stato. Una fiamma indica una richiesta attiva; i valori sconosciuti restano trattini, mai zero. Apra i dettagli di una riga per consultare sorgente, regola, soglie, copertura e spiegazione senza cambiare impostazioni.
+
+![Richiesta delle stanze e uscita Decisione facoltativa in simulazione](../images/native-heating.png)
 
 <a id="heating-decision"></a>
 ### Decisione di riscaldamento
@@ -267,7 +303,7 @@ Tra soglie ON/OFF, ogni criterio mantiene l'ultimo risultato conosciuto. Senza c
 Le impostazioni sopravvivono ai riavvii, ma dati in diretta, isteresi e timer no. Servono nuovi dati recenti prima di ON; un'uscita attiva richiede OFF durante l'attesa. La migrazione rimuove il precedente doppio calcolo. Le regole personalizzate di Decisione salvate diventano condivise, con stabilizzazione stanza zero e i timer globali esistenti. Altrimenti si conservano le precedenti soglie native con priorità parete e stabilizzazione stanza, senza ritardi globali aggiuntivi come prima. Su una nuova installazione, i valori automatici condivisi sono valvola 10/5 %, differenza temperatura 0,2/0 °C e stabilità stanza 120 s. Un'uscita prima attiva passa in simulazione durante l'unificazione e richiede riattivazione esplicita; non viene inviato alcun comando alla vecchia destinazione. I riavvii successivi mantengono la modalità salvata, non stati attivi memorizzati. Modificare regole condivise mette in pausa anche l'uscita attiva. Le identità delle entità di stanza esistenti rimangono stabili; i loro stati corrispondono ora alle regole condivise. L'apprendimento termico passivo non cambia.
 
 <a id="passive-thermal-profiles"></a>
-### Profili termici passivi
+## Profili termici passivi
 
 **Termico → Profili termici → Impostazioni termiche** abilita l'apprendimento facoltativo di sola lettura. Selezioni una fonte di attività del riscaldamento:
 
@@ -290,6 +326,8 @@ L'acqua di ritorno rimane opzionale. Può distinguere una rete fredda da una gi�
 Contribuiscono solo segmenti completati con sufficienti misure distinte; temperature MQTT ripetute dalla cache non creano nuove osservazioni indipendenti. Il firmware con marcatori RF specifici della temperatura permette di contare temperature uguali ripetute come misure distinte: un segmento stabile completato può riportare **0 °C/h**. Il ritardo di reazione resta sconosciuto senza aumento osservato. Firmware meno recenti mantengono il campionamento conservativo basato sui cambiamenti di valore; pubblicazioni MQTT ripetute da sole non rinnovano mai la validità della misura. Grandi cambiamenti di ritorno/esterno interrompono il segmento; i profili non dichiarano normalizzazione meteorologica. Finestre, letture obsolete/mancanti, copertura radiatori incompleta e attività sconosciuta interrompono l'apprendimento. I contatti mancanti non sono presunti chiusi. Stanze senza contatti configurati non possono rilevare una finestra aperta.
 
 L'apprendimento è disabilitato per impostazione predefinita e non seleziona entità automaticamente. Impostazioni salvate e riepiloghi limitati sopravvivono ai riavvii, ma le osservazioni attive non riprendono mai dopo un riavvio o una lacuna nei dati. La pausa conserva i risultati; cambiare fonti, soglie o assegnazioni dei sensori cancella i profili appresi per non mescolare dati incompatibili. Questa funzione non cambia mai uscita di Decisione, stato caldaia, comandi valvola, obiettivi o programmi. Non abilita né implementa controllo predittivo.
+
+![Profili termici passivi con osservazioni storiche e relativi conteggi](../images/native-thermal.png)
 
 <a id="firmware-updates"></a>
 ## Aggiornamenti firmware
@@ -356,6 +394,10 @@ Quando apre una [segnalazione](https://github.com/fensoft/ha-max-cube/issues), d
 Lo stesso pannello si adatta a uno schermo stretto, con schede delle stanze e schede dei dispositivi disponibili dalla barra laterale.
 
 ![Vista Dispositivi MAX! Cube sullo schermo stretto di un telefono](../images/native-mobile.png)
+
+![Vista compatta delle stanze sul telefono](../images/native-rooms-mobile.png)
+
+![Richiesta delle stanze e simulazione di Decisione sul telefono](../images/native-heating-mobile.png)
 
 ---
 
