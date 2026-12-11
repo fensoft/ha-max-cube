@@ -1,5 +1,7 @@
 # MAX! Cube - Direct MQTT
 
+[English](README.md) | [Français](docs/manual/fr.md) | [Español](docs/manual/es.md) | [Italiano](docs/manual/it.md) | [Deutsch](docs/manual/de.md)
+
 **Your MAX! heating, directly in Home Assistant.**
 
 Give your eQ-3 MAX! Cube a native Home Assistant sidebar: control temperatures, edit weekly schedules, see device health and manage your heating from one place. The panel follows your Home Assistant language, with 65 supported locales.

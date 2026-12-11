@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="{{ page.lang | default: site.lang | default: 'en' }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page.title | escape }} · {{ site.title | escape }}</title>
+    <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+    <style>
+      .manual-languages {display:flex;flex-wrap:wrap;gap:.6rem 1rem;margin:1.5rem 0;padding:1rem;border:1px solid #dce6f0;border-radius:.3rem}
+      .manual-languages [aria-current="page"] {font-weight:bold;text-decoration:underline}
+      .main-content img {height:auto;max-width:100%}
+      .main-content table {font-size:.92em}
+      @media print {.page-header,.manual-languages {display:none}}
+    </style>
+  </head>
+  <body>
+    <header class="page-header" role="banner"><h1 class="project-name">{{ site.title | escape }}</h1></header>
+    <main id="content" class="main-content">
+      {% case page.lang %}
+      {% when 'fr' %}{% assign language_label = 'Langues du manuel' %}
+      {% when 'es' %}{% assign language_label = 'Idiomas del manual' %}
+      {% when 'it' %}{% assign language_label = 'Lingue del manuale' %}
+      {% when 'de' %}{% assign language_label = 'Sprachen des Handbuchs' %}
+      {% else %}{% assign language_label = 'Manual languages' %}
+      {% endcase %}
+      <nav class="manual-languages" aria-label="{{ language_label }}">
+        <a href="{{ '/' | relative_url }}" lang="en" hreflang="en"{% if page.lang == 'en' %} aria-current="page"{% endif %}>English</a>
+        <a href="{{ '/docs/manual/fr.html' | relative_url }}" lang="fr" hreflang="fr"{% if page.lang == 'fr' %} aria-current="page"{% endif %}>Français</a>
+        <a href="{{ '/docs/manual/es.html' | relative_url }}" lang="es" hreflang="es"{% if page.lang == 'es' %} aria-current="page"{% endif %}>Español</a>
+        <a href="{{ '/docs/manual/it.html' | relative_url }}" lang="it" hreflang="it"{% if page.lang == 'it' %} aria-current="page"{% endif %}>Italiano</a>
+        <a href="{{ '/docs/manual/de.html' | relative_url }}" lang="de" hreflang="de"{% if page.lang == 'de' %} aria-current="page"{% endif %}>Deutsch</a>
+      </nav>
+      {{ content }}
+    </main>
+  </body>
+</html>

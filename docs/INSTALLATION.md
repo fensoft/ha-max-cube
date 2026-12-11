@@ -1,5 +1,7 @@
 # Installation and operation
 
+[English](INSTALLATION.md) | [Français](manual/INSTALLATION.fr.md) | [Español](manual/INSTALLATION.es.md) | [Italiano](manual/INSTALLATION.it.md) | [Deutsch](manual/INSTALLATION.de.md)
+
 The [MAX! Cube user guide](../README.md) is the installation and everyday-use manual, including the screenshots used on the HACS repository page.
 
 - [Install in Home Assistant](../README.md#install-in-home-assistant)

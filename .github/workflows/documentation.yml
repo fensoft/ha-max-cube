@@ -7,6 +7,7 @@ on:
       - '**.md'
       - 'LICENSE'
       - 'docs/images/**'
+      - 'docs/site/**'
       - 'scripts/prepare-pages.py'
       - '.github/workflows/documentation.yml'
   workflow_dispatch:
@@ -36,6 +37,11 @@ jobs:
           test -s _site/docs/images/native-devices.png
           test -s _site/docs/images/device-schedule.png
           test -s _site/frontend/README.html
+          for lang in fr es it de; do
+            test -s "_site/docs/manual/$lang.html"
+            test -s "_site/docs/manual/INSTALLATION.$lang.html"
+            grep -q "<html lang=\"$lang\">" "_site/docs/manual/$lang.html"
+          done
       - name: Upload documentation
         uses: actions/upload-pages-artifact@v3
         with:

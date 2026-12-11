@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Five-language user setup</title>
+<pre id="results">Running…</pre><script type="module">
+const built=new URL(location.href).searchParams.has('built');
+const base=built?'../distribution/':'../frontend/';
+const {Localizer}=await import(base+'max-localize.js');
+const {mountEthernetMqtt}=await import(base+'max-mqtt-setup.js');
+const results=[],check=(ok,message)=>{if(!ok)throw Error(message);results.push('PASS '+message);};
+let root,controller;
+try{
+ const localizer=new Localizer(),requests=[];
+ root=document.createElement('div');document.body.append(root);
+ controller=mountEthernetMqtt(root,{localizer,allowed:()=>true,networkSetup:async request=>{requests.push(request);throw Error('No physical device');}});
+ const form=root.querySelector('#mqtt-form'),password=root.querySelector('#mqtt-password');
+ password.value='synthetic-unsent-draft';
+ for(const language of ['en','fr','es','it','de']){
+   await localizer.setLanguage(language);
+   check(root.lang===language,language+': setup language is explicit');
+   for(const node of root.querySelectorAll('[data-i18n]')){
+     const key=node.getAttribute('data-i18n');
+     check(node.textContent===localizer.t(key),language+': real catalog renders '+key);
+     if(language!=='en')check(node.textContent!==key,language+': setup instructions do not fall back to English');
+   }
+   const guide=root.querySelector('a').href;
+   check(guide===(language==='en'?'https://fensoft.github.io/ha-max-cube/#connect-your-cube':`https://fensoft.github.io/ha-max-cube/docs/manual/${language}.html#connect-your-cube`),language+': help opens matching manual');
+   check(root.querySelector('#mqtt-form')===form&&password.value==='synthetic-unsent-draft',language+': language switching preserves unsent fields');
+   check(requests.length===0&&!root.querySelector('#mqtt-use-ha'),language+': localization sends no settings or HA credential request');
+ }
+ await localizer.setLanguage('es-419');
+ check(root.querySelector('a').href.includes('/es.html#'),'regional Spanish uses Spanish manual');
+ await localizer.setLanguage('nl');
+ check(root.querySelector('a').href==='https://fensoft.github.io/ha-max-cube/#connect-your-cube','other software languages use English manual');
+ controller.dispose();root.remove();window.testResult={passed:results.length,failed:0};
+}catch(error){controller?.dispose();root?.remove();results.push('FAIL '+error.stack);window.testResult={passed:results.length-1,failed:1};}
+document.querySelector('#results').textContent=results.join('\n');
+</script>

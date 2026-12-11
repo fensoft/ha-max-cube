@@ -11,6 +11,9 @@ export function createUiLocalizer(root,initial){
     refresh(){
       const host=root.host||root;
       if(host.isConnected!==false){host.setAttribute?.('lang',localizer?.language||'en');host.setAttribute?.('dir',localizer?.direction||'ltr');}
+      const manualLanguage=String(localizer?.language||'en').replaceAll('_','-').split('-')[0].toLowerCase();
+      const manual=['fr','es','it','de'].includes(manualLanguage)?`docs/manual/${manualLanguage}.html`:'';
+      for(const node of root.querySelectorAll('a[data-manual-section]'))node.href='https://fensoft.github.io/ha-max-cube/'+manual+'#'+encodeURIComponent(node.getAttribute('data-manual-section'));
       for(const node of root.querySelectorAll('[data-i18n]')){
         if(!owners.has(node))node.textContent=ui.t(node.getAttribute('data-i18n'));
       }

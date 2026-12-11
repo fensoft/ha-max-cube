@@ -14,7 +14,7 @@ export function mountEthernetMqtt(root,{localizer=null,allowed=()=>false,changed
     <label for="mqtt-tcp-port" data-i18n="Cube TCP console port">Cube TCP console port</label><input id="mqtt-tcp-port" type="number" min="1" max="65535" value="2323"></details>
     <div class="actions"><button id="mqtt-load" data-i18n="Load settings">Load settings</button></div><p id="mqtt-identity" class="hint" role="status"></p></div>
     <form id="mqtt-form" class="card"><h3 data-i18n="MQTT broker settings">MQTT broker settings</h3>
-    <p><a href="https://fensoft.github.io/ha-max-cube/#connect-your-cube" target="_blank" rel="noopener noreferrer" data-i18n="Prepare your MQTT broker">Prepare your MQTT broker</a></p>
+    <p><a href="https://fensoft.github.io/ha-max-cube/#connect-your-cube" target="_blank" rel="noopener noreferrer" data-manual-section="connect-your-cube" data-i18n="Prepare your MQTT broker">Prepare your MQTT broker</a></p>
     <p class="hint" data-i18n="For the official Mosquitto app, create a dedicated MQTT user under Settings → People → Users. Use its username and password here.">For the official Mosquitto app, create a dedicated MQTT user under Settings → People → Users. Use its username and password here.</p>
     <label for="mqtt-broker" data-i18n="Broker IPv4 address">Broker IPv4 address</label><input id="mqtt-broker" type="text" inputmode="decimal" autocomplete="off" required>
     <label for="mqtt-port" data-i18n="MQTT port">MQTT port</label><input id="mqtt-port" type="number" min="1" max="65535" value="1883" required>
