@@ -5,6 +5,8 @@
 
 La [guida utente MAX! Cube](it.md) è il manuale di installazione e uso quotidiano e include le schermate usate nella pagina del repository HACS.
 
+**Installazione dal Marketplace:** con HACS / Marketplace già installato, cerchi **MAX! Cube** nel catalogo predefinito, apra **MAX! Cube - Direct MQTT** di **fensoft** nella categoria **Integrazione** e scarichi l'ultima versione stabile. Riavvii Home Assistant e apra **MAX! Cube** nella barra laterale. Non serve un repository personalizzato. Se manca la voce, aggiunga **MAX! Cube** da **Impostazioni → Dispositivi e servizi → Aggiungi integrazione**. [Aprire la scheda del Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fensoft&repository=ha-max-cube&category=integration).
+
 - [Installare in Home Assistant](it.md#install-in-home-assistant)
 - [Collegare il Cube e configurare MQTT](it.md#connect-your-cube)
 - [Dispositivi e comandi quotidiani](it.md#devices)

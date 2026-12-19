@@ -5,7 +5,7 @@
 <a id="who-am-i"></a>
 ## ¿Quién soy?
 
-Llevo 14 años utilizando la calefacción MAX!. Todo empezó con una aplicación Node.js que desarrollé para conectar el Cube a **Jeedom**. Después pasé a una **instalación Node-RED con MQTT y descubrimiento automático en Home Assistant**, antes de utilizar **a-culfw** durante varios años.
+Llevo 14 años utilizando la calefacción MAX!. Todo empezó con una aplicación Node.js que desarrollé para conectar el Cube a [Jeedom](https://web.archive.org/web/20210304160344/https://forum.jeedom.com/viewtopic.php?f=133&t=11227). Después pasé a una [instalación Node-RED con MQTT y descubrimiento automático en Home Assistant](https://community.home-assistant.io/t/eq-3-max-integration/628530/52?u=fensoft), antes de utilizar **a-culfw** durante varios años.
 
 <a id="the-project"></a>
 ## El proyecto
@@ -82,12 +82,14 @@ Esta exportación de configuración no es el firmware original ni un volcado com
 
 [![Añadir MAX! Cube a Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fensoft&repository=ha-max-cube&category=integration)
 
-1. Pulse el botón anterior y elija su instancia de Home Assistant.
-2. Añada **fensoft/ha-max-cube** como **Integración** en HACS / Marketplace y descárguela.
+**MAX! Cube - Direct MQTT está incluido en el catálogo predeterminado de HACS / Marketplace. No hace falta añadir un repositorio personalizado.** HACS / Marketplace debe estar instalado previamente en Home Assistant.
+
+1. Abra **HACS / Marketplace** en Home Assistant y busque **MAX! Cube**, o pulse el botón anterior y elija su instancia de Home Assistant.
+2. Abra **MAX! Cube - Direct MQTT** de **fensoft** (categoría **Integración**) y descargue la última versión estable.
 3. **Reinicie Home Assistant.**
 4. Abra **MAX! Cube** en la barra lateral cuando terminen el arranque y el descubrimiento MQTT.
 
-Si el botón no funciona, añada `https://github.com/fensoft/ha-max-cube` a los repositorios personalizados de HACS con la categoría **Integración**.
+Si el botón no funciona, utilice directamente la búsqueda del Marketplace. Instale la **Integración**, no un recurso del panel de control ni una aplicación/complemento de Home Assistant.
 
 Si falta la entrada de la barra lateral, vaya a **Ajustes → Dispositivos y servicios → Añadir integración → MAX! Cube**. No hay campos de configuración: el panel utiliza la conexión MQTT existente de Home Assistant y la sesión iniciada.
 

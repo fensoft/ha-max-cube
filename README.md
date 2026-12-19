@@ -4,7 +4,7 @@
 
 ## Who am I?
 
-I've been using MAX! heating for 14 years. It started with a Node.js application I wrote to connect the Cube to **Jeedom**, followed by a **Node-RED setup with MQTT and Home Assistant discovery**, and several years running **a-culfw**.
+I've been using MAX! heating for 14 years. It started with a Node.js application I wrote to connect the Cube to [Jeedom](https://web.archive.org/web/20210304160344/https://forum.jeedom.com/viewtopic.php?f=133&t=11227), followed by a [Node-RED setup with MQTT and Home Assistant discovery](https://community.home-assistant.io/t/eq-3-max-integration/628530/52?u=fensoft), and several years running **a-culfw**.
 
 ## The project
 
@@ -75,12 +75,14 @@ This configuration export is not the original firmware or a full flash-memory du
 
 [![Add MAX! Cube to Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fensoft&repository=ha-max-cube&category=integration)
 
-1. Click the button above and choose your Home Assistant instance.
-2. Add **fensoft/ha-max-cube** as an **Integration** in HACS / Marketplace, then download it.
+**MAX! Cube - Direct MQTT is listed in the HACS / Marketplace default catalog. No custom repository is needed.** HACS / Marketplace must already be installed in Home Assistant.
+
+1. Open **HACS / Marketplace** in Home Assistant and search for **MAX! Cube**, or click the button above and choose your Home Assistant instance.
+2. Open **MAX! Cube - Direct MQTT** by **fensoft** (category **Integration**), then download the latest stable version.
 3. **Restart Home Assistant.**
 4. Open **MAX! Cube** in the sidebar after startup and MQTT discovery finish.
 
-If the button does not work, add `https://github.com/fensoft/ha-max-cube` to HACS custom repositories with category **Integration**.
+If the button does not work, use the Marketplace search directly. Install the **Integration**, not a dashboard resource or a Home Assistant app/add-on.
 
 If the sidebar entry is missing, go to **Settings → Devices & services → Add integration → MAX! Cube**. There are no configuration fields: the panel uses Home Assistant's existing MQTT connection and signed-in session.
 
