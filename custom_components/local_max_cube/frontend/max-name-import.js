@@ -1,10 +1,10 @@
-import {Localizer} from './max-localize.js?v=25c0988f1954';
-import {MAX_BACKUP_BYTES,parseNameBackup,localizeBackupMessage} from './max-name-backup.js?v=25c0988f1954';
-import {buildAreaMappings,buildImportPreview,NameImportBatch} from './max-name-import-core.js?v=25c0988f1954';
-import {buildConfigurationPreview,SettingsImportBatch} from './max-settings-import-core.js?v=25c0988f1954';
-import {buildBackupPreview,BackupSettingsBatch} from './max-backup-settings.js?v=25c0988f1954';
-import {TEMPERATURES,VALVE} from './max-device-configuration.js?v=25c0988f1954';
-import {configurationBackupGuide} from './backup-guide.js?v=25c0988f1954';
+import {Localizer} from './max-localize.js?v=321157ca24d2';
+import {MAX_BACKUP_BYTES,parseNameBackup,localizeBackupMessage} from './max-name-backup.js?v=321157ca24d2';
+import {buildAreaMappings,buildImportPreview,NameImportBatch} from './max-name-import-core.js?v=321157ca24d2';
+import {buildConfigurationPreview,SettingsImportBatch} from './max-settings-import-core.js?v=321157ca24d2';
+import {buildBackupPreview,BackupSettingsBatch} from './max-backup-settings.js?v=321157ca24d2';
+import {TEMPERATURES,VALVE} from './max-device-configuration.js?v=321157ca24d2';
+import {configurationBackupGuide} from './backup-guide.js?v=321157ca24d2';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const STYLE=`
  :host{display:block;color:var(--primary-text-color,#e5edf4);font:14px system-ui}*{box-sizing:border-box}
@@ -166,7 +166,7 @@ export class MaxNameImport extends HTMLElement {
     if(configFocus)this.shadowRoot.querySelector(`[data-config-row="${configFocus.row}"][data-config-field="${configFocus.field}"]`)?.focus({preventScroll:true});
   }
 }
-if(!customElements.get('max-name-import-v25c0988f1954'))customElements.define('max-name-import-v25c0988f1954',MaxNameImport);
+if(!customElements.get('max-name-import-v321157ca24d2'))customElements.define('max-name-import-v321157ca24d2',MaxNameImport);
 
 export const MESSAGES = [
   "monday",

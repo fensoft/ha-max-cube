@@ -77,6 +77,7 @@ class Coordinator:
         self._clock_task = None
         self._listeners = set()
         self._unsubscribers = []
+        self._backup_discovery_stop = None
         self._tasks = set()
         self._event = asyncio.Event()
         self._stopped = False
@@ -172,6 +173,8 @@ class Coordinator:
         self.backups = BackupManager(self.hass, self)
         await self.backups.async_setup()
         await mqtt.async_wait_for_mqtt_client(self.hass)
+        from .backup_discovery import async_track
+        self._backup_discovery_stop = await async_track(self.hass)
 
         async def message(msg):
             self.ingest(msg.topic, msg.payload, retain=bool(msg.retain))
@@ -335,6 +338,9 @@ class Coordinator:
     async def async_stop(self):
         self._stopped = True
         self._setup_complete = False
+        if self._backup_discovery_stop:
+            await self._backup_discovery_stop()
+            self._backup_discovery_stop = None
         if self._thermal_sources_unsub:
             self._thermal_sources_unsub()
             self._thermal_sources_unsub = None

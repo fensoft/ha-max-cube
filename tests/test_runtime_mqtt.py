@@ -386,7 +386,9 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
             publish.assert_not_awaited()
             self.assertEqual(len(hass.data['local_max_cube']['backup_managers']), 1)
             await coordinator.async_stop()
-            unsubscribe.assert_called_once()
+            self.assertEqual(unsubscribe.call_count, 2)
+            self.assertEqual([call.args[1] for call in mqtt.async_subscribe.call_args_list],
+                             ['homeassistant/sensor/+/config', 'max/#'])
             untimer.assert_called_once()
             self.assertEqual(untrack.call_count, 2)
             self.assertFalse(values['local_max_cube.runtime']['decision_settings']['enabled'])

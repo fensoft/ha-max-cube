@@ -87,3 +87,9 @@ async def async_unload_entry(hass, entry):
         await coordinator.async_stop()
     frontend.async_remove_panel(hass, PANEL_PATH)
     return True
+
+
+async def async_remove_entry(hass, entry):
+    """Clear imported-backup discovery only on deletion, never on reload."""
+    from .backup_discovery import async_remove
+    await async_remove(hass)

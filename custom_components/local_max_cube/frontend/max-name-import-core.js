@@ -1,5 +1,5 @@
-import {validateImportName} from './max-name-backup.js?v=25c0988f1954';
-import {encodeRecoverySnapshot,recoveryReason} from './max-device-recovery.js?v=25c0988f1954';
+import {validateImportName} from './max-name-backup.js?v=321157ca24d2';
+import {encodeRecoverySnapshot,recoveryReason} from './max-device-recovery.js?v=321157ca24d2';
 const normal=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').trim().replace(/\s+/g,' ').toLowerCase();
 const list=value=>Array.isArray(value)?value:Object.values(value||{});
 const effectiveName=device=>device?.name_by_user || device?.name || '';
